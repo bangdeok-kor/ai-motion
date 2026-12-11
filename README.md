@@ -1,6 +1,10 @@
 # AI 동작 분석 · AI Motion Analysis
 
-운동 영상을 고르면 휴대폰 안에서 AI가 관절을 찾아, **반복 횟수 · 한 번 걸린 시간 · 주로 움직인 관절 각도**를 얹은 분석 영상(1080×1920)과 기록 카드를 만들어 줍니다.
+운동 영상을 고르면 휴대폰 안에서 AI가 관절을 찾아 세 가지를 만들어 줍니다.
+
+- **분석 영상(1080×1920):** 반복 횟수 · 한 번 걸린 시간 · 주로 움직인 관절 각도 · 무게중심 · 땅을 누르는 힘을 얹은 영상
+- **기록 카드 · 데이터 시트(사진):** 양쪽 관절 각도와 좌우 차이 · 손 속도 · 무게중심 흔들림 · 발 폭 · 땅을 누르는 힘 그래프 · 부위별 부하 · 회차별 표
+- **숫자 표(CSV):** 1/15초마다 모든 값. 엑셀 · 구글 시트에서 열립니다.
 
 - 영상은 기기 밖으로 나가지 않습니다. 영상을 받아 가는 서버가 없고, 페이지가 다른 곳으로 연결하지 못하게 막아 두었습니다(Content-Security-Policy).
 - 화면의 숫자는 영상 속 관절 위치로 잰 추정값입니다. 건강이나 자세를 평가하지 않습니다.
@@ -9,8 +13,10 @@
 
 1. 주소를 휴대폰 브라우저(사파리 · 크롬)로 엽니다. 인스타그램 · 카카오톡 안에서 열렸다면 위에 뜨는 「브라우저로 열기」를 누르세요.
 2. 「운동 영상 고르기」로 영상을 고르고, 분석할 구간(2~30초)을 정합니다.
+   「더 자세히 (선택)」에 키 · 몸무게 · 든 도구 무게를 넣으면 cm · kg 값이 나옵니다. 넣은 값은 그 기기에만 남습니다.
 3. 「분석 시작」을 누르면 관절을 찾은 뒤, 영상을 원래 속도로 틀며 분석 화면을 녹화합니다. 컴퓨터에서 재 보니 구간 길이의 2배쯤 걸렸고, 휴대폰에서는 더 걸릴 수 있습니다. 그동안 화면을 켜 두세요.
-4. 「영상 저장」 · 「기록 카드 저장」으로 사진 앱에 저장하거나 바로 공유합니다.
+4. 「영상 저장」 · 「기록 카드 저장」 · 「데이터 시트 저장」 · 「숫자 표(CSV) 저장」으로 저장하거나 바로 공유합니다.
+   몸 정보를 바꿨다면 「다시 만들기」를 누르면 새 값으로 다시 계산합니다.
 
 ## 잘 나오게 찍는 법
 
@@ -18,6 +24,28 @@
 - 휴대폰은 움직이지 않게 세워 두고
 - 옆이나 앞에서, 밝은 곳에서
 - 10~30초, 한 사람만
+
+## 무엇을 재고, 얼마나 믿을 수 있나
+
+| 묶음 | 항목 | 어떻게 |
+|---|---|---|
+| 영상에서 잰 값 | 어깨 · 팔꿈치 · 고관절 · 무릎 각도(양쪽), 좌우 차이, 몸통 기울기, 반복 · 템포 | 화면 속 관절 위치로 바로 계산 |
+| 영상에서 잰 값 | 손 속도(m/s), 무게중심 좌우 · 위아래 흔들림, 머리 흔들림, 발 폭 | 키로 화면 크기를 맞춘 뒤 계산(아래 「크기 맞추기」) |
+| 어림값 | 땅을 누르는 힘(몸무게의 몇 배 · kg) | 몸 마디마다 무게 × 가속도를 더함(힘판으로 잰 값이 아님) |
+| 어림값 | 두 어깨 · 골반이 받는 힘, 몸통을 옆으로 꺾는 힘(골반 높이) | 팔, 고관절 위 몸 전체(골반 포함)를 받치고 움직이는 데 드는 알짜 힘 |
+
+- **크기 맞추기:** 다리 길이(고관절 → 무릎 → 발목)가 키의 0.491배라는 표준 비율로 화면 1픽셀이 몇 cm인지 정합니다. 다리가 안 보이면 팔(0.332배)을 씁니다. 키를 넣지 않으면 170cm로 두고, 시트에 「가정」이라고 적습니다.
+- **몸 마디 무게:** 머리 · 몸통 · 위팔 · 아래팔 · 손 · 넓적다리 · 종아리 · 발의 무게 비율과 무게중심 위치는 de Leva(1996)의 성인 남성 값입니다. 여성 · 어린이는 조금 다릅니다.
+- **흔들림 다듬기:** 관절 위치를 앞뒤 0.07~0.12초 범위에서 2차 곡선으로 맞춰 속도 · 가속도를 구합니다. 그래서 빨리 바뀌는 힘일수록 작게 나옵니다. 30fps 영상에서 1초에 0.8번 오가는 움직임은 약 7%, 1.5번은 약 21%, 2.5번은 약 57% 작게 나옵니다. 착지나 순간 충격은 실제보다 훨씬 작게 나옵니다.
+- **도구:** 케틀벨 · 덤벨 · 원판처럼 무게가 손 가까이 있으면 손과 함께 움직이는 무게로 넣습니다. 메이스 · 클럽 · 밀 · 방망이처럼 무게가 끝에 있으면 도구 끝을 따라가지 못하므로 **무게만** 더하고, 휘두르는 힘은 넣지 않습니다.
+
+**못 재는 것**
+
+- 카메라 한 대 · 화면 안(좌우 · 위아래)만 봅니다. 카메라 쪽 앞뒤 방향 힘은 빠집니다.
+- 어깨 · 골반 값은 근육이 내는 힘이나 관절 안쪽 압박력이 아닙니다. 근육 힘이 더해지는 관절 압박은 이보다 큽니다. 허리(요추) 한 곳에 걸리는 힘도 따로 계산하지 않습니다.
+- 건강 · 부상 위험 · 자세의 좋고 나쁨을 판단하지 않습니다.
+
+**검산:** 값을 미리 아는 합성 움직임(가만히 서기 · 5cm 0.8Hz 위아래 · 팔 뻗기, 잡음 · 빠진 장면 · 15fps 포함)에서 몸무게 배수가 2% 안쪽으로 맞았습니다. 같은 영상을 따로 만든 오프라인 분석과 비교하면 몸 무게중심 위치가 1~2cm 안에서 같았습니다. 크기 맞추기는 같은 영상 속 메이스 공으로도 따로 재 봤습니다. 공 지름을 23.2cm로 보면 1픽셀이 2.42~2.59mm로, 키(182cm)로 맞춘 값 2.42mm와 비슷했습니다. 힘판으로 잰 값과는 아직 비교하지 않았습니다.
 
 ## 어떻게 만들었나
 
@@ -31,9 +59,16 @@
 | `index.html` · `style.css` | 화면 |
 | `js/app.js` | 흐름: 영상 고르기 → 구간 → 관절 찾기 → 녹화 → 저장 |
 | `js/metrics.js` | 계산: 반복 · 템포 · 관절 각도(브라우저 · Node 둘 다에서 돌아감) |
-| `js/draw.js` | 그림: 뼈대 · 손 궤적 · 각도 호 · 숫자판 · 기록 카드 |
+| `js/physics.js` | 계산: 크기 맞추기 · 무게중심 · 땅을 누르는 힘 · 부위별 부하 · 회차별 표 · CSV |
+| `js/draw.js` | 그림: 뼈대 · 손 궤적 · 각도 호 · 무게중심 · 힘 화살표 · 숫자판 · 기록 카드 · 데이터 시트 |
 | `js/i18n.js` | 한국어 · English · Español |
 | `mp/` | MediaPipe 라이브러리 · wasm · 모델 |
+
+## 참고 문헌
+
+- de Leva P. (1996). Adjustments to Zatsiorsky-Seluyanov's segment inertia parameters. *Journal of Biomechanics*, 29(9), 1223–1230.
+- Drillis R., Contini R. (1966). *Body Segment Parameters.* Report 1166-03, New York University. (Winter D.A., *Biomechanics and Motor Control of Human Movement*, 4th ed., 2009, 4장에 실린 키 비율 그림)
+- Lugaresi C. et al. (2019). MediaPipe: A Framework for Building Perception Pipelines. arXiv:1906.08172.
 
 ## 만든 곳
 
@@ -47,12 +82,18 @@
 
 ## English
 
-Pick a workout video and the AI finds your joints on your own phone, then makes an analysis video (1080×1920) with **reps, time per rep and the angle of the joint that moved most**, plus a result card.
+Pick a workout video and the AI finds your joints on your own phone, then makes:
+
+- **an analysis video (1080×1920)** with reps, time per rep, the angle of the joint that moved most, your center of mass and ground force;
+- **a result card and a data sheet** with both-side joint angles and L–R gaps, hand speed, center-of-mass sway, foot width, a ground-force graph, loads by body part and a per-rep table;
+- **a CSV** with every value every 1/15 s.
 
 - Your video never leaves your device. No server receives it, and the page is blocked from connecting anywhere else (Content-Security-Policy).
 - The numbers are estimates from joint positions in the video. They are not a health or posture assessment.
 
 **How to use:** open the link in Safari or Chrome (if it opened inside Instagram or KakaoTalk, tap “Open in browser”), choose a video, set a 2–30 s section, tap “Start analysis”, then save the video and the card. On a computer it took about twice the section length; a phone may take longer.
+
+**Measured vs estimated:** joint angles, reps, hand speed and center-of-mass sway are measured from the video (lengths are scaled from your height: leg = 0.491 × height, Drillis & Contini; 170 cm is assumed if you leave it blank). Ground force and shoulder/hip loads are estimates: segment mass × acceleration summed over the body (de Leva 1996 adult male values), not force-plate data. One camera sees only the image plane, so front–back forces are missing; smoothing reads fast changes low (about −7% at 0.8 Hz, −21% at 1.5 Hz, −57% at 2.5 Hz for 30 fps video), so landings and sharp impacts are under-read. For tools with the weight at the end (mace, club, meel) only the tool's weight is added, not its swing. Shoulder and hip values are net forces (the hip value carries everything above the hip joints, pelvis included), not muscle, joint-compression or lower-back forces. Not a health, injury or posture assessment.
 
 **For the best result:** whole body in frame, phone standing still, side or front view in good light, 10–30 seconds, one person.
 

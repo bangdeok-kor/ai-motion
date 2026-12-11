@@ -86,6 +86,23 @@ input[type="range"] { width: 100%; accent-color: var(--ice); margin: 0; }
 .warn:empty { display: none; }
 
 #go { margin-top: 14px; }
+#work { display: flex; flex-direction: column; }
+#work.done #body { order: 10; }
+#work.done #tail { order: 11; }
+
+.body { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.body-head { margin: 0; font-size: 15px; font-weight: 700; color: var(--text); }
+.body-lead { margin: 2px 0 10px; font-size: 13px; color: var(--muted); }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.field.wide { grid-column: 1 / -1; }
+.field input, .field select {
+  width: 100%; min-height: 46px; padding: 8px 12px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel); color: var(--text);
+  font: inherit; font-size: 16px;
+}
+.field input:focus-visible, .field select:focus-visible { outline: 2px solid var(--ice); outline-offset: 1px; }
 .row { display: flex; gap: 10px; margin-top: 12px; }
 .row > * { flex: 1; }
 .card { display: block; width: 100%; margin-top: 14px; border-radius: 14px; background: var(--panel); }

@@ -1,8 +1,9 @@
-// draw.js — 분석 화면 · 기록 카드 그리기. 결과는 늘 1080×1920(릴스 · 스토리 세로 화면).
+// draw.js — 분석 화면 · 기록 카드 · 데이터 시트 그리기. 결과는 늘 1080×1920(릴스 · 스토리 세로 화면).
 // 기조: 흰 모션캡처 선 + 흰 표지 점(검은 테두리), 강조는 얼음 파랑 한 색.
 import { FPS, JOINTS, leanOf, quantile } from './metrics.js';
 
 export const OW = 1080, OH = 1920;
+export const CARD_S = 3.2, SHEET_S = 3.6;   // 영상 끝 기록 카드 · 데이터 시트 시간(초)
 const ICE = '#7FD8FF', INK = '#0B0D10', WHITE = '#F4F7F8', MUTED = '#9AA8B1';
 const FONT = '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", Roboto, "Segoe UI", sans-serif';
 const font = (w, px) => `${w} ${Math.round(px)}px ${FONT}`;
@@ -14,6 +15,25 @@ const SAFE = { x0: 110, x1: 970, y0: 250, y1: 1560 };
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const ease = q => 1 - Math.pow(1 - clamp(q, 0, 1), 3);
+const fin = Number.isFinite;
+
+// 1/15초 표에서 t초 값(사이는 앞뒤를 이어서)
+function at(arr, t0, t) {
+  if (!arr) return NaN;
+  const k = (t - t0) * FPS, i = Math.floor(k), f = k - i, a = arr[i], b = arr[i + 1];
+  if (fin(a) && fin(b)) return a + (b - a) * f;
+  return fin(a) ? a : f > 0.5 && fin(b) ? b : NaN;
+}
+function atPt(arr, t0, t) {
+  if (!arr) return null;
+  const k = (t - t0) * FPS, i = Math.floor(k), f = k - i, a = arr[i], b = arr[i + 1];
+  if (a && b) return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  return a || (f > 0.5 ? b : null) || null;
+}
+function T(g, s, x, y, w, px, col, align = 'left', maxW) {
+  g.font = font(w, px); g.fillStyle = col; g.textAlign = align;
+  if (maxW) g.fillText(s, x, y, maxW); else g.fillText(s, x, y);
+}
 
 function rr(g, x, y, w, h, r) {
   g.beginPath();
@@ -146,6 +166,12 @@ export class Painter {
     this.s2 = Object.assign(document.createElement('canvas'), { width: 108, height: 192 });
     this.date = new Date().toLocaleDateString(tx.lang, { year: 'numeric', month: 'short', day: 'numeric' });
     this.snap = null;
+    const ph = an && an.ph;
+    this.gLo = 0.4; this.gHi = 2;
+    if (ph && ph.ok) {
+      this.gLo = Math.min(0.4, Math.floor((quantile(ph.grf.ratio, 0.005) - 0.05) * 10) / 10);
+      this.gHi = Math.max(2, Math.ceil((quantile(ph.grf.ratio, 0.995) + 0.05) * 10) / 10);
+    }
   }
 
   bg(v) {
@@ -189,8 +215,103 @@ export class Painter {
       skeleton(g, p, this.M, this.k);
       if (an.focus) deg = arc(g, p, an.focus, this.M, this.k);
     }
+    this.comLayer(t, p);
     this.panel(t, deg, p);
+    this.grfStrip(t);
     this.footer();
+  }
+
+  // 무게중심(흰 점 + 지나온 길) · 바닥까지 내린 선 · 두 발 받침 · 땅을 누르는 힘 화살표(1배 = 150px)
+  comLayer(t, p) {
+    const ph = this.an.ph;
+    if (!ph || !ph.ok) return;
+    const g = this.g, M = this.M, k = this.k, t0 = this.an.t0;
+    const fy = M([0, ph.floorN])[1];
+    g.save(); g.lineCap = 'round';
+    if (p) {
+      const xs = [27, 28, 29, 30, 31, 32].filter(i => p[i][2] >= VIS).map(i => M(p[i])[0]);
+      if (xs.length >= 2) {
+        const a = Math.min(...xs), b = Math.max(...xs);
+        for (const [col, lw] of [['rgba(0,0,0,0.45)', 7 * k], ['rgba(244,247,248,0.85)', 3 * k]]) {
+          g.strokeStyle = col; g.lineWidth = lw; g.beginPath();
+          g.moveTo(a, fy); g.lineTo(b, fy);
+          g.moveTo(a, fy - 10 * k); g.lineTo(a, fy + 10 * k); g.moveTo(b, fy - 10 * k); g.lineTo(b, fy + 10 * k);
+          g.stroke();
+        }
+      }
+    }
+    const c = atPt(ph.comN, t0, t);
+    if (!c) { g.restore(); return; }
+    // 지나온 길(최근 1.5초)
+    const i1 = Math.floor((t - t0) * FPS), n = Math.round(1.5 * FPS), pts = [];
+    for (let i = Math.max(0, i1 - n); i <= i1 && i < ph.comN.length; i++) pts.push(ph.comN[i] ? M(ph.comN[i]) : null);
+    pts.push(M(c));
+    for (let j = 1; j < pts.length; j++) {
+      const A = pts[j - 1], B = pts[j];
+      if (!A || !B) continue;
+      const f = j / (pts.length - 1);
+      g.strokeStyle = `rgba(244,247,248,${(0.6 * f).toFixed(3)})`; g.lineWidth = (1.5 + 2.5 * f) * k;
+      g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke();
+    }
+    const C = M(c);
+    // 바닥까지 내린 점선
+    g.setLineDash([8 * k, 9 * k]); g.strokeStyle = 'rgba(244,247,248,0.7)'; g.lineWidth = 2.5 * k;
+    g.beginPath(); g.moveTo(C[0], C[1] + 14 * k); g.lineTo(C[0], fy); g.stroke(); g.setLineDash([]);
+    // 땅을 누르는 힘: 바닥(무게중심 아래)에서 위로, 옆 힘만큼 기운다
+    const r = at(ph.grf.ratio, t0, t), lat = at(ph.grf.lat, t0, t);
+    if (fin(r) && r > 0.02) {
+      const L = 150 * k * Math.min(r, 3), dx = 150 * k * clamp(fin(lat) ? lat : 0, -1.5, 1.5);
+      const x0 = C[0], y0 = fy, x1 = x0 + dx, y1 = fy - L, ang = Math.atan2(y1 - y0, x1 - x0), hs = 20 * k;
+      const hx = x1 - Math.cos(ang) * hs * 0.8, hy = y1 - Math.sin(ang) * hs * 0.8;
+      for (const [col, lw] of [['rgba(0,0,0,0.45)', 12 * k], [ICE, 7 * k]]) {
+        g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y0); g.lineTo(hx, hy); g.stroke();
+      }
+      g.beginPath();
+      g.moveTo(x1, y1);
+      g.lineTo(x1 - Math.cos(ang - 0.5) * hs, y1 - Math.sin(ang - 0.5) * hs);
+      g.lineTo(x1 - Math.cos(ang + 0.5) * hs, y1 - Math.sin(ang + 0.5) * hs);
+      g.closePath(); g.fillStyle = ICE; g.fill();
+      g.lineWidth = 2 * k; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.stroke();
+    }
+    // 무게중심 점
+    g.beginPath(); g.arc(C[0], C[1], 12 * k, 0, Math.PI * 2);
+    g.fillStyle = WHITE; g.fill();
+    g.lineWidth = 4.5 * k; g.strokeStyle = ICE; g.stroke();
+    g.beginPath(); g.arc(C[0], C[1], 14.5 * k, 0, Math.PI * 2);
+    g.lineWidth = 1.5 * k; g.strokeStyle = 'rgba(0,0,0,0.8)'; g.stroke();
+    g.restore();
+  }
+
+  // 숫자판 아래 띠: 땅을 누르는 힘(가만히 섰을 때의 몇 배) + 최근 4초 그래프
+  grfStrip(t) {
+    const ph = this.an.ph;
+    if (!ph || !ph.ok) return;
+    const g = this.g, tx = this.tx, t0 = this.an.t0, x = SAFE.x0, w = SAFE.x1 - SAFE.x0, y = SAFE.y0 + 180, h = 96;
+    const r = at(ph.grf.ratio, t0, t), kg = ph.grf.kg ? at(ph.grf.kg, t0, t) : NaN;
+    g.save();
+    rr(g, x, y, w, h, 22); g.fillStyle = 'rgba(8,10,12,0.62)'; g.fill();
+    g.textBaseline = 'alphabetic';
+    T(g, tx.grf, x + 26, y + 36, 600, 24, MUTED, 'left', 280);
+    const val = fin(r) ? tx.times(r) : '–';
+    T(g, val, x + 26, y + 80, 800, 40, ICE);
+    if (fin(kg)) { const vw = g.measureText(val).width; T(g, `${Math.round(kg)}kg`, x + 26 + vw + 12, y + 80, 600, 26, WHITE); }
+    // 그래프
+    const gx0 = x + 330, gx1 = x + w - 26, gy0 = y + 14, gy1 = y + h - 14, lo = this.gLo, hi = this.gHi;
+    const Y = v => gy1 - (clamp(v, lo, hi) - lo) / (hi - lo) * (gy1 - gy0);
+    g.strokeStyle = 'rgba(244,247,248,0.35)'; g.lineWidth = 2; g.setLineDash([6, 7]);
+    g.beginPath(); g.moveTo(gx0, Y(1)); g.lineTo(gx1, Y(1)); g.stroke(); g.setLineDash([]);
+    const win = 4, n = Math.round(win * FPS), i1 = Math.floor((t - t0) * FPS);
+    g.strokeStyle = ICE; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath();
+    let pen = false;
+    for (let i = i1 - n; i <= i1; i++) {
+      const v = i >= 0 ? ph.grf.ratio[i] : NaN;
+      if (!fin(v)) { pen = false; continue; }
+      const X = gx1 - (i1 - i) / n * (gx1 - gx0);
+      if (pen) g.lineTo(X, Y(v)); else { g.moveTo(X, Y(v)); pen = true; }
+    }
+    if (fin(r)) { if (pen) g.lineTo(gx1, Y(r)); g.stroke(); g.beginPath(); g.arc(gx1, Y(r), 5, 0, Math.PI * 2); g.fillStyle = ICE; g.fill(); }
+    else g.stroke();
+    g.restore();
   }
 
   setTexts(tx) {
@@ -333,10 +454,150 @@ export class Painter {
     g.restore();
   }
 
-  // 영상 끝에 붙는 3초: 마지막 장면에서 기록 카드로 넘어가며 숫자가 올라간다
+  // 영상 끝: 마지막 장면 → 기록 카드(3.2초, 숫자가 올라감) → 데이터 시트(그래프가 그려짐)
   ending(v, e) {
-    const g = this.g, f = clamp(e / 0.45, 0, 1);
-    if (f < 1) this.frame(v, this.an.t1);
-    g.save(); g.globalAlpha = f; this.card(g, clamp((e - 0.25) / 1.0, 0, 1)); g.restore();
+    const g = this.g;
+    if (e < CARD_S) {
+      const f = clamp(e / 0.45, 0, 1);
+      if (f < 1) this.frame(v, this.an.t1);
+      g.save(); g.globalAlpha = f; this.card(g, clamp((e - 0.25) / 1.0, 0, 1)); g.restore();
+      return;
+    }
+    const f = clamp((e - CARD_S) / 0.45, 0, 1);
+    if (f < 1) this.card(g, 1);
+    g.save(); g.globalAlpha = f; this.sheet(g, clamp((e - CARD_S - 0.25) / 1.4, 0, 1)); g.restore();
+  }
+
+  // 데이터 시트(1080×1920): 관절 · 움직임(잰 값) / 땅을 누르는 힘 · 부위별 부하(어림값) / 회차별 / 넣은 값 · 방법
+  sheet(g, q = 1) {
+    const tx = this.tx, an = this.an, ph = an.ph || { ok: false, reason: 'few' }, R = an.reps, e = ease(q);
+    const X0 = SAFE.x0, X1 = SAFE.x1, W = X1 - X0;
+    const kgS = x => (fin(x) ? `${Math.round(x)}kg` : '–');
+    const head = (y, title, tag) => {
+      T(g, title, X0, y, 800, 32, WHITE);
+      if (tag) { const w = g.measureText(title).width; T(g, tag, X0 + w + 14, y, 600, 22, ICE, 'left', X1 - X0 - w - 14); }
+    };
+    const why = ph.reason === 'feet' ? tx.needFeet : ph.reason === 'scale' ? tx.needScale : tx.needMore;
+    g.save();
+    g.fillStyle = INK; g.fillRect(0, 0, OW, OH);
+    g.textBaseline = 'alphabetic';
+    T(g, tx.sheetTitle, X0, 300, 800, 44, WHITE, 'left', 640);
+    T(g, this.date, X1, 300, 500, 24, MUTED, 'right');
+
+    // A. 관절 · 움직임
+    let y = 362;
+    head(y, tx.secA, ph.scale && ph.scale.assumed ? tx.measuredH(Math.round(ph.scale.H * 100)) : tx.measured);
+    y += 40;
+    const cL = X0 + 300, cR = X0 + 520;
+    T(g, tx.thJoint, X0, y, 600, 22, MUTED, 'left', cL - X0 - 16); T(g, tx.left, cL, y, 600, 22, MUTED, 'left', cR - cL - 16);
+    T(g, tx.right, cR, y, 600, 22, MUTED, 'left', X1 - 130 - cR); T(g, tx.diff, X1, y, 600, 22, MUTED, 'right', 120);
+    const rows = [['shoulder', 'lShoulder', 'rShoulder'], ['elbow', 'lElbow', 'rElbow'], ['hip', 'lHip', 'rHip'], ['knee', 'lKnee', 'rKnee']];
+    const has = j => j && j.cov >= 0.4 && fin(j.lo) && fin(j.hi);
+    for (const [nm, l, r] of rows) {
+      g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(X0, y + 13, W, 2);
+      y += 46;
+      const A = an.joints[l], B = an.joints[r];
+      T(g, tx.jn[nm], X0, y, 600, 30, WHITE);
+      T(g, has(A) ? `${Math.round(A.lo)}–${Math.round(A.hi)}°` : '–', cL, y, 700, 30, WHITE);
+      T(g, has(B) ? `${Math.round(B.lo)}–${Math.round(B.hi)}°` : '–', cR, y, 700, 30, WHITE);
+      T(g, has(A) && has(B) ? `${Math.round(Math.abs(A.range - B.range))}°` : '–', X1, y, 700, 30, ICE, 'right');
+    }
+    y += 26;
+    const hand = ph.handMax ? Math.max(fin(ph.handMax.l) ? ph.handMax.l : -1, fin(ph.handMax.r) ? ph.handMax.r : -1) : NaN;
+    const st = ph.ok ? ph.stats : null;
+    const cells = [
+      [tx.handTop, hand > 0 ? `${tx.num(hand, 1)} m/s` : '–'],
+      [tx.leanMaxS, fin(an.leanMax) ? `${Math.round(an.leanMax)}°` : '–'],
+      [tx.comSide, st && fin(st.com.side) ? `${Math.round(st.com.side)} cm` : '–'],
+      [tx.footW, st && fin(st.com.foot) ? `${Math.round(st.com.foot)} cm` : '–'],
+    ];
+    cells.forEach(([lab, val], i) => {
+      const cx = X0 + i * (W / 4);
+      T(g, lab, cx, y + 24, 600, 22, MUTED, 'left', W / 4 - 12);
+      T(g, val, cx, y + 70, 800, 38, WHITE, 'left', W / 4 - 12);
+    });
+
+    // B. 땅을 누르는 힘
+    y = 752;
+    head(y, tx.secB, tx.est);
+    const gx0 = X0, gx1 = X1, gy0 = y + 22, gy1 = y + 162;
+    if (!ph.ok) T(g, why, X0, y + 70, 500, 26, MUTED, 'left', W);
+    else {
+      const v = ph.grf.ratio, n = v.length, lo = this.gLo, hi = this.gHi;
+      const Y = x => gy1 - (clamp(x, lo, hi) - lo) / (hi - lo) * (gy1 - gy0), X = i => gx0 + i / Math.max(1, n - 1) * (gx1 - gx0);
+      g.fillStyle = 'rgba(255,255,255,0.04)'; g.fillRect(gx0, gy0, gx1 - gx0, gy1 - gy0);
+      g.strokeStyle = 'rgba(244,247,248,0.4)'; g.lineWidth = 2; g.setLineDash([8, 8]);
+      g.beginPath(); g.moveTo(gx0, Y(1)); g.lineTo(gx1, Y(1)); g.stroke();
+      // 점선 뜻은 제목 줄 오른쪽에(선 위에 쓰면 그래프와 겹친다)
+      const lg = `${tx.standLine} = ${tx.times(1)}`;
+      g.font = font(600, 20); const lw = g.measureText(lg).width;
+      g.beginPath(); g.moveTo(X1 - lw - 52, y - 7); g.lineTo(X1 - lw - 12, y - 7); g.stroke(); g.setLineDash([]);
+      T(g, lg, X1, y, 600, 20, MUTED, 'right');
+      // 반복 표시
+      const ev = R.ok ? R.events : [];
+      g.fillStyle = 'rgba(127,216,255,0.5)';
+      for (const te of ev) { const i = (te - an.t0) * FPS; if (i >= 0 && i <= n - 1) g.fillRect(X(i) - 1, gy1 - 10, 2, 10); }
+      const m = Math.floor((n - 1) * e);
+      g.strokeStyle = ICE; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath();
+      let pen = false;
+      for (let i = 0; i <= m; i++) { if (!fin(v[i])) { pen = false; continue; } if (pen) g.lineTo(X(i), Y(v[i])); else { g.moveTo(X(i), Y(v[i])); pen = true; } }
+      g.stroke();
+      let ip = -1;
+      v.forEach((x, i) => { if (fin(x) && (ip < 0 || x > v[ip])) ip = i; });
+      if (ip >= 0 && e >= 1) {
+        g.beginPath(); g.arc(X(ip), Y(v[ip]), 7, 0, Math.PI * 2); g.fillStyle = WHITE; g.fill();
+        const lab = `${tx.peak} ${tx.times(v[ip])}${ph.grf.kg && fin(ph.grf.kg[ip]) ? ` · ${Math.round(ph.grf.kg[ip])}kg` : ''}`;
+        T(g, lab, clamp(X(ip), gx0 + 150, gx1 - 150), Math.max(gy0 + 22, Y(v[ip]) - 14), 700, 22, WHITE, 'center');
+      }
+      const s = ph.stats.grf;
+      let line = `${tx.low} ${tx.times(s.ratioMin)} · ${tx.peak} ${tx.times(s.ratioMax)}`;
+      if (fin(s.kgMax)) line += ` (${kgS(s.kgMin)}–${kgS(s.kgMax)})`;
+      T(g, line, X0, gy1 + 34, 600, 24, WHITE, 'left', W);
+      const note = ph.toolMode === 'end' ? tx.toolEndNote : ph.toolIgnored ? tx.toolNoWeight : !ph.bodyKg ? tx.needWeight : '';
+      if (note) T(g, note, X0, gy1 + 62, 500, 20, MUTED, 'left', W);
+    }
+
+    // C. 부위별 부하
+    y = 1030;
+    head(y, tx.secC, tx.est);
+    if (!ph.ok) T(g, why, X0, y + 52, 500, 26, MUTED, 'left', W);
+    else if (!ph.loads) T(g, tx.needWeight, X0, y + 52, 500, 26, MUTED, 'left', W);
+    else {
+      const L = ph.stats.loads;
+      [[tx.shoulders, kgS(L.sh.max), `${tx.still} ${kgS(L.sh.stand)}`],
+        [tx.hips, kgS(L.hips.max), `${tx.still} ${kgS(L.hips.stand)}`],
+        [tx.bend, fin(L.bend.max) ? `${tx.num(L.bend.max, 0)}kg·m` : '–', tx.bendSub]].forEach(([lab, val, sub], i) => {
+        const cx = X0 + i * (W / 3);
+        T(g, lab, cx, y + 36, 600, 22, MUTED, 'left', W / 3 - 14);
+        T(g, val, cx, y + 80, 800, 38, WHITE, 'left', W / 3 - 14);
+        T(g, sub, cx, y + 106, 500, 20, MUTED, 'left', W / 3 - 14);
+      });
+    }
+
+    // 회차별
+    y = 1196;
+    head(y, tx.perRepT, '');
+    const reps = (ph.reps || []);
+    if (!R.ok || !reps.length) T(g, tx.noReps, X0, y + 46, 500, 24, MUTED, 'left', W);
+    else {
+      const cols = [X0, X0 + 70, X0 + 250, X0 + 450, X0 + 680];
+      [tx.repNo, tx.repTime, tx.handTop, tx.grfTop, tx.comSide].forEach((s, i) => T(g, s, cols[i], y + 36, 600, 20, MUTED, 'left', (cols[i + 1] || X1) - cols[i] - 10));
+      const show = reps.length > 5 ? reps.slice(0, 4) : reps;
+      show.forEach((r, k) => {
+        const yy = y + 68 + k * 30;
+        const grf = fin(r.grfKg) ? `${Math.round(r.grfKg)}kg` : fin(r.grf) ? tx.times(r.grf) : '–';
+        [String(r.n), fin(r.dur) ? tx.sec(r.dur) : '–', fin(r.hand) ? `${tx.num(r.hand, 1)} m/s` : '–', grf, fin(r.side) ? `${Math.round(r.side)} cm` : '–']
+          .forEach((s, i) => T(g, s, cols[i], yy, 600, 24, WHITE));
+      });
+      if (reps.length > 5) T(g, tx.moreReps(reps.length - 4), X0, y + 68 + 4 * 30, 500, 22, MUTED, 'left', W);
+    }
+
+    // 넣은 값 · 방법 · 밝힘
+    const H = ph.scale && ph.scale.H ? Math.round(ph.scale.H * 100) : 0;
+    g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(X0, 1440, W, 2);
+    T(g, tx.inputsFmt(H, !!(ph.scale && ph.scale.assumed), ph.bodyKg || 0, ph.toolKg || 0, ph.toolMode), X0, 1482, 600, 22, WHITE, 'left', W);
+    T(g, tx.method, X0, 1516, 500, 19, MUTED, 'left', W);
+    T(g, `${tx.brand} · ${tx.disclaimer2}`, X0, 1548, 500, 19, MUTED, 'left', W);
+    g.restore();
   }
 }

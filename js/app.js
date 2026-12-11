@@ -1,8 +1,9 @@
-// app.js — 화면 흐름: 영상 고르기 → 구간 고르기 → 관절 찾기 → 분석 영상 녹화 → 저장 · 공유
+// app.js — 화면 흐름: 영상 고르기 → 구간 · 몸 정보 → 관절 찾기 → 힘 계산 → 분석 영상 녹화 → 저장 · 공유
 // 영상은 이 기기 밖으로 나가지 않는다(서버 없음, index.html의 보안 규칙이 바깥 연결도 막는다).
 import { PoseLandmarker, FilesetResolver } from '../mp/vision_bundle.js';
 import { FPS, analyze, snapIndex } from './metrics.js';
-import { Painter, OW, OH } from './draw.js';
+import { Painter, OW, OH, CARD_S, SHEET_S } from './draw.js';
+import { physics, repTable, toCSV } from './physics.js';
 import { texts, pickLang, nf } from './i18n.js';
 
 const MAX_LEN = 30, DEF_LEN = 20, MIN_LEN = 2;
@@ -24,7 +25,8 @@ function dlog(...a) {
 
 let lang = pickLang(), tx = texts(lang);
 let state = 'home';   // home · picked · scanning · rendering · done · error
-let srcUrl = '', outUrl = '', cardUrl = '', videoBlob = null, cardBlob = null, mimeUsed = '';
+let srcUrl = '', outUrl = '', cardUrl = '', sheetUrl = '', videoBlob = null, cardBlob = null, sheetBlob = null, mimeUsed = '';
+let nat = null;   // 찾은 장 그대로(원래 시각) — 힘 계산은 1/15초 표 말고 이것으로 한다
 let t0 = 0, t1 = 0, an = null, painter = null, aborted = false, wake = null, posePromise = null, clock = 0, stamp = '';
 let msgKey = '', msgArgs = [], warn = '', devOpts = null, want = DEF_LEN, iabApp = '';
 
@@ -55,6 +57,9 @@ function setState(s) {
   $('home').hidden = s !== 'home';
   $('work').hidden = s === 'home';
   $('trim').hidden = s !== 'picked';
+  $('body').hidden = !(s === 'picked' || ((s === 'done' || s === 'error') && an));
+  $('bodyHint').hidden = !(s === 'done' || s === 'error');
+  $('work').classList.toggle('done', s === 'done');
   $('go').hidden = s !== 'picked';
   $('track').hidden = !busy;
   $('keep').hidden = !busy;
@@ -99,7 +104,7 @@ function seekTo(t) {
 
 // ---------- 1. 영상 고르기 · 구간 ----------
 function useFile(f) {
-  an = null; videoBlob = cardBlob = null; warn = '';
+  an = null; nat = null; videoBlob = cardBlob = sheetBlob = null; warn = '';
   if (srcUrl) URL.revokeObjectURL(srcUrl);
   srcUrl = URL.createObjectURL(f);
   setState('picked'); setBar(0); setMsg('opening');
@@ -160,6 +165,44 @@ $('re').addEventListener('input', () => {
   updateTrimInfo(); preview(t1);
 });
 
+// ---------- 몸 정보(선택): 키 · 몸무게 · 도구. 이 기기(localStorage)에만 남긴다 ----------
+const BODY_KEY = 'aiMotionBody.v1', BODY_IDS = ['inH', 'inW', 'inTool', 'inTW'];
+const numIn = (id, lo, hi) => { const x = parseFloat(String($(id).value).replace(',', '.')); return Number.isFinite(x) && x >= lo && x <= hi ? x : 0; };
+function bodyNow() {
+  const t = $('inTool').value, tool = t === 'near' || t === 'end' ? t : 'none';
+  return { h: numIn('inH', 100, 230), w: numIn('inW', 20, 250), tool, tw: tool === 'none' ? 0 : numIn('inTW', 0.1, 200) };
+}
+function bodyUI() { $('twField').hidden = $('inTool').value === 'none'; }
+function bodyLoad(over) {
+  let b = null;
+  try { b = JSON.parse(localStorage.getItem(BODY_KEY) || 'null'); } catch (e) { b = null; }
+  b = { ...(b || {}), ...(over || {}) };
+  if (b.h != null) $('inH').value = b.h;
+  if (b.w != null) $('inW').value = b.w;
+  if (b.tool === 'none' || b.tool === 'near' || b.tool === 'end') $('inTool').value = b.tool;
+  if (b.tw != null) $('inTW').value = b.tw;
+  bodyUI();
+}
+function bodySave() {
+  try { localStorage.setItem(BODY_KEY, JSON.stringify({ h: $('inH').value, w: $('inW').value, tool: $('inTool').value, tw: $('inTW').value })); } catch (e) { /* 저장 못 해도 계산은 된다 */ }
+}
+BODY_IDS.forEach(id => $(id).addEventListener('change', () => { bodyUI(); bodySave(); }));
+
+// 무게중심 · 땅을 누르는 힘 · 부위별 부하(physics.js). 몸 정보를 바꾸고 「다시 만들기」를 누르면 다시 계산한다
+function computePhysics() {
+  if (!an) return;
+  const b = bodyNow(), grid = an.frames.map(f => f.t), ev = an.reps.ok ? an.reps.events : [];
+  an.body = b;
+  try {
+    an.ph = physics(nat || [], { asp: an.asp, grid, heightM: b.h / 100, bodyKg: b.w, toolKg: b.tw, toolMode: b.tool, events: ev });
+    an.ph.reps = repTable(an.ph, ev, grid);
+  } catch (e) {
+    console.error(e); dlog('physics error', e);
+    an.ph = { ok: false, reason: 'few', reps: [] };
+  }
+  dlog('physics', { ok: an.ph.ok, reason: an.ph.reason, scale: an.ph.scale && an.ph.scale.src, cover: an.ph.cover, sigma: an.ph.sigma, body: b });
+}
+
 // ---------- 2. 관절 찾기 ----------
 // 기본: 원래 속도로 틀면서 영상 장이 바뀔 때마다 관절을 찾는다(장면을 하나씩 찾아가는 것보다 몇 배 빠르다).
 // 기기가 느려 건너뛴 장은 앞뒤 장을 이어 1/15초 간격 표로 맞춘다. 장 알림이 없는 브라우저는 1/15초씩 넘기며 찾는다.
@@ -187,7 +230,7 @@ async function extractSeek(pose) {
     setBar(q * 0.55); setMsg('scanning', Math.round(q * 100));
   }
   dlog(`extractSeek ${n} frames: seek ${(tSeek / n).toFixed(1)} ms · detect ${(tDet / n).toFixed(1)} ms`);
-  return raw;
+  return { raw, native: raw.filter(f => f.p) };
 }
 
 async function extractPlay(pose) {
@@ -259,7 +302,7 @@ async function extractPlay(pose) {
     }
     raw.push({ t, p });
   }
-  return raw;
+  return { raw, native: S.filter(x => x[1]).map(([t, p]) => ({ t, p })) };
 }
 
 async function extract(pose) {
@@ -282,11 +325,13 @@ async function run() {
     let pose;
     try { pose = await loadPose(); } catch (e) { console.error(e); return fail('errAI'); }
     painter = new Painter(cv, v.videoWidth, v.videoHeight, null, tx);
-    const raw = await extract(pose);
+    const { raw, native } = await extract(pose);
+    nat = native;
     an = analyze(raw, v.videoWidth / v.videoHeight);
-    if (DEV) { window.__an = an; window.__raw = { asp: v.videoWidth / v.videoHeight, vw: v.videoWidth, vh: v.videoHeight, raw }; }
+    if (DEV) { window.__an = an; window.__raw = { asp: v.videoWidth / v.videoHeight, vw: v.videoWidth, vh: v.videoHeight, raw, native }; }
     if (an.poseFrac < 0.2) { an = null; return fail('errNobody'); }
     if (an.poseFrac < 0.6) warn = 'warnPartial';
+    computePhysics();
     await render();
   } catch (e) {
     console.error(e); dlog('error', e);
@@ -342,8 +387,8 @@ function endCard() {
       if (aborted) return reject(new Stop());
       const e = (performance.now() - s) / 1000;
       painter.ending(v, e);
-      setBar(0.95 + 0.05 * Math.min(1, e / 3));
-      if (e < 3.2) requestAnimationFrame(f); else resolve();
+      setBar(0.95 + 0.05 * Math.min(1, e / (CARD_S + SHEET_S)));
+      if (e < CARD_S + SHEET_S) requestAnimationFrame(f); else resolve();
     };
     requestAnimationFrame(f);
   });
@@ -358,6 +403,15 @@ async function makeCard() {
   $('cardImg').src = cardUrl;
 }
 
+async function makeSheet() {
+  const c = Object.assign(document.createElement('canvas'), { width: OW, height: OH });
+  painter.sheet(c.getContext('2d'), 1);
+  sheetBlob = await new Promise(r => c.toBlob(r, 'image/png'));
+  if (sheetUrl) URL.revokeObjectURL(sheetUrl);
+  sheetUrl = sheetBlob ? URL.createObjectURL(sheetBlob) : '';
+  $('sheetImg').src = sheetUrl;
+}
+
 async function render() {
   aborted = false;
   setState('rendering'); setMsg('rendering');
@@ -366,6 +420,7 @@ async function render() {
   await seekTo(an.frames[iS].t);
   painter.makeSnap(v, iS);
   await makeCard();
+  await makeSheet();
   await seekTo(t0);
   painter.frame(v, t0);
   stamp = stampNow();
@@ -401,7 +456,7 @@ function finish() {
 $('remake').addEventListener('click', async () => {
   if (!an || state === 'scanning' || state === 'rendering') return;
   lock();
-  try { await render(); }
+  try { computePhysics(); await render(); }
   catch (e) { console.error(e); fail(e instanceof Stop ? 'errHidden' : 'err', e && e.message); }
   finally { unlock(); }
 });
@@ -427,6 +482,8 @@ async function save(blob, name) {
 }
 $('saveVideo').addEventListener('click', () => save(videoBlob, `ai-motion-${stamp}.${ext(videoBlob && videoBlob.type)}`));
 $('saveCard').addEventListener('click', () => save(cardBlob, `ai-motion-card-${stamp}.png`));
+$('saveSheet').addEventListener('click', () => save(sheetBlob, `ai-motion-data-${stamp}.png`));
+$('saveCsv').addEventListener('click', () => { if (an) save(new Blob(['\ufeff' + toCSV(an)], { type: 'text/csv' }), `ai-motion-data-${stamp}.csv`); });
 
 // ---------- 화면 꺼짐 막기 · 다른 화면으로 넘어갔을 때 ----------
 async function lock() {
@@ -477,9 +534,10 @@ document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click
   lang = b.dataset.l; tx = texts(lang);
   if (painter) painter.setTexts(tx);
   applyText();
-  if (state === 'done' && an) makeCard();
+  if (state === 'done' && an) { makeCard(); makeSheet(); }
 }));
 if (SOURCE_URL) { $('srcLink').href = SOURCE_URL; $('srcItem').hidden = false; }
+bodyLoad();
 applyText();
 setState('home');
 inAppSetup();
@@ -487,7 +545,8 @@ inAppSetup();
 // ---------- 이 컴퓨터에서 시험할 때만: ?src=시험영상&t0=&t1=&auto=1&save=1 ----------
 async function devSave() {
   const id = stamp || stampNow();
-  for (const [b, name] of [[videoBlob, `out-${id}.${ext(videoBlob && videoBlob.type)}`], [cardBlob, `card-${id}.png`]]) {
+  const csv = an && an.ph ? new Blob([toCSV(an)], { type: 'text/csv' }) : null;
+  for (const [b, name] of [[videoBlob, `out-${id}.${ext(videoBlob && videoBlob.type)}`], [cardBlob, `card-${id}.png`], [sheetBlob, `sheet-${id}.png`], [csv, `data-${id}.csv`]]) {
     if (b) await fetch(`/__save?name=${encodeURIComponent(name)}`, { method: 'POST', body: b });
   }
   const R = an && an.reps;
@@ -495,6 +554,7 @@ async function devSave() {
     ua: navigator.userAgent, state, msg: $('msg').textContent, mime: mimeUsed, videoType: videoBlob && videoBlob.type,
     videoSize: videoBlob && videoBlob.size, cardSize: cardBlob && cardBlob.size,
     an: an && { frames: an.frames.length, poseFrac: an.poseFrac, focus: an.focus, reps: R && { ok: R.ok, n: R.events.length, signal: R.signal, mean: R.mean, sd: R.sd } },
+    ph: an && an.ph && { ok: an.ph.ok, reason: an.ph.reason, scale: an.ph.scale, sigma: an.ph.sigma, cover: an.ph.cover, toolMode: an.ph.toolMode, stats: an.ph.stats, handMax: an.ph.handMax, reps: an.ph.reps, body: an.body, native: nat && nat.length },
     log: devLog,
   };
   await fetch(`/__save?name=${encodeURIComponent(`report-${id}.json`)}`, { method: 'POST', body: JSON.stringify(rep, null, 1) });
@@ -503,6 +563,7 @@ async function devSave() {
 if (DEV) {
   const q = new URLSearchParams(location.search), src = q.get('src');
   devOpts = { t0: +q.get('t0') || 0, t1: +q.get('t1') || 0, auto: q.get('auto') === '1', save: q.get('save') === '1', seek: q.get('seek') === '1' };
+  if (q.has('h') || q.has('w') || q.has('tool')) bodyLoad({ h: q.get('h') || '', w: q.get('w') || '', tool: q.get('tool') || 'none', tw: q.get('tw') || '' });
   window.__dev = { state: () => state, mime: () => mimeUsed, video: () => videoBlob, card: () => cardBlob, an: () => an };
   if (src && /^[\w./-]+$/.test(src)) {
     fetch(src).then(r => r.blob()).then(b => useFile(new File([b], src.split('/').pop(), { type: b.type || 'video/mp4' })));
