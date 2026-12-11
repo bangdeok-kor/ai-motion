@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- 이 페이지는 같은 곳에 올린 파일만 읽는다. 영상을 바깥으로 보낼 길이 없다. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0B0D10">
+<title>AI 동작 분석 · AI Motion Analysis</title>
+<meta name="description" content="운동 영상을 고르면 AI가 관절을 찾아 반복 횟수 · 템포 · 관절 각도를 얹은 영상과 기록 카드를 만들어요. 영상은 기기 밖으로 나가지 않아요.">
+<meta property="og:title" content="AI 동작 분석 · AI Motion Analysis">
+<meta property="og:description" content="내 운동 영상을 AI 분석 화면으로. 영상은 기기 밖으로 나가지 않아요.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="iab" class="iab" hidden>
+  <p id="iabText"></p>
+  <p id="iabUrl" class="iab-url" hidden></p>
+  <div class="row">
+    <button id="openOut" class="btn small primary" data-t="openOut" type="button"></button>
+    <button id="copyLink" class="btn small" data-t="copyLink" type="button"></button>
+    <button id="iabClose" class="btn small ghost" data-t="close" type="button"></button>
+  </div>
+  <p id="iabMsg" class="iab-msg"></p>
+</div>
+
+<header class="top">
+  <span class="mark" data-t="brandTop"></span>
+  <nav class="lang" aria-label="Language">
+    <button type="button" data-l="ko">한국어</button><button type="button" data-l="en">EN</button><button type="button" data-l="es">ES</button>
+  </nav>
+</header>
+
+<main>
+  <input type="file" id="file" accept="video/*" hidden>
+
+  <section id="home">
+    <h1 data-t="title"></h1>
+    <p class="lead" data-t="lead"></p>
+    <label for="file" class="btn primary big" data-t="pick"></label>
+    <p class="privacy" data-t="privacy"></p>
+    <h2 data-t="tipsTitle"></h2>
+    <ul class="tips" id="tips"></ul>
+  </section>
+
+  <section id="work" hidden>
+    <div class="stage">
+      <video id="v" playsinline muted preload="auto"></video>
+      <canvas id="cv" width="1080" height="1920"></canvas>
+      <video id="out" playsinline muted loop controls hidden></video>
+    </div>
+
+    <div id="trim" class="trim" hidden>
+      <div class="trim-head"><span data-t="range"></span><span id="trimInfo" class="num"></span></div>
+      <label class="slider"><span data-t="startL"></span><input type="range" id="rs" min="0" step="0.1"></label>
+      <label class="slider"><span data-t="endL"></span><input type="range" id="re" min="0" step="0.1"></label>
+    </div>
+
+    <div class="status">
+      <div id="track" class="track" hidden><i id="bar"></i></div>
+      <p id="msg" role="status" aria-live="polite"></p>
+      <p id="keep" class="keep" data-t="keepOn" hidden></p>
+      <p id="warn" class="warn"></p>
+    </div>
+
+    <button id="go" class="btn primary big" type="button" data-t="start" hidden></button>
+
+    <div id="result" hidden>
+      <div class="row">
+        <button id="saveVideo" class="btn primary" type="button" data-t="saveVideo"></button>
+        <button id="saveCard" class="btn" type="button" data-t="saveCard"></button>
+      </div>
+      <img id="cardImg" class="card" alt="">
+    </div>
+
+    <div class="row">
+      <button id="remake" class="btn ghost" type="button" data-t="remake" hidden></button>
+      <button id="pickOther" class="btn ghost" type="button" data-t="pickOther"></button>
+    </div>
+  </section>
+
+  <p class="note" data-t="note"></p>
+</main>
+
+<footer>
+  <ul>
+    <li><span data-t="madeBy"></span> <a href="https://www.instagram.com/persianmeel/" rel="noopener" target="_blank">@persianmeel</a> · <a href="https://www.instagram.com/himuzip/" rel="noopener" target="_blank">@himuzip</a></li>
+    <li><span data-t="engine"></span> Google MediaPipe (Apache-2.0)</li>
+    <li id="srcItem" hidden><a id="srcLink" rel="noopener" target="_blank" data-t="source"></a></li>
+  </ul>
+</footer>
+
+<noscript><p class="note">JavaScript가 필요해요 · JavaScript is required.</p></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

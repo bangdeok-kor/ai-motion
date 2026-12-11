@@ -1,0 +1,14 @@
+AI Motion Analysis (AI 동작 분석)
+Copyright 2026 Himuzip (@persianmeel · @himuzip)
+
+This product includes software and a model developed by Google LLC,
+both under the Apache License, Version 2.0:
+
+- MediaPipe Tasks Vision 0.10.35
+  files: mp/vision_bundle.js, mp/wasm/
+  https://www.npmjs.com/package/@mediapipe/tasks-vision
+
+- MediaPipe Pose Landmarker (Lite) model
+  file: mp/pose_landmarker_lite.task
+  SHA-256 59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a
+  https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
