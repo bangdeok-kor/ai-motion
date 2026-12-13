@@ -2,7 +2,8 @@
 // 영상은 이 기기 밖으로 나가지 않는다(서버 없음, index.html의 보안 규칙이 바깥 연결도 막는다).
 import { PoseLandmarker, FilesetResolver } from '../mp/vision_bundle.js';
 import { FPS, analyze, snapIndex } from './metrics.js';
-import { Painter, OW, OH, CARD_S, SHEET_S } from './draw.js';
+import { Painter, OW, OH, CARD_S, SHEET_S, COACH_S } from './draw.js';
+import { coach, EXERCISES } from './coach.js';
 import { physics, repTable, toCSV } from './physics.js';
 import { texts, pickLang, nf } from './i18n.js';
 
@@ -25,7 +26,7 @@ function dlog(...a) {
 
 let lang = pickLang(), tx = texts(lang);
 let state = 'home';   // home · picked · scanning · rendering · done · error
-let srcUrl = '', outUrl = '', cardUrl = '', sheetUrl = '', videoBlob = null, cardBlob = null, sheetBlob = null, mimeUsed = '';
+let srcUrl = '', outUrl = '', cardUrl = '', sheetUrl = '', coachUrl = '', videoBlob = null, cardBlob = null, sheetBlob = null, coachBlob = null, mimeUsed = '';
 let nat = null;   // 찾은 장 그대로(원래 시각) — 힘 계산은 1/15초 표 말고 이것으로 한다
 let t0 = 0, t1 = 0, an = null, painter = null, aborted = false, wake = null, posePromise = null, clock = 0, stamp = '';
 let msgKey = '', msgArgs = [], warn = '', devOpts = null, want = DEF_LEN, iabApp = '';
@@ -104,7 +105,7 @@ function seekTo(t) {
 
 // ---------- 1. 영상 고르기 · 구간 ----------
 function useFile(f) {
-  an = null; nat = null; videoBlob = cardBlob = sheetBlob = null; warn = '';
+  an = null; nat = null; videoBlob = cardBlob = sheetBlob = coachBlob = null; warn = '';
   if (srcUrl) URL.revokeObjectURL(srcUrl);
   srcUrl = URL.createObjectURL(f);
   setState('picked'); setBar(0); setMsg('opening');
@@ -166,11 +167,11 @@ $('re').addEventListener('input', () => {
 });
 
 // ---------- 몸 정보(선택): 키 · 몸무게 · 도구. 이 기기(localStorage)에만 남긴다 ----------
-const BODY_KEY = 'aiMotionBody.v1', BODY_IDS = ['inH', 'inW', 'inTool', 'inTW'];
+const BODY_KEY = 'aiMotionBody.v1', BODY_IDS = ['inH', 'inW', 'inTool', 'inTW', 'inEx'];
 const numIn = (id, lo, hi) => { const x = parseFloat(String($(id).value).replace(',', '.')); return Number.isFinite(x) && x >= lo && x <= hi ? x : 0; };
 function bodyNow() {
   const t = $('inTool').value, tool = t === 'near' || t === 'end' ? t : 'none';
-  return { h: numIn('inH', 100, 230), w: numIn('inW', 20, 250), tool, tw: tool === 'none' ? 0 : numIn('inTW', 0.1, 200) };
+  return { h: numIn('inH', 100, 230), w: numIn('inW', 20, 250), tool, tw: tool === 'none' ? 0 : numIn('inTW', 0.1, 200), ex: EXERCISES.includes($('inEx').value) ? $('inEx').value : 'none' };
 }
 function bodyUI() { $('twField').hidden = $('inTool').value === 'none'; }
 function bodyLoad(over) {
@@ -181,10 +182,11 @@ function bodyLoad(over) {
   if (b.w != null) $('inW').value = b.w;
   if (b.tool === 'none' || b.tool === 'near' || b.tool === 'end') $('inTool').value = b.tool;
   if (b.tw != null) $('inTW').value = b.tw;
+  if (EXERCISES.includes(b.ex)) $('inEx').value = b.ex;
   bodyUI();
 }
 function bodySave() {
-  try { localStorage.setItem(BODY_KEY, JSON.stringify({ h: $('inH').value, w: $('inW').value, tool: $('inTool').value, tw: $('inTW').value })); } catch (e) { /* 저장 못 해도 계산은 된다 */ }
+  try { localStorage.setItem(BODY_KEY, JSON.stringify({ h: $('inH').value, w: $('inW').value, tool: $('inTool').value, tw: $('inTW').value, ex: $('inEx').value })); } catch (e) { /* 저장 못 해도 계산은 된다 */ }
 }
 BODY_IDS.forEach(id => $(id).addEventListener('change', () => { bodyUI(); bodySave(); }));
 
@@ -200,6 +202,7 @@ function computePhysics() {
     console.error(e); dlog('physics error', e);
     an.ph = { ok: false, reason: 'few', reps: [] };
   }
+  try { an.coach = coach(an, b.ex); } catch (e) { console.error(e); an.coach = null; }
   dlog('physics', { ok: an.ph.ok, reason: an.ph.reason, scale: an.ph.scale && an.ph.scale.src, cover: an.ph.cover, sigma: an.ph.sigma, body: b });
 }
 
@@ -387,8 +390,9 @@ function endCard() {
       if (aborted) return reject(new Stop());
       const e = (performance.now() - s) / 1000;
       painter.ending(v, e);
-      setBar(0.95 + 0.05 * Math.min(1, e / (CARD_S + SHEET_S)));
-      if (e < CARD_S + SHEET_S) requestAnimationFrame(f); else resolve();
+      const total = CARD_S + SHEET_S + (an.coach ? COACH_S : 0);
+      setBar(0.95 + 0.05 * Math.min(1, e / total));
+      if (e < total) requestAnimationFrame(f); else resolve();
     };
     requestAnimationFrame(f);
   });
@@ -412,6 +416,18 @@ async function makeSheet() {
   $('sheetImg').src = sheetUrl;
 }
 
+async function makeCoach() {
+  const on = !!(an && an.coach);
+  $('coachImg').hidden = !on; $('coachRow').hidden = !on;
+  if (!on) { coachBlob = null; return; }
+  const c = Object.assign(document.createElement('canvas'), { width: OW, height: OH });
+  painter.coach(c.getContext('2d'), 1);
+  coachBlob = await new Promise(r => c.toBlob(r, 'image/png'));
+  if (coachUrl) URL.revokeObjectURL(coachUrl);
+  coachUrl = coachBlob ? URL.createObjectURL(coachBlob) : '';
+  $('coachImg').src = coachUrl;
+}
+
 async function render() {
   aborted = false;
   setState('rendering'); setMsg('rendering');
@@ -421,6 +437,7 @@ async function render() {
   painter.makeSnap(v, iS);
   await makeCard();
   await makeSheet();
+  await makeCoach();
   await seekTo(t0);
   painter.frame(v, t0);
   stamp = stampNow();
@@ -482,6 +499,7 @@ async function save(blob, name) {
 }
 $('saveVideo').addEventListener('click', () => save(videoBlob, `ai-motion-${stamp}.${ext(videoBlob && videoBlob.type)}`));
 $('saveCard').addEventListener('click', () => save(cardBlob, `ai-motion-card-${stamp}.png`));
+$('saveCoach').addEventListener('click', () => save(coachBlob, `ai-motion-coach-${stamp}.png`));
 $('saveSheet').addEventListener('click', () => save(sheetBlob, `ai-motion-data-${stamp}.png`));
 $('saveCsv').addEventListener('click', () => { if (an) save(new Blob(['\ufeff' + toCSV(an)], { type: 'text/csv' }), `ai-motion-data-${stamp}.csv`); });
 
@@ -534,7 +552,7 @@ document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click
   lang = b.dataset.l; tx = texts(lang);
   if (painter) painter.setTexts(tx);
   applyText();
-  if (state === 'done' && an) { makeCard(); makeSheet(); }
+  if (state === 'done' && an) { makeCard(); makeSheet(); makeCoach(); }
 }));
 if (SOURCE_URL) { $('srcLink').href = SOURCE_URL; $('srcItem').hidden = false; }
 bodyLoad();
@@ -546,7 +564,7 @@ inAppSetup();
 async function devSave() {
   const id = stamp || stampNow();
   const csv = an && an.ph ? new Blob([toCSV(an)], { type: 'text/csv' }) : null;
-  for (const [b, name] of [[videoBlob, `out-${id}.${ext(videoBlob && videoBlob.type)}`], [cardBlob, `card-${id}.png`], [sheetBlob, `sheet-${id}.png`], [csv, `data-${id}.csv`]]) {
+  for (const [b, name] of [[videoBlob, `out-${id}.${ext(videoBlob && videoBlob.type)}`], [cardBlob, `card-${id}.png`], [sheetBlob, `sheet-${id}.png`], [coachBlob, `coach-${id}.png`], [csv, `data-${id}.csv`]]) {
     if (b) await fetch(`/__save?name=${encodeURIComponent(name)}`, { method: 'POST', body: b });
   }
   const R = an && an.reps;
@@ -554,7 +572,7 @@ async function devSave() {
     ua: navigator.userAgent, state, msg: $('msg').textContent, mime: mimeUsed, videoType: videoBlob && videoBlob.type,
     videoSize: videoBlob && videoBlob.size, cardSize: cardBlob && cardBlob.size,
     an: an && { frames: an.frames.length, poseFrac: an.poseFrac, focus: an.focus, reps: R && { ok: R.ok, n: R.events.length, signal: R.signal, mean: R.mean, sd: R.sd } },
-    ph: an && an.ph && { ok: an.ph.ok, reason: an.ph.reason, scale: an.ph.scale, sigma: an.ph.sigma, cover: an.ph.cover, toolMode: an.ph.toolMode, stats: an.ph.stats, handMax: an.ph.handMax, reps: an.ph.reps, body: an.body, native: nat && nat.length },
+    ph: an && an.ph && { ok: an.ph.ok, reason: an.ph.reason, scale: an.ph.scale, sigma: an.ph.sigma, cover: an.ph.cover, toolMode: an.ph.toolMode, stats: an.ph.stats, handMax: an.ph.handMax, reps: an.ph.reps, coach: an.coach, body: an.body, native: nat && nat.length },
     log: devLog,
   };
   await fetch(`/__save?name=${encodeURIComponent(`report-${id}.json`)}`, { method: 'POST', body: JSON.stringify(rep, null, 1) });
@@ -563,7 +581,7 @@ async function devSave() {
 if (DEV) {
   const q = new URLSearchParams(location.search), src = q.get('src');
   devOpts = { t0: +q.get('t0') || 0, t1: +q.get('t1') || 0, auto: q.get('auto') === '1', save: q.get('save') === '1', seek: q.get('seek') === '1' };
-  if (q.has('h') || q.has('w') || q.has('tool')) bodyLoad({ h: q.get('h') || '', w: q.get('w') || '', tool: q.get('tool') || 'none', tw: q.get('tw') || '' });
+  if (q.has('h') || q.has('w') || q.has('tool') || q.has('ex')) bodyLoad({ h: q.get('h') || '', w: q.get('w') || '', tool: q.get('tool') || 'none', tw: q.get('tw') || '', ex: q.get('ex') || 'none' });
   window.__dev = { state: () => state, mime: () => mimeUsed, video: () => videoBlob, card: () => cardBlob, an: () => an };
   if (src && /^[\w./-]+$/.test(src)) {
     fetch(src).then(r => r.blob()).then(b => useFile(new File([b], src.split('/').pop(), { type: b.type || 'video/mp4' })));

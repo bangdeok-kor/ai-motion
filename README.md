@@ -47,6 +47,25 @@
 
 **검산:** 값을 미리 아는 합성 움직임(가만히 서기 · 5cm 0.8Hz 위아래 · 팔 뻗기, 잡음 · 빠진 장면 · 15fps 포함)에서 몸무게 배수가 2% 안쪽으로 맞았습니다. 같은 영상을 따로 만든 오프라인 분석과 비교하면 몸 무게중심 위치가 1~2cm 안에서 같았습니다. 크기 맞추기는 같은 영상 속 메이스 공으로도 따로 재 봤습니다. 공 지름을 23.2cm로 보면 1픽셀이 2.42~2.59mm로, 키(182cm)로 맞춘 값 2.42mm와 비슷했습니다. 힘판으로 잰 값과는 아직 비교하지 않았습니다.
 
+## 점검표 (종목을 고르면)
+
+종목을 고르면 점수(100점)와 「다음엔 이렇게」 한두 줄이 담긴 코칭 카드가 나옵니다. 고르지 않으면 숫자만 나옵니다.
+
+| 종목 | 점검하는 것 (배점) |
+|---|---|
+| 메이스벨 스윙 | 박자가 고른가 35 · 회차마다 손 속도가 고른가 20 · 몸이 끌려다니지 않는가 25 · 끝까지 속도가 유지되는가 20 |
+| 페르시안밀 스윙 (기리) | 박자 30 · 궤적이 작은가 20 · 골반이 좌우로 도는가 15 · 체중이 좌우로 오가는가 15 · 좌우 손 속도 20 |
+| 인디언클럽 스윙 (서클 1 · 2) | 완전한 원 30 · 멈칫거리지 않는가 25 · 곧게 서 있는가 20 · 두 팔이 같이 가는가 25 |
+| 클럽벨 스윙 (밀) | 팔꿈치가 90° 가까이 접히는가 30 · 박자 25 · 곧게 서 있는가 20 · 끝까지 속도 25 |
+| 케틀벨 스내치 | 머리 위에서 팔이 다 펴지는가 30 · 박자 30 · 끝까지 속도 25 · 몸이 끌려다니지 않는가 15 |
+| 케틀벨 저크 | 머리 위에서 팔이 다 펴지는가 35 · 박자 30 · 끝까지 속도 20 · 몸이 끌려다니지 않는가 15 |
+
+- 기준 문장은 [힘의집 백과](https://himuzip.com/wiki/)의 글에서 가져왔습니다(예: 「일정한 템포를 유지한다」, 「방망이 궤적을 작게」, 「완전한 원을 자유롭게」, 「팔꿈치를 90도로 만들어 회전반경을 최대한 짧게」).
+- 숫자 문턱(몇 %부터 감점인지)은 **시험 기준**입니다. 여러 사람의 영상으로 맞춘 값이 아니라서 앞으로 바뀝니다. 값은 `js/coach.js`에 있습니다.
+- 몸의 관절만 봅니다. 방망이 자체(핸들 방향 · 그립)는 재지 못합니다.
+- 못 잰 항목은 빼고 100점으로 맞춥니다. 배점의 절반을 못 재면 점수를 내지 않습니다.
+- 점수는 동작이 기준에 가까운지만 말합니다. 건강이나 부상을 판단하지 않습니다.
+
 ## 어떻게 만들었나
 
 - 관절 찾기: Google MediaPipe Pose Landmarker(lite 모델). 라이브러리와 모델을 `mp/`에 함께 넣어, 바깥 서버에서 받지 않습니다.
@@ -60,6 +79,7 @@
 | `js/app.js` | 흐름: 영상 고르기 → 구간 → 관절 찾기 → 녹화 → 저장 |
 | `js/metrics.js` | 계산: 반복 · 템포 · 관절 각도(브라우저 · Node 둘 다에서 돌아감) |
 | `js/physics.js` | 계산: 크기 맞추기 · 무게중심 · 땅을 누르는 힘 · 부위별 부하 · 회차별 표 · CSV |
+| `js/coach.js` | 종목별 점검표: 점수 · 회차별 점수 · 다음엔 이렇게 |
 | `js/draw.js` | 그림: 뼈대 · 손 궤적 · 각도 호 · 무게중심 · 힘 화살표 · 숫자판 · 기록 카드 · 데이터 시트 |
 | `js/i18n.js` | 한국어 · English · Español |
 | `mp/` | MediaPipe 라이브러리 · wasm · 모델 |
@@ -81,6 +101,8 @@
 ---
 
 ## English
+
+Choosing an exercise (clubbell, Persian meel, macebell and Indian club swings, kettlebell snatch and jerk) adds a coaching card: a score out of 100, a checklist and one or two cues. The standards come from the Himuzip wiki; the numeric thresholds in `js/coach.js` are trial values and will change. Only body joints are tracked, not the tool. The score is not a health or injury assessment.
 
 Pick a workout video and the AI finds your joints on your own phone, then makes:
 

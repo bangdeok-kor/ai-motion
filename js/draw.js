@@ -3,7 +3,7 @@
 import { FPS, JOINTS, leanOf, quantile } from './metrics.js';
 
 export const OW = 1080, OH = 1920;
-export const CARD_S = 3.2, SHEET_S = 3.6;   // 영상 끝 기록 카드 · 데이터 시트 시간(초)
+export const CARD_S = 3.2, SHEET_S = 3.6, COACH_S = 4.2;   // 영상 끝 기록 카드 · 데이터 시트 시간(초)
 const ICE = '#7FD8FF', INK = '#0B0D10', WHITE = '#F4F7F8', MUTED = '#9AA8B1';
 const FONT = '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", Roboto, "Segoe UI", sans-serif';
 const font = (w, px) => `${w} ${Math.round(px)}px ${FONT}`;
@@ -463,9 +463,93 @@ export class Painter {
       g.save(); g.globalAlpha = f; this.card(g, clamp((e - 0.25) / 1.0, 0, 1)); g.restore();
       return;
     }
-    const f = clamp((e - CARD_S) / 0.45, 0, 1);
-    if (f < 1) this.card(g, 1);
-    g.save(); g.globalAlpha = f; this.sheet(g, clamp((e - CARD_S - 0.25) / 1.4, 0, 1)); g.restore();
+    if (e < CARD_S + SHEET_S || !this.an.coach) {
+      const f = clamp((e - CARD_S) / 0.45, 0, 1);
+      if (f < 1) this.card(g, 1);
+      g.save(); g.globalAlpha = f; this.sheet(g, clamp((e - CARD_S - 0.25) / 1.4, 0, 1)); g.restore();
+      return;
+    }
+    const e2 = e - CARD_S - SHEET_S, f = clamp(e2 / 0.45, 0, 1);
+    if (f < 1) this.sheet(g, 1);
+    g.save(); g.globalAlpha = f; this.coach(g, clamp((e2 - 0.25) / 1.2, 0, 1)); g.restore();
+  }
+
+  // 코칭 카드(1080×1920): 종목 · 점수 · 점검표 · 다음엔 이렇게 · 회차별
+  coach(g, q = 1) {
+    const tx = this.tx, C = this.an.coach, e = ease(q);
+    const X0 = SAFE.x0, X1 = SAFE.x1, W = X1 - X0;
+    g.save();
+    g.fillStyle = INK; g.fillRect(0, 0, OW, OH);
+    g.textBaseline = 'alphabetic';
+    T(g, tx.coachTitle, X0, 300, 800, 44, WHITE, 'left', 640);
+    T(g, this.date, X1, 300, 500, 24, MUTED, 'right');
+    if (!C) { g.restore(); return; }
+    T(g, tx.exN[C.ex], X0, 362, 800, 32, WHITE, 'left', 520);
+    if (fin(C.pace)) T(g, tx.paceFmt(tx.num(C.pace, 1)), X1, 362, 600, 24, MUTED, 'right', 320);
+    // 큰 점수
+    T(g, tx.scoreL, X0, 430, 600, 24, MUTED);
+    if (fin(C.score)) {
+      const s = String(Math.round(C.score * e));
+      T(g, s, X0, 560, 800, 132, ICE);
+      const w = g.measureText(s).width;
+      T(g, '/ 100', X0 + w + 18, 560, 600, 40, MUTED);
+    } else {
+      T(g, '–', X0, 560, 800, 132, MUTED);
+    }
+    // 글을 폭에 맞춰 줄바꿈(낱말 단위, 최대 n줄)
+    const wrap = (s, x, y, px, col, maxW, lines, lh) => {
+      g.font = font(500, px);
+      const words = s.split(' '), out = [];
+      let cur = '';
+      for (const w of words) { const t = cur ? `${cur} ${w}` : w; if (g.measureText(t).width > maxW && cur) { out.push(cur); cur = w; } else cur = t; }
+      if (cur) out.push(cur);
+      out.slice(0, lines).forEach((ln, i) => T(g, ln, x, y + i * lh, 500, px, col, 'left', maxW));
+      return Math.min(out.length, lines);
+    };
+    // 점검표
+    let y = 640;
+    T(g, tx.checksT, X0, y, 800, 30, WHITE);
+    y += 20;
+    for (const c of C.checks) {
+      y += 64;
+      T(g, tx.ck[c.id], X0, y, 600, 27, WHITE, 'left', 500);
+      const val = c.ok && fin(c.v) ? tx.cv[c.id](tx.num(c.id === 'fade' ? Math.max(0, c.v) : c.v, c.id === 'small' ? 1 : 0)) : tx.notMeasured;
+      T(g, val, X1 - 110, y, 500, 23, MUTED, 'right', 230);
+      T(g, c.ok ? `${Math.round(c.pts * e)}/${c.max}` : '–', X1, y, 700, 25, c.ok ? WHITE : MUTED, 'right', 100);
+      g.fillStyle = 'rgba(255,255,255,0.10)'; rr(g, X0, y + 14, W, 8, 4); g.fill();
+      if (c.ok && c.s > 0.01) { g.fillStyle = ICE; rr(g, X0, y + 14, Math.max(8, W * c.s * e), 8, 4); g.fill(); }
+    }
+    // 다음엔 이렇게
+    y = 1050;
+    if (!fin(C.score)) {
+      wrap(tx.noScore, X0, y, 27, WHITE, W, 3, 40);
+    } else {
+      T(g, tx.nextT, X0, y, 800, 30, WHITE);
+      y += 50;
+      if (!C.cues.length) y += 44 * wrap(tx.allGood, X0, y, 27, WHITE, W, 2, 40);
+      C.cues.forEach((id, i) => {
+        T(g, String(i + 1), X0, y, 800, 27, ICE);
+        y += 40 * wrap(tx.cue[id], X0 + 34, y, 27, WHITE, W - 34, 3, 40) + 14;
+      });
+      if (C.best && !C.cues.includes(C.best)) { T(g, `${tx.goodT} · ${tx.ck[C.best]}`, X0, Math.min(y + 10, 1318), 600, 24, MUTED, 'left', W); }
+    }
+    // 회차별 고름 점수
+    const reps = C.reps.filter(r => fin(r.score));
+    if (reps.length) {
+      const y0 = 1356;
+      T(g, tx.repT, X0, y0, 600, 22, MUTED);
+      const show = reps.slice(0, 12), bw = Math.min(64, (W - (show.length - 1) * 8) / show.length);
+      show.forEach((r, i) => {
+        const x = X0 + i * (bw + 8), h = 6 + 44 * r.score / 100 * e;
+        g.fillStyle = 'rgba(255,255,255,0.10)'; rr(g, x, y0 + 16, bw, 50, 6); g.fill();
+        g.fillStyle = ICE; rr(g, x, y0 + 66 - h, bw, h, 6); g.fill();
+        T(g, String(r.score), x + bw / 2, y0 + 92, 600, 20, WHITE, 'center', bw);
+      });
+    }
+    g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(X0, 1470, W, 2);
+    T(g, tx.coachNote, X0, 1510, 500, 19, MUTED, 'left', W);
+    T(g, `${tx.brand} · ${tx.disclaimer2}`, X0, 1544, 500, 19, MUTED, 'left', W);
+    g.restore();
   }
 
   // 데이터 시트(1080×1920): 관절 · 움직임(잰 값) / 땅을 누르는 힘 · 부위별 부하(어림값) / 회차별 / 넣은 값 · 방법
