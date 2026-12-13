@@ -14,9 +14,12 @@ const sdOf = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) 
 export const EXERCISES = ['cbell', 'meel', 'mace', 'iclub', 'ksnatch', 'kjerk'];
 // [점검 id, 배점]
 const PLAN = {
-  mace: [['tempo', 35], ['steady', 20], ['sway', 25], ['fade', 20]],
-  meel: [['tempo', 30], ['small', 20], ['hipTurn', 15], ['shift', 15], ['sides', 20]],
-  iclub: [['round', 30], ['flow', 25], ['upright', 20], ['pair', 25]],
+  // 메이스벨은 던지기(2박자)라 머리 · 척추가 기우는 것은 감점하지 않는다
+  mace: [['tempo', 30], ['elbowHigh', 25], ['flow', 20], ['fade', 15], ['steady', 10]],
+  // 페르시안밀은 들어 올리기(4박자)라 몸의 수직축을 본다
+  meel: [['tempo', 25], ['upright', 20], ['small', 20], ['hipTurn', 10], ['shift', 10], ['sides', 15]],
+  // 인디언클럽은 몸통을 고정하고 팔만 쓴다
+  iclub: [['round', 25], ['flow', 25], ['upright', 15], ['sway', 15], ['pair', 20]],
   cbell: [['elbow', 30], ['tempo', 25], ['upright', 20], ['fade', 25]],
   ksnatch: [['lock', 30], ['tempo', 30], ['fade', 25], ['sway', 15]],
   kjerk: [['lock', 35], ['tempo', 30], ['fade', 20], ['sway', 15]],
@@ -103,6 +106,10 @@ function measure(an) {
   const el = ['lElbow', 'rElbow'].map(k => an.joints[k]).filter(j => j && j.cov >= 0.4 && fin(j.lo)).map(j => j.lo);
   const elbow = el.length ? mean(el) : NaN;
   M.elbow = { v: elbow, s: lin(Math.abs(elbow - 90), 15, 50) };
+  // 등 뒤로 넘길 때 팔꿈치가 어깨보다 얼마나 높이 들리나(몸통 길이 = 1, 더 높은 쪽 팔의 위쪽 5%)
+  const eh2 = [[13, 11], [14, 12]].map(([e, sh]) => { const d = an.frames.map(({ p }) => (p && p[e][2] >= VIS && p[sh][2] >= VIS ? (p[sh][1] - p[e][1]) / an.torso : NaN)).filter(fin); return d.length >= 20 ? quantile(d, 0.95) : NaN; }).filter(fin);
+  const up = eh2.length ? Math.max(...eh2) : NaN;
+  M.elbowHigh = { v: up * 100, s: lin(up, 0.3, 0) };
   // 머리 위 고정: 팔꿈치가 가장 펴졌을 때 각도(더 펴진 쪽 팔)
   const eh = ['lElbow', 'rElbow'].map(k => an.joints[k]).filter(j => j && j.cov >= 0.4 && fin(j.hi)).map(j => j.hi);
   const lock = eh.length ? Math.max(...eh) : NaN;
