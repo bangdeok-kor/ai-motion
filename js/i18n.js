@@ -106,6 +106,7 @@ export const S = {
       elbowHigh: '등 뒤로 넘길 때 팔꿈치를 어깨보다 높이 들고, 손이 목 뒤까지 내려가게 해 보세요.',
       lock: '머리 위에서 팔꿈치를 끝까지 펴고, 잠깐 멈춘 뒤 내려 보세요.',
     },
+    gameNote: '판정 = 회차마다 자기 박자 · 손 속도 · 손 궤적과 얼마나 같은가 · 1회차는 준비',
     brand: '@persianmeel · 힘의집',
   },
   en: {
@@ -211,6 +212,7 @@ export const S = {
       elbowHigh: 'Behind the back, lift the elbow above the shoulder and let the hands drop to the back of the neck.',
       lock: 'Straighten the elbow fully overhead and pause before lowering.',
     },
+    gameNote: 'Judged per rep against your own beat, hand speed and hand path · rep 1 is the warm-up',
     brand: '@persianmeel · Himuzip',
   },
   es: {
@@ -316,6 +318,7 @@ export const S = {
       elbowHigh: 'Detrás de la espalda, sube el codo por encima del hombro y deja que las manos bajen hasta la nuca.',
       lock: 'Estira el codo del todo arriba y haz una pausa antes de bajar.',
     },
+    gameNote: 'Cada repetición se juzga contra tu propio ritmo, velocidad y trayectoria de la mano · la 1.ª es de preparación',
     brand: '@persianmeel · Himuzip',
   },
 };

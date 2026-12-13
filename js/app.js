@@ -4,6 +4,7 @@ import { PoseLandmarker, FilesetResolver } from '../mp/vision_bundle.js';
 import { FPS, analyze, snapIndex } from './metrics.js';
 import { Painter, OW, OH, CARD_S, SHEET_S, COACH_S } from './draw.js';
 import { coach, EXERCISES } from './coach.js';
+import { judge } from './game.js';
 import { physics, repTable, toCSV } from './physics.js';
 import { texts, pickLang, nf } from './i18n.js';
 
@@ -203,6 +204,7 @@ function computePhysics() {
     an.ph = { ok: false, reason: 'few', reps: [] };
   }
   try { an.coach = coach(an, b.ex); } catch (e) { console.error(e); an.coach = null; }
+  try { an.game = judge(an, b.ex); } catch (e) { console.error(e); an.game = null; }
   dlog('physics', { ok: an.ph.ok, reason: an.ph.reason, scale: an.ph.scale && an.ph.scale.src, cover: an.ph.cover, sigma: an.ph.sigma, body: b });
 }
 
@@ -571,8 +573,8 @@ async function devSave() {
   const rep = {
     ua: navigator.userAgent, state, msg: $('msg').textContent, mime: mimeUsed, videoType: videoBlob && videoBlob.type,
     videoSize: videoBlob && videoBlob.size, cardSize: cardBlob && cardBlob.size,
-    an: an && { frames: an.frames.length, poseFrac: an.poseFrac, focus: an.focus, reps: R && { ok: R.ok, n: R.events.length, signal: R.signal, mean: R.mean, sd: R.sd } },
-    ph: an && an.ph && { ok: an.ph.ok, reason: an.ph.reason, scale: an.ph.scale, sigma: an.ph.sigma, cover: an.ph.cover, toolMode: an.ph.toolMode, stats: an.ph.stats, handMax: an.ph.handMax, reps: an.ph.reps, coach: an.coach, body: an.body, native: nat && nat.length },
+    an: an && { frames: an.frames.length, poseFrac: an.poseFrac, focus: an.focus, reps: R && { ok: R.ok, events: R.events, n: R.events.length, signal: R.signal, mean: R.mean, sd: R.sd } },
+    ph: an && an.ph && { ok: an.ph.ok, reason: an.ph.reason, scale: an.ph.scale, sigma: an.ph.sigma, cover: an.ph.cover, toolMode: an.ph.toolMode, stats: an.ph.stats, handMax: an.ph.handMax, reps: an.ph.reps, coach: an.coach, game: an.game && { grade: an.game.grade, total: an.game.total, avg: an.game.avg, maxCombo: an.game.maxCombo, counts: an.game.counts, reps: an.game.reps.map(r => [r.n, r.tier, r.score, r.timing]) }, body: an.body, native: nat && nat.length },
     log: devLog,
   };
   await fetch(`/__save?name=${encodeURIComponent(`report-${id}.json`)}`, { method: 'POST', body: JSON.stringify(rep, null, 1) });

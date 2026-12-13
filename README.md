@@ -66,6 +66,16 @@
 - 못 잰 항목은 빼고 100점으로 맞춥니다. 배점의 절반을 못 재면 점수를 내지 않습니다.
 - 점수는 동작이 기준에 가까운지만 말합니다. 건강이나 부상을 판단하지 않습니다.
 
+## 리듬 게임 판정
+
+반복이 세 번 넘게 잡히면 회차마다 판정이 뜹니다: **PERFECT · EXCELLENT · GREAT · GOOD · ALMOST · BAD**.
+
+- 회차 점수(100점) = 그 회차가 **자기 박자**(고르게 나온 회차들의 가운데 값) · **자기 손 속도** · **자기 손 궤적**과 얼마나 같은가. 종목마다 비중이 다릅니다(메이스벨은 박자, 인디언클럽은 궤적을 더 크게).
+- 판정: 95 이상 PERFECT · 88 EXCELLENT · 78 GREAT · 65 GOOD · 50 ALMOST · 그 아래 BAD. GOOD 이상이 이어지면 콤보가 올라갑니다. 박자보다 4% 넘게 빠르거나 느리면 FAST · SLOW가 붙습니다.
+- 끝 화면: 등급(평균 93 이상 S · 85 A · 75 B · 60 C · 그 아래 D) · 점수 · 최대 콤보 · 판정별 개수.
+- 1회차는 멈춰 있다 시작하는 한 번이라 판정하지 않습니다(READY).
+- 음악이 없어서 「맞는 박자」는 그 사람 자신의 박자입니다. 문턱은 시험 값이라 앞으로 바뀝니다(`js/game.js`).
+
 ## 어떻게 만들었나
 
 - 관절 찾기: Google MediaPipe Pose Landmarker(lite 모델). 라이브러리와 모델을 `mp/`에 함께 넣어, 바깥 서버에서 받지 않습니다.
@@ -80,6 +90,7 @@
 | `js/metrics.js` | 계산: 반복 · 템포 · 관절 각도(브라우저 · Node 둘 다에서 돌아감) |
 | `js/physics.js` | 계산: 크기 맞추기 · 무게중심 · 땅을 누르는 힘 · 부위별 부하 · 회차별 표 · CSV |
 | `js/coach.js` | 종목별 점검표: 점수 · 회차별 점수 · 다음엔 이렇게 |
+| `js/game.js` | 리듬 게임 판정: 회차별 판정 · 콤보 · 점수 · 등급 |
 | `js/draw.js` | 그림: 뼈대 · 손 궤적 · 각도 호 · 무게중심 · 힘 화살표 · 숫자판 · 기록 카드 · 데이터 시트 |
 | `js/i18n.js` | 한국어 · English · Español |
 | `mp/` | MediaPipe 라이브러리 · wasm · 모델 |
@@ -101,6 +112,8 @@
 ---
 
 ## English
+
+Rhythm-game judging: every rep after the first is scored against your own beat, hand speed and hand path and shown as PERFECT, EXCELLENT, GREAT, GOOD, ALMOST or BAD, with a combo counter, a beat lane and an arcade-style result screen (grade, score, max combo). Thresholds in `js/game.js` are trial values.
 
 Choosing an exercise (clubbell, Persian meel, macebell and Indian club swings, kettlebell snatch and jerk) adds a coaching card: a score out of 100, a checklist and one or two cues. The standards come from the Himuzip wiki; the numeric thresholds in `js/coach.js` are trial values and will change. Only body joints are tracked, not the tool. The score is not a health or injury assessment.
 

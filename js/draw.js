@@ -11,6 +11,17 @@ const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 
 const MARKS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
 const VIS = 0.5;
 // 글자 · 숫자는 이 안에 둔다(인스타 화면의 위 · 아래 · 옆 단추에 가리지 않는 곳)
+// 판정 글자 모양: 크기 · 색 · 빛(흰색 + 아이스 블루 안에서 차이를 낸다)
+const JSTYLE = {
+  PERFECT: { px: 120, grad: true, glow: true, dot: '#7FD8FF' },
+  EXCELLENT: { px: 108, col: '#7FD8FF', glow: true, dot: '#7FD8FF' },
+  GREAT: { px: 100, col: '#7FD8FF', dot: 'rgba(127,216,255,0.75)' },
+  GOOD: { px: 92, col: '#F4F7F8', dot: '#F4F7F8' },
+  ALMOST: { px: 84, col: '#9AA8B1', dot: '#9AA8B1' },
+  BAD: { px: 80, col: '#6B7780', dot: '#4A5258' },
+  READY: { px: 70, col: '#9AA8B1', dot: 'rgba(244,247,248,0.35)' },
+};
+const TIER_NAMES = ['PERFECT', 'EXCELLENT', 'GREAT', 'GOOD', 'ALMOST', 'BAD'];
 const SAFE = { x0: 110, x1: 970, y0: 250, y1: 1560 };
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -218,7 +229,95 @@ export class Painter {
     this.comLayer(t, p);
     this.panel(t, deg, p);
     this.grfStrip(t);
+    this.lane(t);
+    this.judgePop(t, p);
     this.footer();
+  }
+
+  // 지금까지 나온 판정 중 마지막 것(t 이전)
+  lastJudge(t) {
+    const G = this.an.game;
+    if (!G) return null;
+    let r = null;
+    for (const x of G.reps) { if (x.t <= t) r = x; else break; }
+    return r;
+  }
+
+  // 판정 글자: 회차가 끝나는 순간 튀어나왔다가(0.12초) 0.9초 뒤 사라진다. 아래에 콤보 · 빠름/느림
+  judgePop(t, p) {
+    const r = this.lastJudge(t);
+    if (!r) return;
+    const e = t - r.t;
+    if (e > 1.0) return;
+    const g = this.g, k = 1;
+    const pop = e < 0.12 ? 1.45 - 0.45 * (e / 0.12) : 1;
+    const a = e < 0.75 ? 1 : clamp(1 - (e - 0.75) / 0.25, 0, 1);
+    const st = JSTYLE[r.tier] || JSTYLE.GOOD;
+    // 자리: 머리 위(보이면), 아니면 화면 가운데 위
+    let x = OW / 2, y = 760;
+    if (p && p[0][2] >= VIS) { const h = this.M(p[0]); x = clamp(h[0], SAFE.x0 + 230, SAFE.x1 - 230); y = clamp(h[1] - 150, 640, 1180); }
+    y -= 26 * clamp(e / 0.6, 0, 1);   // 살짝 떠오른다
+    g.save();
+    g.globalAlpha = a;
+    g.translate(x, y); g.scale(pop, pop);
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.font = `italic 900 ${st.px}px ${FONT}`;
+    g.lineJoin = 'round';
+    if (st.glow) { g.shadowColor = 'rgba(127,216,255,0.95)'; g.shadowBlur = 34; }
+    g.lineWidth = 14; g.strokeStyle = 'rgba(0,0,0,0.75)'; g.strokeText(r.tier, 0, 0);
+    g.shadowBlur = 0;
+    if (st.grad) {
+      const gr = g.createLinearGradient(0, -st.px, 0, 0);
+      gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(1, ICE);
+      g.fillStyle = gr;
+    } else g.fillStyle = st.col;
+    g.fillText(r.tier, 0, 0);
+    // 아래 줄: 콤보 · 빠름/느림
+    const sub = [];
+    if (r.combo >= 2) sub.push(`${r.combo} COMBO`);
+    if (r.timing) sub.push(r.timing);
+    if (sub.length) {
+      g.font = `italic 800 40px ${FONT}`;
+      g.lineWidth = 9; g.strokeStyle = 'rgba(0,0,0,0.7)'; g.strokeText(sub.join('  ·  '), 0, 56);
+      g.fillStyle = r.combo >= 2 ? WHITE : MUTED; g.fillText(sub.join('  ·  '), 0, 56);
+    }
+    g.restore();
+  }
+
+  // 박자 줄(화면 아래): 다음 회차들이 오른쪽에서 다가와 판정선(왼쪽)에 닿는다. 가는 눈금은 「맞는 박자」 자리
+  lane(t) {
+    const G = this.an.game;
+    if (!G) return;
+    const g = this.g, x0 = SAFE.x0, x1 = SAFE.x1, y = 1462, h = 58, hitX = x0 + 80, ahead = 3.0;
+    const X = tt => hitX + (tt - t) / ahead * (x1 - 30 - hitX);
+    g.save();
+    rr(g, x0, y, x1 - x0, h, h / 2); g.fillStyle = 'rgba(8,10,12,0.62)'; g.fill();
+    g.save(); rr(g, x0, y, x1 - x0, h, h / 2); g.clip();
+    // 맞는 박자 눈금: 마지막 회차에서 박자 간격마다
+    const ev = G.reps.map(r => r.t), P = G.period;
+    if (fin(P) && P > 0.3) {
+      g.strokeStyle = 'rgba(244,247,248,0.28)'; g.lineWidth = 2;
+      for (let i = 0; i < ev.length; i++) {
+        const nx = ev[i] + P;
+        if (i + 1 < ev.length || nx > t - 0.5) { const xx = X(nx); if (xx > x0 && xx < x1) { g.beginPath(); g.moveTo(xx, y + 14); g.lineTo(xx, y + h - 14); g.stroke(); } }
+      }
+    }
+    // 회차 표시(음표)
+    for (const r of G.reps) {
+      const xx = X(r.t);
+      if (xx < x0 - 30 || xx > x1 + 30) continue;
+      const past = r.t <= t, st = JSTYLE[r.tier] || JSTYLE.GOOD;
+      g.beginPath(); g.arc(xx, y + h / 2, past ? 11 : 15, 0, Math.PI * 2);
+      g.fillStyle = past ? (r.tier === 'READY' ? 'rgba(244,247,248,0.35)' : st.dot) : WHITE; g.fill();
+      if (!past) { g.lineWidth = 4; g.strokeStyle = ICE; g.stroke(); }
+    }
+    g.restore();
+    // 판정선
+    const r = this.lastJudge(t), e = r ? t - r.t : 9, flash = e < 0.35 ? 1 - e / 0.35 : 0;
+    g.beginPath(); g.arc(hitX, y + h / 2, 21 + 7 * flash, 0, Math.PI * 2);
+    g.lineWidth = 5; g.strokeStyle = flash > 0 ? `rgba(127,216,255,${(0.5 + 0.5 * flash).toFixed(3)})` : 'rgba(244,247,248,0.6)'; g.stroke();
+    if (flash > 0) { g.fillStyle = `rgba(127,216,255,${(0.35 * flash).toFixed(3)})`; g.fill(); }
+    g.restore();
   }
 
   // 무게중심(흰 점 + 지나온 길) · 바닥까지 내린 선 · 두 발 받침 · 땅을 누르는 힘 화살표(1배 = 150px)
@@ -336,7 +435,8 @@ export class Painter {
       [tx.thisRep, c >= 2 ? tx.sec(ev[c - 1] - ev[c - 2]) : '–', WHITE, 1],
     ] : [
       [tx.lean, Number.isFinite(lean) ? `${Math.round(lean)}°` : '–', WHITE, 1],
-    ]).concat(focus ? [[tx.joint[focus], deg == null ? '–' : `${Math.round(deg)}°`, R.ok ? WHITE : ICE, 1]] : []);
+    ]).concat(this.an.game ? [['SCORE', String((this.lastJudge(t) || { total: 0 }).total), ICE, since < 0.3 ? 1 + 0.15 * (1 - since / 0.3) : 1]]
+      : focus ? [[tx.joint[focus], deg == null ? '–' : `${Math.round(deg)}°`, R.ok ? WHITE : ICE, 1]] : []);
     const wf = cells.length === 3 ? [0.27, 0.35, 0.38] : cells.length === 2 ? [0.45, 0.55] : [1];
     let cx = x;
     cells.forEach(([lab, val, col, sc], i) => {
@@ -357,6 +457,11 @@ export class Painter {
     g.save();
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 8;
+    if (this.an && this.an.game) {   // 박자 줄 아래 한 줄로
+      g.fillStyle = 'rgba(244,247,248,0.85)'; g.font = font(600, 22);
+      g.fillText(`${tx.brand} · ${tx.disclaimer}`, SAFE.x0, 1552, SAFE.x1 - SAFE.x0);
+      g.restore(); return;
+    }
     g.fillStyle = 'rgba(244,247,248,0.92)'; g.font = font(700, 28); g.fillText(tx.brand, SAFE.x0, 1512, SAFE.x1 - SAFE.x0);
     g.fillStyle = 'rgba(244,247,248,0.72)'; g.font = font(500, 22); g.fillText(tx.disclaimer, SAFE.x0, 1546, SAFE.x1 - SAFE.x0);
     g.restore();
@@ -400,8 +505,67 @@ export class Painter {
     return c;
   }
 
+  // 결과판(리듬 게임이 있을 때 기록 카드 자리): 등급 · 점수 · 최대 콤보 · 판정별 개수
+  result(g, q = 1) {
+    const tx = this.tx, G = this.an.game, e = ease(q), X0 = SAFE.x0, X1 = SAFE.x1, W = X1 - X0;
+    g.save();
+    g.fillStyle = INK; g.fillRect(0, 0, OW, OH);
+    g.textBaseline = 'alphabetic';
+    g.textAlign = 'left'; g.fillStyle = WHITE; g.font = `italic 900 52px ${FONT}`; g.fillText('RESULT', X0, 304, 500);
+    T(g, this.date, X1, 300, 500, 24, MUTED, 'right');
+    const exName = G.ex && G.ex !== 'none' && tx.exN[G.ex] ? tx.exN[G.ex] : tx.cardTitle;
+    T(g, exName, X0, 354, 700, 28, MUTED, 'left', W);
+    // 장면 띠
+    g.save(); rr(g, X0, 384, W, 420, 28); g.clip();
+    if (this.snap) {
+      // 바탕은 같은 장면을 흐리게, 가운데에 사람 전체(머리~발)
+      const b1 = Object.assign(document.createElement('canvas'), { width: 34, height: 17 });
+      b1.getContext('2d').drawImage(this.snap, 0, 200, 860, 430, 0, 0, 34, 17);
+      g.imageSmoothingEnabled = true; g.drawImage(b1, X0, 384, W, 420);
+      g.fillStyle = 'rgba(6,8,10,0.5)'; g.fillRect(X0, 384, W, 420);
+      const sw = 860 * 420 / 760;
+      g.drawImage(this.snap, X0 + (W - sw) / 2, 384, sw, 420);
+    } else { g.fillStyle = '#15191D'; g.fillRect(X0, 384, W, 420); }
+    g.restore();
+    // 등급
+    const gs = 0.6 + 0.4 * e;
+    g.save(); g.translate(X0 + 120, 1080); g.scale(gs, gs);
+    g.textAlign = 'center'; g.font = `italic 900 260px ${FONT}`;
+    g.shadowColor = 'rgba(127,216,255,0.8)'; g.shadowBlur = G.grade === 'S' ? 40 : 18;
+    const gr = g.createLinearGradient(0, -230, 0, 0); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(1, ICE);
+    g.fillStyle = gr; g.globalAlpha = clamp(q * 3, 0, 1); g.fillText(G.grade, 0, 0);
+    g.restore();
+    // 점수 · 최대 콤보
+    const rx = X0 + 300;
+    T(g, 'SCORE', rx, 900, 700, 26, MUTED);
+    g.font = `italic 900 96px ${FONT}`; g.fillStyle = WHITE; g.textAlign = 'left'; g.fillText(String(Math.round(G.total * e)), rx, 990, X1 - rx);
+    T(g, 'MAX COMBO', rx, 1046, 700, 24, MUTED);
+    T(g, String(Math.round(G.maxCombo * e)), rx + 200, 1048, 800, 40, ICE);
+    if (G.fullCombo && G.judged >= 3) {
+      g.save(); g.font = `italic 900 30px ${FONT}`; const fw = g.measureText('FULL COMBO').width + 36;
+      rr(g, X1 - fw, 1014, fw, 46, 23); g.fillStyle = ICE; g.globalAlpha = clamp((q - 0.5) * 3, 0, 1); g.fill();
+      g.fillStyle = INK; g.textAlign = 'center'; g.fillText('FULL COMBO', X1 - fw / 2, 1047); g.restore();
+    }
+    // 판정별 개수
+    let y = 1130;
+    const maxN = Math.max(1, ...TIER_NAMES.map(n => G.counts[n] || 0));
+    for (const n of TIER_NAMES) {
+      const st = JSTYLE[n], c = G.counts[n] || 0;
+      g.font = `italic 900 30px ${FONT}`; g.textAlign = 'left'; g.fillStyle = st.grad ? ICE : st.col; g.fillText(n, X0, y + 30, 260);
+      g.fillStyle = 'rgba(255,255,255,0.08)'; rr(g, X0 + 280, y + 10, W - 380, 22, 11); g.fill();
+      if (c) { g.fillStyle = st.dot; rr(g, X0 + 280, y + 10, Math.max(22, (W - 380) * c / maxN * e), 22, 11); g.fill(); }
+      T(g, String(c), X1, y + 31, 800, 32, WHITE, 'right', 90);
+      y += 48;
+    }
+    g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(X0, 1440, W, 2);
+    T(g, tx.gameNote, X0, 1482, 500, 20, MUTED, 'left', W);
+    T(g, `${tx.brand} · ${tx.disclaimer2}`, X0, 1516, 500, 20, MUTED, 'left', W);
+    g.restore();
+  }
+
   // 기록 카드. q = 0~1, 숫자가 올라가고 막대가 자라는 정도
   card(g, q = 1) {
+    if (this.an.game) return this.result(g, q);
     const tx = this.tx, an = this.an, R = an.reps, e = ease(q);
     g.save();
     g.fillStyle = INK; g.fillRect(0, 0, OW, OH);
