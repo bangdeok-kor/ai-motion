@@ -80,8 +80,9 @@
 
 첫 화면의 「음악에 맞춰 하기 · STAGE」에서 곡을 고르고, 휴대폰 카메라로 찍으면서 곡에 맞춰 합니다.
 
-- 곡은 앱이 그 자리에서 합성합니다(녹음 파일 · 외부 음원 없음, `js/music.js`). 한 마디(4박)에 한 번, 마디 첫 박에 「팅」 소리. 인디언클럽은 반 마디에 한 번.
-- STAGE 1 WARM UP 76 BPM · 2 STEADY 88 · 3 DRIVE 100 · 4 STORM 116. 곡 길이는 약 27초.
+- 곡은 앱이 그 자리에서 합성합니다(녹음 파일 · 외부 음원 없음, `js/music.js`). 방망이 수련용 북 장단처럼 타악기만: 박마다 낮은 「둠」, 사이사이 손바닥 「탁」, 반복할 자리에 작은 종 「팅」.
+- 느린 곡에서 한 박 = 스윙 한 번. 반복 한 번 = 두 박(인디언클럽 서클은 한 박).
+- STAGE 1 WARM UP 45 BPM · 2 STEADY 50 · 3 DRIVE 55 · 4 STORM 60. 느릴수록 장단이 비고, 빠를수록 16분음표가 꽉 찹니다. 곡 길이는 약 27초.
 - 판정: 반복마다 가장 가까운 「팅」 자리와의 어긋남(사람마다 다른 싱크 · 스피커 늦음은 자동으로 맞춤) + 손 속도 + 손 궤적. 「팅」 자리에 반복이 없으면 MISS.
 - 평균 B(75점) 이상이면 STAGE CLEAR, 다음 스테이지가 열립니다(이 기기에만 저장).
 - 결과 영상에 곡이 들어갑니다. 이미 찍은 영상도 「판정 박자」에서 스테이지를 골라 판정할 수 있습니다.
@@ -125,7 +126,7 @@
 
 ## English
 
-Music stages: pick STAGE 1–4 (76, 88, 100, 116 BPM), film yourself with the phone camera while the app plays its own synthesized track, and every rep is judged against the “ting” on each bar (sync auto-calibrated), hand speed and hand path. Grade B or better clears the stage and unlocks the next. The result video carries the track.
+Music stages: pick STAGE 1–4 (45, 50, 55, 60 BPM; one swing per beat, one rep per two beats), film yourself with the phone camera while the app plays its own synthesized drum-only track, and every rep is judged against the “ting” on each bar (sync auto-calibrated), hand speed and hand path. Grade B or better clears the stage and unlocks the next. The result video carries the track.
 
 Rhythm-game judging: every rep after the first is scored against your own beat, hand speed and hand path and shown as PERFECT, EXCELLENT, GREAT, GOOD, ALMOST or BAD, with a combo counter, a beat lane and an arcade-style result screen (grade, score, max combo). Thresholds in `js/game.js` are trial values.
 
