@@ -20,6 +20,7 @@ const JSTYLE = {
   ALMOST: { px: 84, col: '#9AA8B1', dot: '#9AA8B1' },
   BAD: { px: 80, col: '#6B7780', dot: '#4A5258' },
   READY: { px: 70, col: '#9AA8B1', dot: 'rgba(244,247,248,0.35)' },
+  MISS: { px: 84, col: '#5E6A72', dot: '#353D43' },
 };
 const TIER_NAMES = ['PERFECT', 'EXCELLENT', 'GREAT', 'GOOD', 'ALMOST', 'BAD'];
 const SAFE = { x0: 110, x1: 970, y0: 250, y1: 1560 };
@@ -293,27 +294,42 @@ export class Painter {
     g.save();
     rr(g, x0, y, x1 - x0, h, h / 2); g.fillStyle = 'rgba(8,10,12,0.62)'; g.fill();
     g.save(); rr(g, x0, y, x1 - x0, h, h / 2); g.clip();
-    // 맞는 박자 눈금: 마지막 회차에서 박자 간격마다
-    const ev = G.reps.map(r => r.t), P = G.period;
-    if (fin(P) && P > 0.3) {
-      g.strokeStyle = 'rgba(244,247,248,0.28)'; g.lineWidth = 2;
-      for (let i = 0; i < ev.length; i++) {
-        const nx = ev[i] + P;
-        if (i + 1 < ev.length || nx > t - 0.5) { const xx = X(nx); if (xx > x0 && xx < x1) { g.beginPath(); g.moveTo(xx, y + 14); g.lineTo(xx, y + h - 14); g.stroke(); } }
+    if (G.stage && fin(G.beat) && fin(G.m0)) {
+      // 곡 박자 눈금: 매 박 가는 선, 마디 첫 박은 굵게
+      const b0 = Math.ceil((t - 0.6 - G.m0) / G.beat), b1 = Math.floor((t + ahead + 0.3 - G.m0) / G.beat);
+      for (let b = b0; b <= b1; b++) {
+        const xx = X(G.m0 + b * G.beat), bar = ((b % 4) + 4) % 4 === 0;
+        g.strokeStyle = bar ? 'rgba(244,247,248,0.4)' : 'rgba(244,247,248,0.16)'; g.lineWidth = bar ? 3 : 2;
+        g.beginPath(); g.moveTo(xx, y + (bar ? 10 : 18)); g.lineTo(xx, y + h - (bar ? 10 : 18)); g.stroke();
+      }
+    } else {
+      // 맞는 박자 눈금: 마지막 회차에서 박자 간격마다
+      const ev = G.reps.map(r => r.t), P = G.period;
+      if (fin(P) && P > 0.3) {
+        g.strokeStyle = 'rgba(244,247,248,0.28)'; g.lineWidth = 2;
+        for (let i = 0; i < ev.length; i++) {
+          const nx = ev[i] + P;
+          if (i + 1 < ev.length || nx > t - 0.5) { const xx = X(nx); if (xx > x0 && xx < x1) { g.beginPath(); g.moveTo(xx, y + 14); g.lineTo(xx, y + h - 14); g.stroke(); } }
+        }
       }
     }
-    // 회차 표시(음표)
-    for (const r of G.reps) {
+    // 음표: 스테이지는 반복 자리, 자기 박자는 회차. 지나가면 판정 색
+    for (const r of G.notes || G.reps) {
       const xx = X(r.t);
       if (xx < x0 - 30 || xx > x1 + 30) continue;
       const past = r.t <= t, st = JSTYLE[r.tier] || JSTYLE.GOOD;
       g.beginPath(); g.arc(xx, y + h / 2, past ? 11 : 15, 0, Math.PI * 2);
-      g.fillStyle = past ? (r.tier === 'READY' ? 'rgba(244,247,248,0.35)' : st.dot) : WHITE; g.fill();
+      g.fillStyle = past ? st.dot : WHITE; g.fill();
       if (!past) { g.lineWidth = 4; g.strokeStyle = ICE; g.stroke(); }
     }
     g.restore();
+    if (G.stage) {
+      g.shadowColor = 'rgba(0,0,0,0.7)'; g.shadowBlur = 8;
+      T(g, `STAGE ${G.stage.n} · ${G.stage.name} · ${G.stage.bpm} BPM`, x0 + 8, y - 12, 800, 24, WHITE, 'left', x1 - x0);
+      g.shadowBlur = 0;
+    }
     // 판정선
-    const r = this.lastJudge(t), e = r ? t - r.t : 9, flash = e < 0.35 ? 1 - e / 0.35 : 0;
+    const r = this.lastJudge(t), e = r ? t - r.t : 9, flash = e < 0.35 && r.tier !== 'MISS' ? 1 - e / 0.35 : 0;
     g.beginPath(); g.arc(hitX, y + h / 2, 21 + 7 * flash, 0, Math.PI * 2);
     g.lineWidth = 5; g.strokeStyle = flash > 0 ? `rgba(127,216,255,${(0.5 + 0.5 * flash).toFixed(3)})` : 'rgba(244,247,248,0.6)'; g.stroke();
     if (flash > 0) { g.fillStyle = `rgba(127,216,255,${(0.35 * flash).toFixed(3)})`; g.fill(); }
@@ -514,7 +530,7 @@ export class Painter {
     g.textAlign = 'left'; g.fillStyle = WHITE; g.font = `italic 900 52px ${FONT}`; g.fillText('RESULT', X0, 304, 500);
     T(g, this.date, X1, 300, 500, 24, MUTED, 'right');
     const exName = G.ex && G.ex !== 'none' && tx.exN[G.ex] ? tx.exN[G.ex] : tx.cardTitle;
-    T(g, exName, X0, 354, 700, 28, MUTED, 'left', W);
+    T(g, G.stage ? `STAGE ${G.stage.n} · ${G.stage.name} · ${G.stage.bpm} BPM  ·  ${exName}` : exName, X0, 354, 700, 28, MUTED, 'left', W);
     // 장면 띠
     g.save(); rr(g, X0, 384, W, 420, 28); g.clip();
     if (this.snap) {
@@ -527,6 +543,15 @@ export class Painter {
       g.drawImage(this.snap, X0 + (W - sw) / 2, 384, sw, 420);
     } else { g.fillStyle = '#15191D'; g.fillRect(X0, 384, W, 420); }
     g.restore();
+    if (G.stage) {
+      const ok = G.clear, word = ok ? 'STAGE CLEAR' : 'FAILED';
+      g.save(); g.globalAlpha = clamp((q - 0.25) * 3, 0, 1);
+      g.font = `italic 900 76px ${FONT}`; g.textAlign = 'left'; g.lineJoin = 'round';
+      g.lineWidth = 14; g.strokeStyle = 'rgba(0,0,0,0.75)'; g.strokeText(word, X0 + 28, 782, W - 56);
+      if (ok) { g.shadowColor = 'rgba(127,216,255,0.9)'; g.shadowBlur = 30; }
+      g.fillStyle = ok ? ICE : '#9AA8B1'; g.fillText(word, X0 + 28, 782, W - 56);
+      g.restore();
+    }
     // 등급
     const gs = 0.6 + 0.4 * e;
     g.save(); g.translate(X0 + 120, 1080); g.scale(gs, gs);
@@ -548,17 +573,18 @@ export class Painter {
     }
     // 판정별 개수
     let y = 1130;
-    const maxN = Math.max(1, ...TIER_NAMES.map(n => G.counts[n] || 0));
-    for (const n of TIER_NAMES) {
+    const names = G.stage ? TIER_NAMES.concat('MISS') : TIER_NAMES, gap = G.stage ? 43 : 48;
+    const maxN = Math.max(1, ...names.map(n => G.counts[n] || 0));
+    for (const n of names) {
       const st = JSTYLE[n], c = G.counts[n] || 0;
       g.font = `italic 900 30px ${FONT}`; g.textAlign = 'left'; g.fillStyle = st.grad ? ICE : st.col; g.fillText(n, X0, y + 30, 260);
       g.fillStyle = 'rgba(255,255,255,0.08)'; rr(g, X0 + 280, y + 10, W - 380, 22, 11); g.fill();
       if (c) { g.fillStyle = st.dot; rr(g, X0 + 280, y + 10, Math.max(22, (W - 380) * c / maxN * e), 22, 11); g.fill(); }
       T(g, String(c), X1, y + 31, 800, 32, WHITE, 'right', 90);
-      y += 48;
+      y += gap;
     }
     g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(X0, 1440, W, 2);
-    T(g, tx.gameNote, X0, 1482, 500, 20, MUTED, 'left', W);
+    T(g, G.stage ? tx.gameNoteStage : tx.gameNote, X0, 1482, 500, 20, MUTED, 'left', W);
     T(g, `${tx.brand} · ${tx.disclaimer2}`, X0, 1516, 500, 20, MUTED, 'left', W);
     g.restore();
   }

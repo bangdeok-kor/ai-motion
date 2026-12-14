@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- 이 페이지는 같은 곳에 올린 파일만 읽는다. 영상을 바깥으로 보낼 길이 없다. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'self' blob: data:;  worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0B0D10">
 <title>AI 동작 분석 · AI Motion Analysis</title>
@@ -41,8 +41,40 @@
     <p class="lead" data-t="lead"></p>
     <label for="file" class="btn primary big" data-t="pick"></label>
     <p class="privacy" data-t="privacy"></p>
+    <button id="stageOpen" class="btn big stage-open" type="button"><span data-t="stageBtn"></span><small data-t="stageSub"></small></button>
     <h2 data-t="tipsTitle"></h2>
     <ul class="tips" id="tips"></ul>
+  </section>
+
+  <section id="stages" hidden>
+    <h1 data-t="stTitle"></h1>
+    <p class="lead" data-t="stLead"></p>
+    <label class="field wide"><span data-t="exL"></span><select id="stEx"></select></label>
+    <div id="stList" class="st-list"></div>
+    <div class="row">
+      <button id="stListen" class="btn" type="button"></button>
+      <button id="stCam" class="btn" type="button"></button>
+    </div>
+    <button id="stStart" class="btn primary big st-start" type="button" data-t="stStart"></button>
+    <p id="stMsg" class="warn"></p>
+    <p class="privacy" data-t="stPrivacy"></p>
+    <ul class="tips" id="stTips"></ul>
+    <div class="row"><button id="stHome" class="btn ghost" type="button" data-t="back"></button></div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="playbox">
+      <video id="cam" playsinline muted autoplay></video>
+      <div class="hud">
+        <p id="pTop" class="p-top"></p>
+        <p id="pCount" class="p-count"></p>
+        <i id="pRep" class="p-rep"></i>
+        <div class="p-beats"><i></i><i></i><i></i><i></i></div>
+        <div class="p-track"><i id="pBar"></i></div>
+      </div>
+    </div>
+    <p id="pMsg" class="p-msg"></p>
+    <button id="pStop" class="btn ghost" type="button" data-t="pStop"></button>
   </section>
 
   <section id="work" hidden>
@@ -63,6 +95,7 @@
       <p class="body-lead" data-t="bodyLead"></p>
       <p class="body-lead" id="bodyHint" data-t="bodyRemake" hidden></p>
       <div class="fields">
+        <label class="field wide"><span data-t="stageL"></span><select id="inStage"><option value="0" data-t="stageFree"></option></select></label>
         <label class="field wide"><span data-t="exL"></span><select id="inEx"><option value="none" data-t="exNone"></option><option value="cbell" data-t="exCbell"></option><option value="meel" data-t="exMeel"></option><option value="mace" data-t="exMace"></option><option value="iclub" data-t="exIclub"></option><option value="ksnatch" data-t="exKs"></option><option value="kjerk" data-t="exKj"></option></select></label>
         <label class="field"><span data-t="heightL"></span><input id="inH" type="number" inputmode="decimal" min="100" max="230" step="1" placeholder="170" autocomplete="off"></label>
         <label class="field"><span data-t="weightL"></span><input id="inW" type="number" inputmode="decimal" min="20" max="250" step="0.5" autocomplete="off"></label>
@@ -81,6 +114,7 @@
     <button id="go" class="btn primary big" type="button" data-t="start" hidden></button>
 
     <div id="result" hidden>
+      <p id="stRes" class="st-res" hidden></p>
       <div class="row">
         <button id="saveVideo" class="btn primary" type="button" data-t="saveVideo"></button>
         <button id="saveCard" class="btn" type="button" data-t="saveCard"></button>
@@ -99,6 +133,7 @@
 
     <div id="tail" class="row">
       <button id="remake" class="btn ghost" type="button" data-t="remake" hidden></button>
+      <button id="toStages" class="btn ghost" type="button" data-t="toStages" hidden></button>
       <button id="pickOther" class="btn ghost" type="button" data-t="pickOther"></button>
     </div>
   </section>

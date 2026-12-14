@@ -5,6 +5,7 @@ import { FPS, analyze, snapIndex } from './metrics.js';
 import { Painter, OW, OH, CARD_S, SHEET_S, COACH_S } from './draw.js';
 import { coach, EXERCISES } from './coach.js';
 import { judge } from './game.js';
+import { STAGES, stagePlan, schedule, renderMusic } from './music.js';
 import { physics, repTable, toCSV } from './physics.js';
 import { texts, pickLang, nf } from './i18n.js';
 
@@ -31,6 +32,19 @@ let srcUrl = '', outUrl = '', cardUrl = '', sheetUrl = '', coachUrl = '', videoB
 let nat = null;   // 찾은 장 그대로(원래 시각) — 힘 계산은 1/15초 표 말고 이것으로 한다
 let t0 = 0, t1 = 0, an = null, painter = null, aborted = false, wake = null, posePromise = null, clock = 0, stamp = '';
 let msgKey = '', msgArgs = [], warn = '', devOpts = null, want = DEF_LEN, iabApp = '';
+let stageRun = null;   // 카메라 스테이지로 찍은 영상: { n, m0(곡 시작, 영상 시각) }
+const fin = Number.isFinite;
+
+// ---------- 소리(Web Audio). 휴대폰은 누른 순간에만 소리를 켤 수 있어서 버튼마다 깨운다 ----------
+let actx = null;
+function ensureAudio() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';   // 아이폰 무음 스위치에도 들리게
+    if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; actx = new AC(); }
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  } catch (e) { return null; }
+}
 
 // ---------- 글 · 상태 ----------
 function applyText() {
@@ -39,6 +53,11 @@ function applyText() {
   $('tips').replaceChildren(...tx.tips.map((s, i) => {
     const li = document.createElement('li'), b = document.createElement('b');
     b.textContent = String(i + 1); li.append(b, document.createTextNode(s));
+    return li;
+  }));
+  $('stTips').replaceChildren(...tx.stTips.map((x, i) => {
+    const li = document.createElement('li'), b = document.createElement('b');
+    b.textContent = String(i + 1); li.append(b, document.createTextNode(x));
     return li;
   }));
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === lang)));
@@ -57,7 +76,11 @@ function setState(s) {
   state = s;
   const busy = s === 'scanning' || s === 'rendering';
   $('home').hidden = s !== 'home';
-  $('work').hidden = s === 'home';
+  $('stages').hidden = s !== 'stages';
+  $('play').hidden = s !== 'playing';
+  $('work').hidden = s === 'home' || s === 'stages' || s === 'playing';
+  $('toStages').hidden = !(s === 'done' || s === 'error');
+  if (s !== 'done') $('stRes').hidden = true;
   $('trim').hidden = s !== 'picked';
   $('body').hidden = !(s === 'picked' || ((s === 'done' || s === 'error') && an));
   $('bodyHint').hidden = !(s === 'done' || s === 'error');
@@ -105,7 +128,8 @@ function seekTo(t) {
 }
 
 // ---------- 1. 영상 고르기 · 구간 ----------
-function useFile(f) {
+function useFile(f, preset) {
+  const o = preset || devOpts;
   an = null; nat = null; videoBlob = cardBlob = sheetBlob = coachBlob = null; warn = '';
   if (srcUrl) URL.revokeObjectURL(srcUrl);
   srcUrl = URL.createObjectURL(f);
@@ -113,11 +137,12 @@ function useFile(f) {
   $('go').disabled = true;
   v.onloadedmetadata = async () => {
     v.onloadedmetadata = null;
+    if (v.duration === Infinity) await fixDuration();   // 브라우저가 바로 녹화한 webm은 길이가 비어 있다
     const D = v.duration;
     if (!Number.isFinite(D) || !v.videoWidth) return fail('errOpen');
     if (D < MIN_LEN) return fail('errShort');
-    t0 = clamp(devOpts?.t0 || 0, 0, D - MIN_LEN);
-    t1 = Math.min(D, devOpts?.t1 || t0 + DEF_LEN, t0 + MAX_LEN);
+    t0 = clamp(o?.t0 || 0, 0, D - MIN_LEN);
+    t1 = Math.min(D, o?.t1 || t0 + DEF_LEN, t0 + MAX_LEN);
     want = t1 - t0;
     for (const r of [$('rs'), $('re')]) { r.max = D.toFixed(2); r.step = '0.1'; }
     $('rs').value = t0; $('re').value = t1;
@@ -129,11 +154,21 @@ function useFile(f) {
     $('go').disabled = false;
     setMsg('');
     loadPose().catch(() => {});   // 고르는 동안 AI를 미리 받아 둔다
-    if (devOpts?.auto) run();
+    if (o?.auto) run();
   };
   v.onerror = () => fail('errOpen');
   v.src = srcUrl;
   v.load();
+}
+
+function fixDuration() {
+  return new Promise(res => {
+    const done = () => { v.removeEventListener('durationchange', on); clearTimeout(to); v.currentTime = 0; res(); };
+    const on = () => { if (Number.isFinite(v.duration)) done(); };
+    const to = setTimeout(done, 4000);
+    v.addEventListener('durationchange', on);
+    v.currentTime = 1e7;
+  });
 }
 
 const fmtT = s => { const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r.toFixed(1).padStart(4, '0')}`; };
@@ -204,7 +239,13 @@ function computePhysics() {
     an.ph = { ok: false, reason: 'few', reps: [] };
   }
   try { an.coach = coach(an, b.ex); } catch (e) { console.error(e); an.coach = null; }
-  try { an.game = judge(an, b.ex); } catch (e) { console.error(e); an.game = null; }
+  const sn = +$('inStage').value || 0;
+  let st = null;
+  if (sn) {
+    const pl = stagePlan(sn, b.ex, devOpts?.bpm);
+    st = { n: sn, bpm: pl.bpm, rep: pl.rep, name: pl.name, stars: pl.stars, m0: stageRun && stageRun.n === sn ? stageRun.m0 : null };
+  }
+  try { an.game = judge(an, b.ex, st); } catch (e) { console.error(e); an.game = null; }
   dlog('physics', { ok: an.ph.ok, reason: an.ph.reason, scale: an.ph.scale && an.ph.scale.src, cover: an.ph.cover, sigma: an.ph.sigma, body: b });
 }
 
@@ -343,16 +384,17 @@ async function run() {
     fail(e instanceof Stop ? 'errHidden' : 'err', e && e.message);
   } finally { unlock(); }
 }
-$('go').addEventListener('click', run);
+$('go').addEventListener('click', () => { ensureAudio(); run(); });
 
 // ---------- 3. 분석 영상 녹화(원래 속도로 틀며 그린 화면을 그대로 녹화) + 끝 기록 카드 3초 ----------
-function makeRecorder() {
+function makeRecorder(audioTrack) {
   if (!window.MediaRecorder || !cv.captureStream) return null;
-  const types = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4d0028', 'video/mp4;codecs=avc1.42e028', 'video/mp4;codecs=avc1',
-    'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  const types = audioTrack ? ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+    : ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4d0028', 'video/mp4;codecs=avc1.42e028', 'video/mp4;codecs=avc1',
+      'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
   mimeUsed = types.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
   dlog('recorder', mimeUsed || '(default)');
-  const stream = cv.captureStream(30);
+  const vs = cv.captureStream(30), stream = audioTrack ? new MediaStream([...vs.getVideoTracks(), audioTrack]) : vs;
   try { return new MediaRecorder(stream, { ...(mimeUsed ? { mimeType: mimeUsed } : {}), videoBitsPerSecond: 8e6 }); }
   catch (e) { console.warn(e); try { mimeUsed = ''; return new MediaRecorder(stream); } catch (e2) { return null; } }
 }
@@ -444,16 +486,41 @@ async function render() {
   painter.frame(v, t0);
   stamp = stampNow();
   videoBlob = null;
-  const rec = makeRecorder();
+  // 스테이지면 곡을 결과 영상에 넣는다. 카메라로 찍었으면 실제로 곡이 나온 자리, 아니면 반복 자리에 마디 첫 박이 오게
+  let mus = null;
+  const G = an.game;
+  if (G && G.stage) {
+    const ac = ensureAudio();
+    try {
+      if (ac && ac.createMediaStreamDestination) {
+        const pl = stagePlan(G.stage.n, an.body.ex, devOpts?.bpm);
+        const ms = stageRun && stageRun.n === G.stage.n && fin(stageRun.m0) ? stageRun.m0 : G.m0 - Math.ceil((G.m0 - t0) / pl.bar) * pl.bar;
+        const tail = CARD_S + SHEET_S + (an.coach ? COACH_S : 0) + 1.5;
+        const buf = await renderMusic({ ...pl, bars: Math.max(1, Math.ceil((t1 - ms) / pl.bar)) }, t1 - ms + tail, an.body.ex);
+        if (buf) mus = { ac, buf, dest: ac.createMediaStreamDestination(), offset: Math.max(0, t0 - ms), delay: Math.max(0, ms - t0) };
+      }
+    } catch (e) { console.warn('곡을 못 넣어서 소리 없이 만듭니다', e); dlog('music error', e); mus = null; }
+  }
+  let rec = makeRecorder(mus && mus.dest.stream.getAudioTracks()[0]);
+  if (!rec && mus) { mus = null; rec = makeRecorder(); }
   if (!rec) { finish(); setMsg('errNoRec'); return; }
   const chunks = [];
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   const stopped = new Promise(r => { rec.onstop = r; });
+  let src = null;
   try {
-    await playThrough(() => rec.start(1000));
+    await playThrough(() => {
+      rec.start(1000);
+      if (mus) {
+        src = mus.ac.createBufferSource(); src.buffer = mus.buf;
+        src.connect(mus.dest); src.connect(mus.ac.destination);   // 만드는 동안 들리기도 한다(다시 보기)
+        src.start(mus.ac.currentTime + mus.delay, mus.offset);
+      }
+    });
     await endCard();
   } finally {
     if (rec.state !== 'inactive') rec.stop(); else rec.onstop && rec.onstop();
+    try { if (src) src.stop(); } catch (e) { /* 이미 멈춤 */ }
   }
   await stopped;
   const type = (rec.mimeType || mimeUsed || 'video/webm').split(';')[0];
@@ -468,12 +535,17 @@ function finish() {
   $('saveVideo').hidden = !videoBlob;
   setState('done'); setBar(1);
   setMsg(videoBlob && !/mp4/.test(videoBlob.type) ? 'webmNote' : 'done');
-  if (outUrl) out.play().catch(() => {});
+  stageResult();
+  if (outUrl) {
+    out.muted = !(an && an.game && an.game.stage);
+    out.play().catch(() => { out.muted = true; out.play().catch(() => {}); });
+  }
   if (DEV && devOpts?.save) devSave();
 }
 
 $('remake').addEventListener('click', async () => {
   if (!an || state === 'scanning' || state === 'rendering') return;
+  ensureAudio();
   lock();
   try { computePhysics(); await render(); }
   catch (e) { console.error(e); fail(e instanceof Stop ? 'errHidden' : 'err', e && e.message); }
@@ -543,19 +615,169 @@ function inAppSetup() {
   $('iabClose').addEventListener('click', () => { $('iab').hidden = true; });
 }
 
+// ---------- 스테이지: 곡을 틀고 카메라로 찍은 뒤 곡 박자로 판정 ----------
+const PROG_KEY = 'aiMotionStage.v1', RANK = { S: 5, A: 4, B: 3, C: 2, D: 1 };
+function prog() {
+  try { const p = JSON.parse(localStorage.getItem(PROG_KEY) || 'null'); if (p && p.open) return p; } catch (e) { /* 처음 */ }
+  return { open: 1, best: {} };
+}
+function progSave(p) { try { localStorage.setItem(PROG_KEY, JSON.stringify(p)); } catch (e) { /* 못 남겨도 게임은 된다 */ } }
+let selStage = 1, camFacing = 'user', listen = null, play = null;
+
+function stageList() {
+  const P = prog(), all = DEV && devOpts?.unlock;
+  $('stList').replaceChildren(...STAGES.map(S => {
+    const b = document.createElement('button'), open = all || S.n <= P.open;
+    b.type = 'button'; b.className = 'st-item'; b.disabled = !open;
+    b.setAttribute('aria-pressed', String(S.n === selStage));
+    const pl = stagePlan(S.n, $('stEx').value);
+    const add = (cls, txt) => { const e = document.createElement('span'); e.className = cls; e.textContent = txt; b.append(e); };
+    add('st-n', `STAGE ${S.n}`);
+    add('st-name', S.name);
+    add('st-bpm', `${S.bpm} BPM · ${tx.perMin(Math.round(60 / pl.rep))}`);
+    add('st-stars', '★'.repeat(S.stars) + '☆'.repeat(4 - S.stars));
+    add('st-best', open ? (P.best[S.n] ? `${tx.best} ${P.best[S.n]}` : '') : tx.locked);
+    b.addEventListener('click', () => { selStage = S.n; stopListen(); stageList(); });
+    return b;
+  }));
+  $('stCam').textContent = camFacing === 'user' ? tx.camFront : tx.camBack;
+  $('stListen').textContent = listen ? tx.stListenStop : tx.stListen;
+}
+function openStages() {
+  $('stEx').innerHTML = $('inEx').innerHTML;
+  applyText();
+  $('stEx').value = $('inEx').value;
+  const P = prog();
+  if (!(DEV && devOpts?.unlock) && selStage > P.open) selStage = P.open;
+  $('stMsg').textContent = '';
+  setState('stages');
+  stageList();
+}
+function stopListen() {
+  if (!listen) return;
+  try { listen.out.disconnect(); } catch (e) { /* 이미 끊김 */ }
+  clearTimeout(listen.to); listen = null;
+  $('stListen').textContent = tx.stListen;
+}
+$('stageOpen').addEventListener('click', () => { ensureAudio(); openStages(); });
+$('stHome').addEventListener('click', () => { stopListen(); setState('home'); });
+$('toStages').addEventListener('click', () => { ensureAudio(); openStages(); });
+$('stEx').addEventListener('change', () => { $('inEx').value = $('stEx').value; bodySave(); stageList(); });
+$('stCam').addEventListener('click', () => { camFacing = camFacing === 'user' ? 'environment' : 'user'; stageList(); });
+$('stListen').addEventListener('click', () => {
+  if (listen) return stopListen();
+  const ac = ensureAudio();
+  if (!ac) return;
+  const pl = { ...stagePlan(selStage, $('stEx').value, devOpts?.bpm), bars: 4 };
+  const sch = schedule(ac, ac.destination, pl, ac.currentTime + 0.1, { count: false, ex: $('stEx').value });
+  listen = { out: sch.out, to: setTimeout(stopListen, (sch.end - ac.currentTime) * 1000 + 300) };
+  $('stListen').textContent = tx.stListenStop;
+});
+
+const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+async function startStage() {
+  if (play) return;
+  stopListen();
+  const ac = ensureAudio(), ex = $('stEx').value;
+  if (!ac || !window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('stMsg').textContent = tx.errStageDev; return; }
+  const pl = stagePlan(selStage, ex, devOpts?.bpm);
+  let cam;
+  try { cam = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: camFacing, width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 30 } } }); }
+  catch (e) { console.warn(e); dlog('camera', e); $('stMsg').textContent = tx.errCam; return; }
+  const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  const mt = types.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
+  let rec;
+  try { rec = new MediaRecorder(cam, { ...(mt ? { mimeType: mt } : {}), videoBitsPerSecond: 6e6 }); }
+  catch (e) { cam.getTracks().forEach(k => k.stop()); $('stMsg').textContent = tx.errStageDev; return; }
+  const cv2 = $('cam');
+  cv2.srcObject = cam; cv2.classList.toggle('mirror', camFacing === 'user');
+  setState('playing'); lock();
+  $('pTop').textContent = `STAGE ${pl.n} · ${pl.name} · ${pl.bpm} BPM`;
+  $('pMsg').textContent = tx.pMsg;
+  try { await cv2.play(); } catch (e) { /* 소리 없는 카메라라 대개 된다 */ }
+  await sleepMs(400);   // 카메라 밝기가 자리 잡게
+  const chunks = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  const stopped = new Promise(r => { rec.onstop = r; });
+  let recAt = 0;
+  await new Promise(r => { rec.onstart = () => { recAt = performance.now(); r(); }; rec.start(1000); });
+  const when = ac.currentTime + 0.5;
+  const sch = schedule(ac, ac.destination, pl, when, { count: true, ex });
+  // 곡 시각 → 이 페이지 시각(소리가 스피커에서 나오는 늦음까지)
+  const ts = ac.getOutputTimestamp ? ac.getOutputTimestamp() : null;
+  const lat = (ac.outputLatency || ac.baseLatency || 0) * 1000;
+  const perfOf = ct => (ts && ts.performanceTime ? ts.performanceTime + (ct - ts.contextTime) * 1000 : performance.now() + (ct - ac.currentTime) * 1000) + lat;
+  const m0 = (perfOf(sch.start) - recAt) / 1000;
+  play = { stop: false };
+  const beats = [...document.querySelectorAll('.p-beats i')], per = pl.rep / pl.beat;
+  await new Promise(res => {
+    const f = () => {
+      const t = ac.currentTime;
+      if (play.stop || t >= sch.end + 0.35) return res();
+      if (t < sch.start) {
+        const k = Math.floor((t - when) / pl.beat);
+        $('pCount').textContent = k < 0 ? '' : ['3', '2', '1', 'GO'][Math.min(3, k)];
+        $('pBar').style.width = '0%';
+      } else {
+        const b = Math.floor((t - sch.start) / pl.beat), into = (t - sch.start) - b * pl.beat;
+        $('pCount').textContent = t - sch.start < pl.beat * 0.8 ? 'GO' : '';
+        beats.forEach((e, i) => e.classList.toggle('on', i === b % 4));
+        $('pRep').classList.toggle('on', b % per === 0 && into < 0.22);
+        $('pBar').style.width = `${(clamp((t - sch.start) / pl.play, 0, 1) * 100).toFixed(1)}%`;
+      }
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  const quit = play.stop;
+  try { sch.out.disconnect(); } catch (e) { /* 이미 끊김 */ }
+  rec.stop(); await stopped;
+  cam.getTracks().forEach(k => k.stop()); cv2.srcObject = null;
+  beats.forEach(e => e.classList.remove('on')); $('pRep').classList.remove('on'); $('pCount').textContent = '';
+  play = null; unlock();
+  if (quit) { openStages(); return; }
+  const type = (rec.mimeType || mt || 'video/webm').split(';')[0];
+  const file = new File([new Blob(chunks, { type })], `stage${pl.n}.${/mp4/.test(type) ? 'mp4' : 'webm'}`, { type });
+  dlog('stage recorded', { n: pl.n, bpm: pl.bpm, m0, size: file.size, type, lat });
+  stageRun = { n: pl.n, m0 };
+  $('inStage').value = String(pl.n);
+  useFile(file, { t0: Math.max(0, m0), t1: m0 + pl.play, auto: true });
+}
+$('stStart').addEventListener('click', startStage);
+$('pStop').addEventListener('click', () => { if (play) play.stop = true; });
+
+// 결과: B 이상이면 클리어, 다음 스테이지를 연다
+function stageResult() {
+  const G = an && an.game, el = $('stRes');
+  if (!G || !G.stage || state !== 'done') { el.hidden = true; return; }
+  el.hidden = false;
+  const n = G.stage.n, P = prog();
+  let line = G.clear ? tx.stClear(n) : tx.stFail;
+  if (G.clear) {
+    if (!P.best[n] || RANK[G.grade] > RANK[P.best[n]]) P.best[n] = G.grade;
+    if (n >= P.open && n < STAGES.length) { P.open = n + 1; line += ' ' + tx.stOpen(n + 1); }
+    else if (n === STAGES.length) line += ' ' + tx.allClear;
+    progSave(P);
+  }
+  el.textContent = line;
+  el.classList.toggle('clear', !!G.clear);
+}
+
 // ---------- 시작 ----------
 fileIn.addEventListener('change', () => {
   const f = fileIn.files && fileIn.files[0];
   fileIn.value = '';
-  if (f && state !== 'scanning' && state !== 'rendering') useFile(f);
+  if (f && state !== 'scanning' && state !== 'rendering') { stageRun = null; $('inStage').value = '0'; useFile(f); }
 });
 $('pickOther').addEventListener('click', () => fileIn.click());
 document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => {
   lang = b.dataset.l; tx = texts(lang);
   if (painter) painter.setTexts(tx);
   applyText();
-  if (state === 'done' && an) { makeCard(); makeSheet(); makeCoach(); }
+  if (state === 'done' && an) { makeCard(); makeSheet(); makeCoach(); stageResult(); }
+  stageList();
 }));
+$('inStage').append(...STAGES.map(S => { const o = document.createElement('option'); o.value = String(S.n); o.textContent = `STAGE ${S.n} · ${S.name} · ${S.bpm} BPM`; return o; }));
 if (SOURCE_URL) { $('srcLink').href = SOURCE_URL; $('srcItem').hidden = false; }
 bodyLoad();
 applyText();
@@ -574,7 +796,7 @@ async function devSave() {
     ua: navigator.userAgent, state, msg: $('msg').textContent, mime: mimeUsed, videoType: videoBlob && videoBlob.type,
     videoSize: videoBlob && videoBlob.size, cardSize: cardBlob && cardBlob.size,
     an: an && { frames: an.frames.length, poseFrac: an.poseFrac, focus: an.focus, reps: R && { ok: R.ok, events: R.events, n: R.events.length, signal: R.signal, mean: R.mean, sd: R.sd } },
-    ph: an && an.ph && { ok: an.ph.ok, reason: an.ph.reason, scale: an.ph.scale, sigma: an.ph.sigma, cover: an.ph.cover, toolMode: an.ph.toolMode, stats: an.ph.stats, handMax: an.ph.handMax, reps: an.ph.reps, coach: an.coach, game: an.game && { grade: an.game.grade, total: an.game.total, avg: an.game.avg, maxCombo: an.game.maxCombo, counts: an.game.counts, reps: an.game.reps.map(r => [r.n, r.tier, r.score, r.timing]) }, body: an.body, native: nat && nat.length },
+    ph: an && an.ph && { ok: an.ph.ok, reason: an.ph.reason, scale: an.ph.scale, sigma: an.ph.sigma, cover: an.ph.cover, toolMode: an.ph.toolMode, stats: an.ph.stats, handMax: an.ph.handMax, reps: an.ph.reps, coach: an.coach, game: an.game && { grade: an.game.grade, total: an.game.total, avg: an.game.avg, maxCombo: an.game.maxCombo, counts: an.game.counts, reps: an.game.reps.map(r => [r.n, r.tier, r.score, r.timing, r.err]), stage: an.game.stage, clear: an.game.clear, sync: an.game.sync }, stageRun, body: an.body, native: nat && nat.length },
     log: devLog,
   };
   await fetch(`/__save?name=${encodeURIComponent(`report-${id}.json`)}`, { method: 'POST', body: JSON.stringify(rep, null, 1) });
@@ -582,9 +804,11 @@ async function devSave() {
 }
 if (DEV) {
   const q = new URLSearchParams(location.search), src = q.get('src');
-  devOpts = { t0: +q.get('t0') || 0, t1: +q.get('t1') || 0, auto: q.get('auto') === '1', save: q.get('save') === '1', seek: q.get('seek') === '1' };
+  devOpts = { t0: +q.get('t0') || 0, t1: +q.get('t1') || 0, auto: q.get('auto') === '1', save: q.get('save') === '1', seek: q.get('seek') === '1', bpm: +q.get('bpm') || 0, unlock: q.get('unlock') === '1' };
+  if (+q.get('stage')) $('inStage').value = q.get('stage');
   if (q.has('h') || q.has('w') || q.has('tool') || q.has('ex')) bodyLoad({ h: q.get('h') || '', w: q.get('w') || '', tool: q.get('tool') || 'none', tw: q.get('tw') || '', ex: q.get('ex') || 'none' });
   window.__dev = { state: () => state, mime: () => mimeUsed, video: () => videoBlob, card: () => cardBlob, an: () => an };
+  if (+q.get('play')) { selStage = +q.get('play'); openStages(); if (q.get('cam') === 'back') camFacing = 'environment'; setTimeout(startStage, 500); }
   if (src && /^[\w./-]+$/.test(src)) {
     fetch(src).then(r => r.blob()).then(b => useFile(new File([b], src.split('/').pop(), { type: b.type || 'video/mp4' })));
   }
