@@ -129,6 +129,37 @@ export function trails(g, frames, t0, t, M, k, cur) {
   g.restore();
 }
 
+// 진자 궤적: 회차마다 두 손목이 그린 길을 옅게 겹쳐 쌓는다. 같은 길로 돌수록 한 줄로 모여 진해지고,
+// 흔들리면 여러 갈래로 흩어진다. 방망이 머리는 재지 않는다(손목 점만).
+// all = 영상 전체(기록 카드), 아니면 t까지 끝난 회차만(최근 8회)
+export function orbits(g, an, t, M, k, all) {
+  const fr = an.frames, ev = an.reps && an.reps.ok ? an.reps.events : [];
+  if (!fr.length) return;
+  const at = s => clamp(Math.round((s - an.t0) * FPS), 0, fr.length - 1);
+  const spans = [];
+  for (let i = 1; i < ev.length; i++) if (all || ev[i] <= t) spans.push([ev[i - 1], ev[i]]);
+  if (!spans.length) spans.push([all ? an.t0 : Math.max(an.t0, t - 3), all ? an.t1 : t]);   // 회차를 못 찾았으면 최근 3초
+  const use = all ? spans : spans.slice(-8), n = use.length;
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  use.forEach(([a, b], j) => {
+    const last = j === n - 1;
+    g.strokeStyle = `rgba(127,216,255,${last && !all ? 0.42 : all ? 0.3 : 0.2})`;
+    g.lineWidth = (last && !all ? 4 : 3) * k;
+    for (const w of [15, 16]) {
+      g.beginPath();
+      let pen = false;
+      for (let i = at(a); i <= at(b); i++) {
+        const p = fr[i].p;
+        if (!p || p[w][2] < VIS) { pen = false; continue; }
+        const [x, y] = M(p[w]);
+        if (pen) g.lineTo(x, y); else { g.moveTo(x, y); pen = true; }
+      }
+      g.stroke();
+    }
+  });
+  g.restore();
+}
+
 function pill(g, x, y, text, k) {
   g.save();
   g.font = font(800, 30 * k);
@@ -222,6 +253,7 @@ export class Painter {
     this.bg(v);
     const p = this.poseAt(t);
     let deg = null;
+    orbits(g, an, t, this.M, this.k, false);
     if (p) {
       trails(g, an.frames, an.t0, t, this.M, this.k, p);
       skeleton(g, p, this.M, this.k);
@@ -514,6 +546,7 @@ export class Painter {
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
     if (p) {
       const k = clamp((this.an.torso || 0.25) * vh * s / 260, 0.55, 1.4);
+      orbits(g, this.an, this.an.t1, M, k, true);
       skeleton(g, p, M, k);
       if (this.an.focus) arc(g, p, this.an.focus, M, k);
     }

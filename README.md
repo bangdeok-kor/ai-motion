@@ -22,8 +22,19 @@
 
 - 머리부터 발끝까지 화면에 다 들어오게
 - 휴대폰은 움직이지 않게 세워 두고
-- 옆이나 앞에서, 밝은 곳에서
+- 방망이 운동은 뒤에서 찍으면 방망이와 손이 몸에 덜 가려져요. 밝은 곳에서
 - 10~30초, 한 사람만
+
+### 뒤에서 찍을 때
+
+- 「찍은 방향」을 「뒤에서」로 고르세요. MediaPipe는 사람이 카메라를 보고 있다고 여겨, 뒷모습에서는 왼쪽 · 오른쪽 이름을 자주 바꿔 붙입니다. 2026-12-15 뒷모습 시험에서는 한 영상은 모든 장이, 다른 영상은 약 20%가 바뀌어 있었습니다.
+- 「뒤에서」를 고르면, 골반 순서(안 보이면 어깨 순서)가 거꾸로 잡힌 장만 왼쪽 · 오른쪽 점을 서로 바꿉니다(`fixSides`, `js/metrics.js`). 두 시험 영상 모두 모든 장이 바르게 맞춰졌습니다. 옆모습처럼 두 점이 겹친 장은 앞 장의 판단을 따릅니다.
+- 결과를 본 뒤 방향을 바꾸고 「다시 만들기」를 누르면, 관절을 다시 찾지 않고 그 자리에서 다시 잽니다.
+
+### 진자 궤적
+
+- 회차마다 두 손목이 그린 길을 옅게 겹쳐 쌓습니다(영상은 최근 8회, 기록 카드는 전부). 같은 길로 돌수록 한 줄로 모여 진해지고, 흔들리면 여러 갈래로 흩어집니다.
+- 방망이 머리는 재지 않습니다. 손목 점만 씁니다. 앞에서 찍으면 손이 머리 뒤로 갈 때 점이 흔들려 선이 흩어질 수 있어요.
 
 ## 무엇을 재고, 얼마나 믿을 수 있나
 
@@ -94,6 +105,7 @@
 - 반복 세기: 손 높이 · 손 좌우 · 한 손씩 · 몸 위아래 · 몸통 기울기 가운데 가장 규칙적으로 되풀이되는 움직임을 자기상관으로 찾고, 여러 신호가 같은 주기를 가리키면 그 주기를 믿습니다(`js/metrics.js`).
 - 녹화: 브라우저의 MediaRecorder(mp4, 안 되는 브라우저는 webm). 소리는 넣지 않습니다.
 - 빌드 과정 없이 정적 파일만 있습니다. 내 컴퓨터에서 돌려 보려면 이 폴더에서 `python3 -m http.server 8000`을 실행하고 http://localhost:8000 을 엽니다.
+- 다른 사이트로 옮기기: 모든 경로가 상대 경로이고 라이브러리 · 모델도 `mp/`에 들어 있어, 폴더째 다른 사이트의 하위 주소(예: `/ai-motion/`)에 올리면 그대로 돕니다. 서버가 `.wasm`을 `application/wasm`으로, `.mjs`/`.js`를 JavaScript로 보내야 합니다. 페이지의 보안 정책(Content-Security-Policy)이 바깥 연결을 막으니, 분석 기록을 사이트로 보내려면 정책과 코드를 함께 고쳐야 합니다.
 
 | 파일 | 하는 일 |
 |---|---|
@@ -145,7 +157,9 @@ Pick a workout video and the AI finds your joints on your own phone, then makes:
 
 **Measured vs estimated:** joint angles, reps, hand speed and center-of-mass sway are measured from the video (lengths are scaled from your height: leg = 0.491 × height, Drillis & Contini; 170 cm is assumed if you leave it blank). Ground force and shoulder/hip loads are estimates: segment mass × acceleration summed over the body (de Leva 1996 adult male values), not force-plate data. One camera sees only the image plane, so front–back forces are missing; smoothing reads fast changes low (about −7% at 0.8 Hz, −21% at 1.5 Hz, −57% at 2.5 Hz for 30 fps video), so landings and sharp impacts are under-read. For tools with the weight at the end (mace, club, meel) only the tool's weight is added, not its swing. Shoulder and hip values are net forces (the hip value carries everything above the hip joints, pelvis included), not muscle, joint-compression or lower-back forces. Not a health, injury or posture assessment.
 
-**For the best result:** whole body in frame, phone standing still, side or front view in good light, 10–30 seconds, one person.
+**For the best result:** whole body in frame, phone standing still, good light, 10–30 seconds, one person. For club and mace work, film from behind so the club and hands are hidden less, and set “Filmed from” to Behind: MediaPipe assumes the person faces the camera and often swaps left and right on a back view (in our 2026-12-15 test, every frame of one clip and about 20% of another); with Behind selected, frames whose hip (or shoulder) order is reversed get their left and right points swapped back.
+
+**Pendulum path:** each rep's wrist path is drawn faintly on top of the last ones (last 8 reps in the video, all reps on the card). Steady reps stack into one bright line; uneven ones fan out. The tool head itself is not tracked.
 
 **Run locally:** `python3 -m http.server 8000` in this folder, then open http://localhost:8000.
 

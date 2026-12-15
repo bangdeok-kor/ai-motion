@@ -149,3 +149,10 @@ footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 #pStop { width: 100%; margin-top: 10px; }
 .st-res { margin: 0 0 4px; font-style: italic; font-weight: 900; font-size: 20px; color: var(--soft); }
 .st-res.clear { color: var(--ice); }
+
+/* 소마앤바디로 가는 길 하나(고대운동 도구 · 교육) */
+.soma { display: flex; flex-direction: column; gap: 3px; margin-top: 22px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); text-decoration: none; }
+.soma span { font-weight: 700; }
+.soma span::after { content: ' →'; color: var(--ice); }
+.soma small { font-size: 13px; color: var(--muted); }
+.soma:active { border-color: var(--ice); }

@@ -1,7 +1,7 @@
 // app.js — 화면 흐름: 영상 고르기 → 구간 · 몸 정보 → 관절 찾기 → 힘 계산 → 분석 영상 녹화 → 저장 · 공유
 // 영상은 이 기기 밖으로 나가지 않는다(서버 없음, index.html의 보안 규칙이 바깥 연결도 막는다).
 import { PoseLandmarker, FilesetResolver } from '../mp/vision_bundle.js';
-import { FPS, analyze, snapIndex } from './metrics.js';
+import { FPS, analyze, snapIndex, fixSides } from './metrics.js';
 import { Painter, OW, OH, CARD_S, SHEET_S, COACH_S } from './draw.js';
 import { coach, EXERCISES } from './coach.js';
 import { judge } from './game.js';
@@ -30,6 +30,7 @@ let lang = pickLang(), tx = texts(lang);
 let state = 'home';   // home · picked · scanning · rendering · done · error
 let srcUrl = '', outUrl = '', cardUrl = '', sheetUrl = '', coachUrl = '', videoBlob = null, cardBlob = null, sheetBlob = null, coachBlob = null, mimeUsed = '';
 let nat = null;   // 찾은 장 그대로(원래 시각) — 힘 계산은 1/15초 표 말고 이것으로 한다
+let found = null;   // 찾은 그대로의 관절(왼쪽 · 오른쪽 바로잡기 전). 「찍은 방향」을 바꾸면 이것으로 다시 잰다
 let t0 = 0, t1 = 0, an = null, painter = null, aborted = false, wake = null, posePromise = null, clock = 0, stamp = '';
 let msgKey = '', msgArgs = [], warn = '', devOpts = null, want = DEF_LEN, iabApp = '';
 let stageRun = null;   // 카메라 스테이지로 찍은 영상: { n, m0(곡 시작, 영상 시각) }
@@ -130,7 +131,7 @@ function seekTo(t) {
 // ---------- 1. 영상 고르기 · 구간 ----------
 function useFile(f, preset) {
   const o = preset || devOpts;
-  an = null; nat = null; videoBlob = cardBlob = sheetBlob = coachBlob = null; warn = '';
+  an = null; nat = null; found = null; videoBlob = cardBlob = sheetBlob = coachBlob = null; warn = '';
   if (srcUrl) URL.revokeObjectURL(srcUrl);
   srcUrl = URL.createObjectURL(f);
   setState('picked'); setBar(0); setMsg('opening');
@@ -203,12 +204,13 @@ $('re').addEventListener('input', () => {
 });
 
 // ---------- 몸 정보(선택): 키 · 몸무게 · 도구. 이 기기(localStorage)에만 남긴다 ----------
-const BODY_KEY = 'aiMotionBody.v1', BODY_IDS = ['inH', 'inW', 'inTool', 'inTW', 'inEx'];
+const BODY_KEY = 'aiMotionBody.v1', BODY_IDS = ['inH', 'inW', 'inTool', 'inTW', 'inEx', 'inView'];
 const numIn = (id, lo, hi) => { const x = parseFloat(String($(id).value).replace(',', '.')); return Number.isFinite(x) && x >= lo && x <= hi ? x : 0; };
 function bodyNow() {
   const t = $('inTool').value, tool = t === 'near' || t === 'end' ? t : 'none';
-  return { h: numIn('inH', 100, 230), w: numIn('inW', 20, 250), tool, tw: tool === 'none' ? 0 : numIn('inTW', 0.1, 200), ex: EXERCISES.includes($('inEx').value) ? $('inEx').value : 'none' };
+  return { h: numIn('inH', 100, 230), w: numIn('inW', 20, 250), tool, tw: tool === 'none' ? 0 : numIn('inTW', 0.1, 200), ex: EXERCISES.includes($('inEx').value) ? $('inEx').value : 'none', view: viewNow() };
 }
+const viewNow = () => ($('inView').value === 'back' ? 'back' : 'front');
 function bodyUI() { $('twField').hidden = $('inTool').value === 'none'; }
 function bodyLoad(over) {
   let b = null;
@@ -219,10 +221,11 @@ function bodyLoad(over) {
   if (b.tool === 'none' || b.tool === 'near' || b.tool === 'end') $('inTool').value = b.tool;
   if (b.tw != null) $('inTW').value = b.tw;
   if (EXERCISES.includes(b.ex)) $('inEx').value = b.ex;
+  if (b.view === 'front' || b.view === 'back') $('inView').value = b.view;
   bodyUI();
 }
 function bodySave() {
-  try { localStorage.setItem(BODY_KEY, JSON.stringify({ h: $('inH').value, w: $('inW').value, tool: $('inTool').value, tw: $('inTW').value, ex: $('inEx').value })); } catch (e) { /* 저장 못 해도 계산은 된다 */ }
+  try { localStorage.setItem(BODY_KEY, JSON.stringify({ h: $('inH').value, w: $('inW').value, tool: $('inTool').value, tw: $('inTW').value, ex: $('inEx').value, view: $('inView').value })); } catch (e) { /* 저장 못 해도 계산은 된다 */ }
 }
 BODY_IDS.forEach(id => $(id).addEventListener('change', () => { bodyUI(); bodySave(); }));
 
@@ -361,6 +364,16 @@ async function extract(pose) {
   return extractSeek(pose);
 }
 
+// 찾은 관절 → 왼쪽 · 오른쪽 바로잡기(뒤에서 찍었을 때) → 반복 · 각도 재기
+function measure() {
+  const view = viewNow(), a = found.asp, fr = fixSides(found.raw, a, view);
+  nat = fixSides(found.native, a, view).frames;
+  an = analyze(fr.frames, a);
+  an.view = view; an.swapped = fr.swapped;
+  if (DEV) window.__an = an;
+  dlog('sides', { view, swapped: fr.swapped, of: found.raw.filter(f => f.p).length });
+}
+
 async function run() {
   if (state !== 'picked') return;
   aborted = false; warn = '';
@@ -372,9 +385,9 @@ async function run() {
     try { pose = await loadPose(); } catch (e) { console.error(e); return fail('errAI'); }
     painter = new Painter(cv, v.videoWidth, v.videoHeight, null, tx);
     const { raw, native } = await extract(pose);
-    nat = native;
-    an = analyze(raw, v.videoWidth / v.videoHeight);
-    if (DEV) { window.__an = an; window.__raw = { asp: v.videoWidth / v.videoHeight, vw: v.videoWidth, vh: v.videoHeight, raw, native }; }
+    found = { raw, native, asp: v.videoWidth / v.videoHeight };
+    measure();
+    if (DEV) { window.__raw = { asp: v.videoWidth / v.videoHeight, vw: v.videoWidth, vh: v.videoHeight, raw, native }; }
     if (an.poseFrac < 0.2) { an = null; return fail('errNobody'); }
     if (an.poseFrac < 0.6) warn = 'warnPartial';
     computePhysics();
@@ -547,7 +560,10 @@ $('remake').addEventListener('click', async () => {
   if (!an || state === 'scanning' || state === 'rendering') return;
   ensureAudio();
   lock();
-  try { computePhysics(); await render(); }
+  try {
+    if (found && an.view !== viewNow()) measure();   // 찍은 방향을 바꿨으면 관절부터 다시 잰다
+    computePhysics(); await render();
+  }
   catch (e) { console.error(e); fail(e instanceof Stop ? 'errHidden' : 'err', e && e.message); }
   finally { unlock(); }
 });
@@ -647,6 +663,7 @@ function openStages() {
   $('stEx').innerHTML = $('inEx').innerHTML;
   applyText();
   $('stEx').value = $('inEx').value;
+  $('stView').value = $('inView').value;
   const P = prog();
   if (!(DEV && devOpts?.unlock) && selStage > P.open) selStage = P.open;
   $('stMsg').textContent = '';
@@ -663,6 +680,7 @@ $('stageOpen').addEventListener('click', () => { ensureAudio(); openStages(); })
 $('stHome').addEventListener('click', () => { stopListen(); setState('home'); });
 $('toStages').addEventListener('click', () => { ensureAudio(); openStages(); });
 $('stEx').addEventListener('change', () => { $('inEx').value = $('stEx').value; bodySave(); stageList(); });
+$('stView').addEventListener('change', () => { $('inView').value = $('stView').value; bodySave(); });
 $('stCam').addEventListener('click', () => { camFacing = camFacing === 'user' ? 'environment' : 'user'; stageList(); });
 $('stListen').addEventListener('click', () => {
   if (listen) return stopListen();
@@ -796,7 +814,7 @@ async function devSave() {
     ua: navigator.userAgent, state, msg: $('msg').textContent, mime: mimeUsed, videoType: videoBlob && videoBlob.type,
     videoSize: videoBlob && videoBlob.size, cardSize: cardBlob && cardBlob.size,
     an: an && { frames: an.frames.length, poseFrac: an.poseFrac, focus: an.focus, reps: R && { ok: R.ok, events: R.events, n: R.events.length, signal: R.signal, mean: R.mean, sd: R.sd } },
-    ph: an && an.ph && { ok: an.ph.ok, reason: an.ph.reason, scale: an.ph.scale, sigma: an.ph.sigma, cover: an.ph.cover, toolMode: an.ph.toolMode, stats: an.ph.stats, handMax: an.ph.handMax, reps: an.ph.reps, coach: an.coach, game: an.game && { grade: an.game.grade, total: an.game.total, avg: an.game.avg, maxCombo: an.game.maxCombo, counts: an.game.counts, reps: an.game.reps.map(r => [r.n, r.tier, r.score, r.timing, r.err]), stage: an.game.stage, clear: an.game.clear, sync: an.game.sync }, stageRun, body: an.body, native: nat && nat.length },
+    ph: an && an.ph && { ok: an.ph.ok, reason: an.ph.reason, scale: an.ph.scale, sigma: an.ph.sigma, cover: an.ph.cover, toolMode: an.ph.toolMode, stats: an.ph.stats, handMax: an.ph.handMax, reps: an.ph.reps, coach: an.coach, game: an.game && { grade: an.game.grade, total: an.game.total, avg: an.game.avg, maxCombo: an.game.maxCombo, counts: an.game.counts, reps: an.game.reps.map(r => [r.n, r.tier, r.score, r.timing, r.err]), stage: an.game.stage, clear: an.game.clear, sync: an.game.sync }, stageRun, body: an.body, native: nat && nat.length, view: an.view, swapped: an.swapped },
     log: devLog,
   };
   await fetch(`/__save?name=${encodeURIComponent(`report-${id}.json`)}`, { method: 'POST', body: JSON.stringify(rep, null, 1) });
@@ -807,6 +825,7 @@ if (DEV) {
   devOpts = { t0: +q.get('t0') || 0, t1: +q.get('t1') || 0, auto: q.get('auto') === '1', save: q.get('save') === '1', seek: q.get('seek') === '1', bpm: +q.get('bpm') || 0, unlock: q.get('unlock') === '1' };
   if (+q.get('stage')) $('inStage').value = q.get('stage');
   if (q.has('h') || q.has('w') || q.has('tool') || q.has('ex')) bodyLoad({ h: q.get('h') || '', w: q.get('w') || '', tool: q.get('tool') || 'none', tw: q.get('tw') || '', ex: q.get('ex') || 'none' });
+  if (q.has('view')) bodyLoad({ view: q.get('view') });
   window.__dev = { state: () => state, mime: () => mimeUsed, video: () => videoBlob, card: () => cardBlob, an: () => an };
   if (+q.get('play')) { selStage = +q.get('play'); openStages(); if (q.get('cam') === 'back') camFacing = 'environment'; setTimeout(startStage, 500); }
   if (src && /^[\w./-]+$/.test(src)) {
