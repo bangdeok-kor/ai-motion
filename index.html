@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- 이 페이지는 같은 곳에 올린 파일만 읽는다. 영상을 바깥으로 보낼 길이 없다. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'self' blob: data:;  worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'self' blob: data:;  worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0B0D10">
-<title>AI 동작 분석 · AI Motion Analysis</title>
-<meta name="description" content="운동 영상을 고르면 AI가 관절을 찾아 반복 · 템포 · 양쪽 관절 각도 · 무게중심 · 땅을 누르는 힘을 얹은 영상과 기록 카드 · 데이터 시트를 만들어요. 영상은 기기 밖으로 나가지 않아요.">
-<meta property="og:title" content="AI 동작 분석 · AI Motion Analysis">
-<meta property="og:description" content="내 운동 영상을 AI 분석 화면으로. 영상은 기기 밖으로 나가지 않아요.">
+<meta name="theme-color" content="#1A1917">
+<title>AI 모션 · 중심화 30초 · AI Motion</title>
+<meta name="description" content="방망이를 돌리는 영상을 찍으면 한 회 한 회가 같은 길 · 같은 박자로 이어지는지 재서 중심화 %로 보여 줘요. 영상은 기기 밖으로 나가지 않아요.">
+<meta property="og:title" content="AI 모션 · 중심화 30초">
+<meta property="og:description" content="내 움직임이 얼마나 한결같은지 30초로 봅니다. 영상은 기기 밖으로 나가지 않아요.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -21,13 +21,13 @@
   <div class="row">
     <button id="openOut" class="btn small primary" data-t="openOut" type="button"></button>
     <button id="copyLink" class="btn small" data-t="copyLink" type="button"></button>
-    <button id="iabClose" class="btn small ghost" data-t="close" type="button"></button>
+    <button id="iabClose" class="link" data-t="close" type="button"></button>
   </div>
-  <p id="iabMsg" class="iab-msg"></p>
+  <p id="iabMsg" class="fine"></p>
 </div>
 
 <header class="top">
-  <span class="mark" data-t="brandTop"></span>
+  <span class="mark">AI MOTION</span>
   <nav class="lang" aria-label="Language">
     <button type="button" data-l="ko">한국어</button><button type="button" data-l="en">EN</button><button type="button" data-l="es">ES</button>
   </nav>
@@ -37,123 +37,167 @@
   <input type="file" id="file" accept="video/*" hidden>
 
   <section id="home">
-    <h1 data-t="title"></h1>
+    <svg class="pend" viewBox="0 0 320 196" aria-hidden="true">
+      <circle cx="160" cy="34" r="20" class="ring"/>
+      <path d="M57 157 A160 160 0 0 0 263 157" class="tr t1"/>
+      <path d="M60 161 A158 158 0 0 0 260 161" class="tr t2"/>
+      <path d="M55 153 A163 163 0 0 0 265 153" class="tr t3"/>
+      <g class="swing"><line x1="160" y1="54" x2="160" y2="186" class="rod"/><circle cx="160" cy="186" r="6" class="bob"/></g>
+    </svg>
+    <h1 id="homeTitle" class="pre"></h1>
     <p class="lead" data-t="lead"></p>
-    <label for="file" class="btn primary big" data-t="pick"></label>
+    <button id="goCam" class="btn primary" type="button" data-t="goCam"></button>
+    <button id="goFile" class="btn" type="button" data-t="goFile"></button>
+    <div class="links">
+      <button id="goDemo" class="link" type="button" data-t="goDemo"></button>
+      <button id="goLog" class="link" type="button" data-t="goLog" hidden></button>
+    </div>
     <p class="privacy" data-t="privacy"></p>
-    <button id="stageOpen" class="btn big stage-open" type="button"><span data-t="stageBtn"></span><small data-t="stageSub"></small></button>
-    <h2 data-t="tipsTitle"></h2>
-    <ul class="tips" id="tips"></ul>
-    <a class="soma" href="https://somaandbody.com/" target="_blank" rel="noopener"><span data-t="somaT"></span><small data-t="somaS"></small></a>
   </section>
 
-  <section id="stages" hidden>
-    <h1 data-t="stTitle"></h1>
-    <p class="lead" data-t="stLead"></p>
-    <label class="field wide"><span data-t="exL"></span><select id="stEx"></select></label>
-    <label class="field wide"><span data-t="viewL"></span><select id="stView"><option value="front" data-t="viewFront"></option><option value="back" data-t="viewBack"></option></select></label>
-    <div id="stList" class="st-list"></div>
-    <div class="row">
-      <button id="stListen" class="btn" type="button"></button>
-      <button id="stCam" class="btn" type="button"></button>
-    </div>
-    <button id="stStart" class="btn primary big st-start" type="button" data-t="stStart"></button>
-    <p id="stMsg" class="warn"></p>
-    <p class="privacy" data-t="stPrivacy"></p>
-    <ul class="tips" id="stTips"></ul>
-    <div class="row"><button id="stHome" class="btn ghost" type="button" data-t="back"></button></div>
-  </section>
-
-  <section id="play" hidden>
-    <div class="playbox">
-      <video id="cam" playsinline muted autoplay></video>
-      <div class="hud">
-        <p id="pTop" class="p-top"></p>
-        <p id="pCount" class="p-count"></p>
-        <i id="pRep" class="p-rep"></i>
-        <div class="p-beats"><i></i><i></i><i></i><i></i></div>
-        <div class="p-track"><i id="pBar"></i></div>
+  <section id="setup" hidden>
+    <h2 data-t="setupTitle"></h2>
+    <div id="exList" class="chips" role="radiogroup"></div>
+    <div class="field">
+      <span class="lab" data-t="kgLabel"></span>
+      <div class="stepper">
+        <button id="kgDown" type="button" aria-label="−">−</button>
+        <output id="kgVal" class="num"></output>
+        <button id="kgUp" type="button" aria-label="+">+</button>
       </div>
+      <small data-t="kgHint"></small>
     </div>
-    <p id="pMsg" class="p-msg"></p>
-    <button id="pStop" class="btn ghost" type="button" data-t="pStop"></button>
+    <div class="field">
+      <span class="lab" data-t="viewLabel"></span>
+      <div class="seg">
+        <button id="viewBack" type="button" data-t="viewBack"></button>
+        <button id="viewFront" type="button" data-t="viewFront"></button>
+      </div>
+      <small data-t="viewHint"></small>
+    </div>
+    <button id="setupNext" class="btn primary" type="button" data-t="next"></button>
+    <div class="links"><button id="setupBack" class="link" type="button" data-t="back"></button></div>
+  </section>
+
+  <section id="cam" hidden>
+    <div class="cam-box" id="camBox">
+      <video id="camV" playsinline muted autoplay></video>
+      <div class="chk" id="chk"><span data-k="body"></span><span data-k="feet"></span><span data-k="light"></span><span data-k="size"></span></div>
+      <p id="camCount" class="count num"></p>
+      <div class="beats" id="camBeats" hidden><i></i><i></i><i></i><i></i></div>
+      <i id="camLine" class="foot-line"></i>
+      <div class="cam-track"><i id="camBar"></i></div>
+    </div>
+    <p id="camHint" class="hint" role="status" aria-live="polite"></p>
+    <button id="recBtn" class="btn primary" type="button"></button>
+    <div class="links">
+      <button id="camFlip" class="link" type="button" data-t="camFlip"></button>
+      <button id="camBack" class="link" type="button" data-t="back"></button>
+    </div>
+    <p class="fine" id="camNote"></p>
   </section>
 
   <section id="work" hidden>
     <div class="stage">
       <video id="v" playsinline muted preload="auto"></video>
       <canvas id="cv" width="1080" height="1920"></canvas>
-      <video id="out" playsinline muted loop controls hidden></video>
     </div>
-
     <div id="trim" class="trim" hidden>
       <div class="trim-head"><span data-t="range"></span><span id="trimInfo" class="num"></span></div>
       <label class="slider"><span data-t="startL"></span><input type="range" id="rs" min="0" step="0.1"></label>
       <label class="slider"><span data-t="endL"></span><input type="range" id="re" min="0" step="0.1"></label>
+      <button id="go" class="btn primary" type="button" data-t="start"></button>
     </div>
-
-    <div id="body" class="body" hidden>
-      <p class="body-head" data-t="bodyTitle"></p>
-      <p class="body-lead" data-t="bodyLead"></p>
-      <p class="body-lead" id="bodyHint" data-t="bodyRemake" hidden></p>
-      <div class="fields">
-        <label class="field wide"><span data-t="stageL"></span><select id="inStage"><option value="0" data-t="stageFree"></option></select></label>
-        <label class="field wide"><span data-t="exL"></span><select id="inEx"><option value="none" data-t="exNone"></option><option value="cbell" data-t="exCbell"></option><option value="meel" data-t="exMeel"></option><option value="mace" data-t="exMace"></option><option value="iclub" data-t="exIclub"></option><option value="ksnatch" data-t="exKs"></option><option value="kjerk" data-t="exKj"></option></select></label>
-        <label class="field wide"><span data-t="viewL"></span><select id="inView"><option value="front" data-t="viewFront"></option><option value="back" data-t="viewBack"></option></select></label>
-        <label class="field"><span data-t="heightL"></span><input id="inH" type="number" inputmode="decimal" min="100" max="230" step="1" placeholder="170" autocomplete="off"></label>
-        <label class="field"><span data-t="weightL"></span><input id="inW" type="number" inputmode="decimal" min="20" max="250" step="0.5" autocomplete="off"></label>
-        <label class="field wide"><span data-t="toolL"></span><select id="inTool"><option value="none" data-t="toolNone"></option><option value="near" data-t="toolNear"></option><option value="end" data-t="toolEnd"></option></select></label>
-        <label id="twField" class="field" hidden><span data-t="toolKgL"></span><input id="inTW" type="number" inputmode="decimal" min="0" max="200" step="0.5" autocomplete="off"></label>
-      </div>
-    </div>
-
     <div class="status">
       <div id="track" class="track" hidden><i id="bar"></i></div>
       <p id="msg" role="status" aria-live="polite"></p>
-      <p id="keep" class="keep" data-t="keepOn" hidden></p>
-      <p id="warn" class="warn"></p>
+      <p id="keep" class="fine" data-t="keepOn" hidden></p>
     </div>
-
-    <button id="go" class="btn primary big" type="button" data-t="start" hidden></button>
-
-    <div id="result" hidden>
-      <p id="stRes" class="st-res" hidden></p>
-      <div class="row">
-        <button id="saveVideo" class="btn primary" type="button" data-t="saveVideo"></button>
-        <button id="saveCard" class="btn" type="button" data-t="saveCard"></button>
-      </div>
-      <div class="row">
-        <button id="saveSheet" class="btn" type="button" data-t="saveSheet"></button>
-        <button id="saveCsv" class="btn" type="button" data-t="saveCsv"></button>
-      </div>
-      <div class="row" id="coachRow" hidden>
-        <button id="saveCoach" class="btn" type="button" data-t="saveCoach"></button>
-      </div>
-      <img id="coachImg" class="card" alt="" hidden>
-      <img id="cardImg" class="card" alt="">
-      <img id="sheetImg" class="card" alt="">
-    </div>
-
-    <div id="tail" class="row">
-      <button id="remake" class="btn ghost" type="button" data-t="remake" hidden></button>
-      <button id="toStages" class="btn ghost" type="button" data-t="toStages" hidden></button>
-      <button id="pickOther" class="btn ghost" type="button" data-t="pickOther"></button>
-    </div>
-    <a class="soma" href="https://somaandbody.com/" target="_blank" rel="noopener"><span data-t="somaT"></span><small data-t="somaS"></small></a>
+    <button id="retry" class="btn" type="button" data-t="retry" hidden></button>
+    <div class="links"><button id="cancel" class="link" type="button" data-t="cancel"></button></div>
   </section>
 
-  <p class="note" data-t="note"></p>
+  <section id="result" hidden>
+    <p id="demoTag" class="tag" data-t="demoTag" hidden></p>
+    <canvas id="heroCv" width="720" height="528"></canvas>
+    <p id="resMeta" class="meta"></p>
+    <p id="resVs" class="vs"></p>
+    <div class="bars" id="bars"></div>
+    <div class="fix"><span class="fix-h" data-t="nextOne"></span><p id="fixText"></p></div>
+    <p id="drumRes" class="drum-res" hidden></p>
+    <button id="again" class="btn primary" type="button" data-t="again"></button>
+    <button id="withDrum" class="btn" type="button" data-t="withDrum"></button>
+    <div class="links">
+      <button id="seeReps" class="link" type="button" data-t="seeReps"></button>
+      <button id="openSave" class="link" type="button" data-t="save"></button>
+      <button id="resHome" class="link" type="button" data-t="home"></button>
+    </div>
+    <p class="fine" id="resJoint"></p>
+    <p class="fine" data-t="estimate"></p>
+    <p class="fine warn" id="resWarn"></p>
+    <p class="credit" data-t="credit"></p>
+  </section>
+
+  <section id="reps" hidden>
+    <h2 data-t="repsTitle"></h2>
+    <canvas id="repsCv" width="720" height="560"></canvas>
+    <p class="legend"><span id="repsBest" class="lg best"></span><span id="repsWorst" class="lg worst"></span></p>
+    <div id="repRows" class="rep-rows"></div>
+    <p class="fine" data-t="repsNote"></p>
+    <p class="fine" data-t="repDef"></p>
+    <button id="repsBack" class="btn" type="button" data-t="back"></button>
+  </section>
+
+  <section id="log" hidden>
+    <h2 data-t="logTitle"></h2>
+    <div id="logTabs" class="chips"></div>
+    <canvas id="logCv" width="720" height="300"></canvas>
+    <div id="logRows" class="log-rows"></div>
+    <p class="fine" data-t="logNote"></p>
+    <button id="logBack" class="btn" type="button" data-t="back"></button>
+    <div class="links"><button id="logClear" class="link" type="button"></button></div>
+  </section>
+
+  <section id="drum" hidden>
+    <h2 data-t="drumTitle"></h2>
+    <p id="drumLead" class="lead"></p>
+    <div id="stepList" class="steps"></div>
+    <button id="drumStart" class="btn primary" type="button" data-t="drumStart"></button>
+    <button id="drumListen" class="btn" type="button"></button>
+    <p class="fine" data-t="drumNote"></p>
+    <div class="links"><button id="drumBack" class="link" type="button" data-t="back"></button></div>
+  </section>
+
+  <details class="about">
+    <summary data-t="aboutTitle"></summary>
+    <ul id="aboutList"></ul>
+  </details>
 </main>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-in" role="dialog" aria-modal="true">
+    <h2 data-t="saveTitle"></h2>
+    <img id="cardImg" class="card" alt="">
+    <video id="out" playsinline loop controls hidden></video>
+    <button id="saveCard" class="btn primary" type="button"><span data-t="saveCard"></span><small data-t="saveCardSub"></small></button>
+    <button id="makeVideo" class="btn" type="button"><span data-t="saveVideo"></span><small data-t="saveVideoSub"></small></button>
+    <button id="saveVideo" class="btn primary" type="button" data-t="saveVideoFile" hidden></button>
+    <button id="saveCsv" class="btn" type="button"><span data-t="saveCsv"></span><small data-t="saveCsvSub"></small></button>
+    <p id="sheetMsg" class="fine" role="status" aria-live="polite"></p>
+    <div class="links"><button id="sheetClose" class="link" type="button" data-t="close"></button></div>
+  </div>
+</div>
 
 <footer>
   <ul>
-    <li><span data-t="madeBy"></span> <a href="https://www.instagram.com/persianmeel/" rel="noopener" target="_blank">@persianmeel</a> · <a href="https://www.instagram.com/himuzip/" rel="noopener" target="_blank">@himuzip</a></li>
-    <li><span data-t="engine"></span> Google MediaPipe (Apache-2.0)</li>
-    <li id="srcItem" hidden><a id="srcLink" rel="noopener" target="_blank" data-t="source"></a></li>
+    <li><a href="https://www.instagram.com/persianmeel/" rel="noopener" target="_blank">@persianmeel</a> · <a href="https://www.instagram.com/himuzip/" rel="noopener" target="_blank">@himuzip</a></li>
+    <li><a href="https://somaandbody.com/" rel="noopener" target="_blank" data-t="shop"></a></li>
+    <li>MediaPipe (Apache-2.0) · Barlow Condensed (OFL-1.1)</li>
+    <li><a id="srcLink" rel="noopener" target="_blank" data-t="source"></a></li>
   </ul>
 </footer>
 
-<noscript><p class="note">JavaScript가 필요해요 · JavaScript is required.</p></noscript>
+<noscript><p class="fine">JavaScript가 필요해요 · JavaScript is required.</p></noscript>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

@@ -19,7 +19,13 @@ export const STAGES = [
     pat: [[[D, 1], [T, 0.6]], [[G, 0.3]], [[T, 0.55]], [[D, 0.55], [G, 0.35]], [[T, 0.85], [D, 0.6]], [[G, 0.3]], [[P, 0.55]], [[D, 0.5], [T, 0.5]]] },
 ];
 export const PLAY_S = 27;   // 곡 길이(카운트 빼고) 안쪽. 분석 최대 30초 안에 들게
-export const beatsPerRep = ex => (ex === 'iclub' ? 1 : 2);
+export const beatsPerRep = () => 2;   // 「둠」 두 번이 한 회(좌우를 번갈아 하면 한쪽에 한 번씩)
+export const STEP_UP = 0.05;         // 한 단 오를 때마다 5% 빨라진다
+// 내 박자(own = 한 회 초)로 만든 n단 곡. 1단은 내 박자 그대로
+export function drumPlan(n, own) {
+  const rep = own / (1 + STEP_UP * (n - 1));
+  return stagePlan(n, 'any', 120 / rep);
+}
 
 // bar = 장단 한 바퀴(두 박). 반복 자리 = 장단 첫 칸(인디언클럽은 매 박)
 export function stagePlan(n, ex, bpmOver) {
@@ -85,6 +91,11 @@ function doum(ctx, t, v, out) {
   const g2 = env(ctx, t, 0.003, 0.22 * v, 0.28, out);
   const o2 = osc(ctx, 'sine', 196, t, 0.3, g2);
   o2.frequency.exponentialRampToValueAtTime(150, t + 0.2);
+  // 휴대폰 스피커는 낮은 소리를 못 낸다. 두 배 · 세 배 높이의 소리를 얹어 작은 스피커에서도 「둠」이 들리게 한다
+  const o3 = osc(ctx, 'triangle', 236, t, 0.3, env(ctx, t, 0.003, 0.3 * v, 0.22, out));
+  o3.frequency.exponentialRampToValueAtTime(124, t + 0.18);
+  const o4 = osc(ctx, 'sine', 354, t, 0.25, env(ctx, t, 0.003, 0.16 * v, 0.16, out));
+  o4.frequency.exponentialRampToValueAtTime(186, t + 0.18);
   hiss(ctx, t, 0.05, 'lowpass', 900, 0.7, env(ctx, t, 0.001, 0.35 * v, 0.04, out));   // 가죽 닿는 소리
 }
 // 탁: 테두리 가까이를 손끝으로 치는 높고 마른 소리
@@ -121,7 +132,7 @@ export function schedule(ctx, dest, plan, when, opts = {}) {
   const B = plan.beat, s16 = B / 4;
   if (count) for (let i = 0; i < 4; i++) click(ctx, when + i * B, i === 3, out);
   const start = when + (count ? 4 * B : 0), total = plan.bars + tail;
-  const per = beatsPerRep(ex);
+  const per = beatsPerRep();
   for (let k = 0; k < total; k++) {
     const t = start + k * plan.bar, v = k < plan.bars ? 1 : Math.max(0.05, 1 - (k - plan.bars + 1) / (tail + 1));
     // 사람 손 같은 작은 흔들림(늘 같은 값이 나오게 칸 번호로 정한다)

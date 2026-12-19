@@ -1,14 +1,27 @@
-AI Motion Analysis (AI 동작 분석)
+AI Motion (AI 모션 · 중심화 30초)
 Copyright 2026 Himuzip (@persianmeel · @himuzip)
 
-This product includes software and a model developed by Google LLC,
-both under the Apache License, Version 2.0:
+This product includes software and models developed by Google LLC,
+all under the Apache License, Version 2.0:
 
 - MediaPipe Tasks Vision 0.10.35
   files: mp/vision_bundle.js, mp/wasm/
   https://www.npmjs.com/package/@mediapipe/tasks-vision
 
-- MediaPipe Pose Landmarker (Lite) model
+- MediaPipe Pose Landmarker (Full) model — the model the app uses
+  file: mp/pose_landmarker_full.task
+  SHA-256 4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad
+  https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
+
+- MediaPipe Pose Landmarker (Lite) model — used only if the Full model cannot be loaded
   file: mp/pose_landmarker_lite.task
   SHA-256 59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a
   https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
+
+This product includes the Barlow Condensed typeface (Latin subset, weights 300 and 500),
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow),
+licensed under the SIL Open Font License, Version 1.1:
+  files: fonts/barlow-condensed-latin-300-normal.woff2, fonts/barlow-condensed-latin-500-normal.woff2
+  license text: fonts/OFL.txt
+
+"PACE Arc" is a design created by Haneol (한얼). The arc shown on the result screen is credited to it.
