@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- 이 페이지는 같은 곳에 올린 파일만 읽는다. 영상을 바깥으로 보낼 길이 없다. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'self' blob: data:;  worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1A1917">
+<title>AI 모션 · 메이스벨 스윙 분석 · AI Motion</title>
+<meta name="description" content="뒤에서 찍은 메이스벨 영상을 넣으면 스윙마다 점수, 체감 무게, 관절 각도를 보여 줘요. 영상은 기기 밖으로 나가지 않아요. Macebell swing scores, felt weight and joint angles from your own video, on your own device.">
+<meta property="og:title" content="AI 모션 · 메이스벨 스윙 분석">
+<meta property="og:description" content="스윙마다 점수, 체감 무게, 관절 각도를 봅니다. 영상은 기기 밖으로 나가지 않아요.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=8">
+</head>
+<body>
+<video id="v" playsinline muted preload="auto" tabindex="-1" aria-hidden="true"></video>
+<div id="iab" class="iab" hidden>
+  <p id="iabText"></p>
+  <p id="iabUrl" class="iab-url" hidden></p>
+  <div class="row">
+    <button id="openOut" class="btn small primary" data-t="openOut" type="button"></button>
+    <button id="copyLink" class="btn small" data-t="copyLink" type="button"></button>
+    <button id="iabClose" class="link" data-t="close" type="button"></button>
+  </div>
+  <p id="iabMsg" class="fine"></p>
+</div>
+
+<header class="top">
+  <button id="leave" class="link" type="button" data-t="close" hidden></button>
+  <span class="mark">AI MOTION</span>
+  <nav class="lang" aria-label="Language">
+    <button type="button" data-l="ko">한국어</button><button type="button" data-l="en">EN</button><button type="button" data-l="es">ES</button>
+  </nav>
+</header>
+
+<main>
+  <input type="file" id="file" accept="video/*" hidden>
+
+  <section id="home">
+    <svg class="pend" viewBox="0 0 320 196" aria-hidden="true">
+      <circle cx="160" cy="34" r="20" class="ring"/>
+      <path d="M57 157 A160 160 0 0 0 263 157" class="tr t1"/>
+      <path d="M60 161 A158 158 0 0 0 260 161" class="tr t2"/>
+      <path d="M55 153 A163 163 0 0 0 265 153" class="tr t3"/>
+      <g class="swing"><line x1="160" y1="54" x2="160" y2="186" class="rod"/><circle cx="160" cy="186" r="6" class="bob"/></g>
+    </svg>
+    <h1 id="homeTitle" class="pre"></h1>
+    <p class="lead" data-t="lead"></p>
+    <button id="goCam" class="btn primary" type="button" data-t="goCam"></button>
+    <button id="goFile" class="btn" type="button" data-t="goFile"></button>
+    <div class="links">
+      <button id="goDemo" class="link" type="button" data-t="goDemo"></button>
+      <button id="goLog" class="link" type="button" data-t="goLog" hidden></button>
+    </div>
+    <p class="privacy" data-t="privacy"></p>
+  </section>
+
+  <section id="setup" hidden>
+    <h2 data-t="setupTitle"></h2>
+    <div id="exList" class="chips" role="radiogroup"></div>
+    <p id="exHint" class="fine left"></p>
+    <div class="field">
+      <span class="lab" data-t="viewLabel"></span>
+      <div class="seg">
+        <button id="viewBack" type="button" data-t="viewBack"></button>
+        <button id="viewFront" type="button" data-t="viewFront"></button>
+      </div>
+      <small data-t="viewHint"></small>
+    </div>
+    <div class="field">
+      <span class="lab" data-t="kgLabel"></span>
+      <div class="stepper">
+        <button id="kgDown" type="button" aria-label="−">−</button>
+        <output id="kgVal" class="num"></output>
+        <button id="kgUp" type="button" aria-label="+">+</button>
+      </div>
+      <small id="kgHint"></small>
+    </div>
+    <div class="field" id="cmField">
+      <span class="lab" data-t="cmLabel"></span>
+      <div class="stepper">
+        <button id="cmDown" type="button" aria-label="−">−</button>
+        <output id="cmVal" class="num"></output>
+        <button id="cmUp" type="button" aria-label="+">+</button>
+      </div>
+      <small data-t="cmHint"></small>
+    </div>
+    <button id="setupNext" class="btn primary" type="button" data-t="next"></button>
+    <div class="links"><button id="setupBack" class="link" type="button" data-t="back"></button></div>
+  </section>
+
+  <section id="cam" hidden>
+    <div class="cam-box" id="camBox">
+      <video id="camV" playsinline muted autoplay></video>
+      <div class="chk" id="chk"><span data-k="body"></span><span data-k="feet"></span><span data-k="light"></span><span data-k="size"></span></div>
+      <p id="camCount" class="count num"></p>
+      <div class="beats" id="camBeats" hidden><i></i><i></i><i></i><i></i></div>
+      <i id="camLine" class="foot-line"></i>
+      <div class="cam-track"><i id="camBar"></i></div>
+    </div>
+    <p id="camHint" class="hint" role="status" aria-live="polite"></p>
+    <button id="recBtn" class="btn primary" type="button"></button>
+    <div class="links">
+      <button id="camFlip" class="link" type="button" data-t="camFlip"></button>
+      <button id="camBack" class="link" type="button" data-t="back"></button>
+    </div>
+    <p class="fine" id="camNote"></p>
+  </section>
+
+  <section id="work" hidden>
+    <div class="stage">
+      <canvas id="cv" width="1080" height="1920"></canvas>
+    </div>
+    <div id="trim" class="trim" hidden>
+      <div class="trim-head"><span><span data-t="range"></span> <small id="rangeMax"></small></span><span id="trimInfo" class="num"></span></div>
+      <label class="slider"><span data-t="startL"></span><input type="range" id="rs" min="0" step="0.1"></label>
+      <label class="slider"><span data-t="endL"></span><input type="range" id="re" min="0" step="0.1"></label>
+      <button id="go" class="btn primary" type="button" data-t="start"></button>
+    </div>
+    <div class="status">
+      <div id="track" class="track" hidden><i id="bar"></i></div>
+      <p id="msg" role="status" aria-live="polite"></p>
+      <p id="keep" class="fine" data-t="keepOn" hidden></p>
+    </div>
+    <button id="toFront" class="btn primary" type="button" data-t="toFront" hidden></button>
+    <button id="sureBack" class="btn" type="button" data-t="sureBack" hidden></button>
+    <button id="retry" class="btn" type="button" data-t="retry" hidden></button>
+    <div class="links"><button id="cancel" class="link" type="button" data-t="cancel"></button></div>
+  </section>
+
+  <section id="coach" hidden>
+    <div class="film-col">
+      <p id="ckDemo" class="tag" data-t="demoTag" hidden></p>
+      <div class="film-box">
+        <div id="film" class="film" role="button" tabindex="0"><canvas id="filmCv" width="912" height="1570"></canvas><i id="filmGo" class="film-go" hidden></i></div>
+        <div class="deck">
+          <p id="ckSay" class="sr" aria-live="polite"></p>
+          <p id="ckTip" class="deck-tip"></p>
+          <div class="deck-row">
+            <button id="ckPlay" class="deck-play" type="button"></button>
+            <div id="ckLine" class="deck-line" role="slider" tabindex="0"><canvas id="ckCv"></canvas></div>
+            <button id="ckSlow" class="deck-slow" type="button" aria-pressed="false"></button>
+            <span id="ckStep" class="deck-step" hidden><button id="ckPrev" type="button"></button><button id="ckNext" type="button"></button></span>
+          </div>
+        </div>
+      </div>
+      <div id="ckKg" class="kg-row"></div>
+      <div id="ckSets" class="sets"></div>
+      <div class="acts"><button id="ckSave" class="btn primary" type="button"></button><button id="ckAgain" class="btn" type="button"></button></div>
+    </div>
+    <div class="report-col">
+      <div id="report"></div>
+      <div class="links"><button id="ckDrum" class="link" type="button"></button><button id="ckHome" class="link" type="button"></button></div>
+    </div>
+  </section>
+
+  <section id="result" hidden>
+    <p id="demoTag" class="tag" data-t="demoTag" hidden></p>
+    <canvas id="heroCv" width="720" height="528"></canvas>
+    <p id="resMeta" class="meta"></p>
+    <p id="resVs" class="vs"></p>
+    <div class="bars" id="bars"></div>
+    <div class="fix"><span class="fix-h" data-t="nextOne"></span><p id="fixText"></p></div>
+    <p id="drumRes" class="drum-res" hidden></p>
+    <button id="again" class="btn primary" type="button" data-t="again"></button>
+    <button id="withDrum" class="btn" type="button" data-t="withDrum"></button>
+    <div class="links">
+      <button id="seeReps" class="link" type="button" data-t="seeReps"></button>
+      <button id="openSave" class="link" type="button" data-t="save"></button>
+      <button id="resHome" class="link" type="button" data-t="home"></button>
+    </div>
+    <p class="fine" id="resJoint"></p>
+    <p class="fine" data-t="estimate"></p>
+    <p class="fine warn" id="resWarn"></p>
+    <p class="credit" data-t="credit"></p>
+  </section>
+
+  <section id="reps" hidden>
+    <h2 data-t="repsTitle"></h2>
+    <canvas id="repsCv" width="720" height="560"></canvas>
+    <p class="legend"><span id="repsBest" class="lg best"></span><span id="repsWorst" class="lg worst"></span></p>
+    <div id="repRows" class="rep-rows"></div>
+    <p class="fine" data-t="repsNote"></p>
+    <p class="fine" data-t="repDef"></p>
+    <button id="repsBack" class="btn" type="button" data-t="back"></button>
+  </section>
+
+  <section id="log" hidden>
+    <h2 data-t="logTitle"></h2>
+    <div id="logTabs" class="chips"></div>
+    <canvas id="logCv" width="720" height="300"></canvas>
+    <div id="logRows" class="log-rows"></div>
+    <p class="fine" data-t="logNote"></p>
+    <button id="logBack" class="btn" type="button" data-t="back"></button>
+    <div class="links"><button id="logClear" class="link" type="button"></button></div>
+  </section>
+
+  <section id="drum" hidden>
+    <h2 data-t="drumTitle"></h2>
+    <p id="drumLead" class="lead"></p>
+    <div id="stepList" class="steps"></div>
+    <button id="drumStart" class="btn primary" type="button" data-t="drumStart"></button>
+    <button id="drumListen" class="btn" type="button"></button>
+    <p class="fine" data-t="drumNote"></p>
+    <div class="links"><button id="drumBack" class="link" type="button" data-t="back"></button></div>
+  </section>
+
+  <details class="about">
+    <summary data-t="aboutTitle"></summary>
+    <ul id="aboutList"></ul>
+  </details>
+</main>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-in" role="dialog" aria-modal="true">
+    <h2 data-t="saveTitle"></h2>
+    <img id="cardImg" class="card" alt="">
+    <video id="out" playsinline loop controls hidden></video>
+    <button id="saveCard" class="btn primary" type="button"><span id="saveCardT"></span><small id="saveCardS"></small></button>
+    <button id="makeVideo" class="btn" type="button"><span data-t="saveVideo"></span><small data-t="saveVideoSub"></small></button>
+    <button id="saveVideo" class="btn primary" type="button" data-t="saveVideoFile" hidden></button>
+    <button id="saveCsv" class="btn" type="button"><span data-t="saveCsv"></span><small data-t="saveCsvSub"></small></button>
+    <p id="sheetMsg" class="fine" role="status" aria-live="polite"></p>
+    <div class="links"><button id="sheetClose" class="link" type="button" data-t="close"></button></div>
+  </div>
+</div>
+
+<footer>
+  <ul>
+    <li class="ours"><a href="https://www.instagram.com/persianmeel/" rel="noopener" target="_blank">@persianmeel</a> · <a href="https://www.instagram.com/himuzip/" rel="noopener" target="_blank">@himuzip</a></li>
+    <li class="ours"><a href="https://somaandbody.com/" rel="noopener" target="_blank" data-t="shop"></a></li>
+    <li>MediaPipe (Apache-2.0) · Barlow Condensed, Pretendard (OFL-1.1)</li>
+    <li><a id="srcLink" rel="noopener" target="_blank" data-t="source"></a></li>
+  </ul>
+</footer>
+
+<noscript><p class="fine">JavaScript가 필요해요 · JavaScript is required.</p></noscript>
+<script type="module" src="js/app.js?v=8"></script>
+</body>
+</html>
