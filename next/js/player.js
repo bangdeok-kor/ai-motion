@@ -118,8 +118,8 @@ export function makePlayer(v, cv, on = {}) {
     C.fine = fine; tu.from = now(); go(side, 1.25); let s = now(); const len = calm() ? 0.01 : 1;
     const f = () => {
       if (my !== run || !tu) return; const n = now(); if (out && !tu.out) { tu.from += n - s; if (tu.ang) tu.ang.s += n - s; s = n; return raf(f); } const d = Math.min(0.1, (n - s) / 1000), e = (n - tu.from) / 1000 / len; tune((n - s) / 1000); s = n;
-      if (tu.out) {   // 영상으로 돌아간다: 돌린 것을 풀고, 제자리로 옮기고, 영상이 그 장에 와 있으면 걷는다
-        const q = (n - tu.out) / 1000 / len; tu.c = tu.c0 * (1 - ease((q - 0.15) / 0.75)); if (q > 0.85 && tu.there) tu.u = Math.max(0, tu.u - d / 0.3 / len); if (tu.u <= 0) { const { then } = tu; tu = null; return then ? then() : start(T); }
+      if (tu.out) {   // 영상으로 돌아간다: 돌린 것을 풀고, 제자리로 옮기고, 영상이 그 장에 와 있으면 걷는다. 다 걷힌 장까지 그리고 넘긴다(반쯤 흐린 장이 재생을 기다리며 남지 않게)
+        const q = (n - tu.out) / 1000 / len; tu.c = tu.c0 * (1 - ease((q - 0.15) / 0.75)); if (q > 0.85 && tu.there) tu.u = Math.max(0, tu.u - d / 0.3 / len); if (tu.u <= 0) { const { then } = tu; tu.ang = null; C.drawTurn(x, T, { ...tu, yaw: 0, pitch: 0, c: 0, dip: 0, held: false }); tu = null; return then ? then() : start(T); }
       } else { tu.u = ease(e / 0.4); tu.c = ease((e - 0.15) / 1); }
       if (tu.ang) { const a = tu.ang, q = ease((n - a.s) / 1000 / a.len / len); tu.yaw = a.a[0] + (a.b[0] - a.a[0]) * q; tu.pitch = a.a[1] + (a.b[1] - a.a[1]) * q; if (q >= 1) tu.ang = null; }
       if (!tu.hold && !tu.out && e > 1.3) { const [a, b] = tu.span; T += d * SPEED * (slow ? 0.5 : 1); if (T >= b) T = a; tu.dip = Math.max(1 - (T - a) / 0.12, 1 - (b - T) / 0.12, 0) * (b - a > 0.6 ? 1 : 0); } else tu.dip = Math.max(0, tu.dip - d * 6);
