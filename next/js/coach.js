@@ -1,11 +1,11 @@
 // coach.js — 코치 화면을 그린다. 위: 숫자판(점수 · 단계 · 체감 무게 · 속도 · 높이 그래프 · 회마다 8가지 점검 · 관절 각도), 아래: 올린 영상 위에 관절선 · 각도 · 번호표 · 방망이 길 · 체감 무게 · 코치 그림자.
 // 모든 그림이 시각 t의 함수라 보는 화면과 저장한 영상이 똑같다. 못 잰 값은 그리지 않고, 앞뒤가 잘린 스윙은 채점하지 않는다.
-import { gradeSet, CHECKS, phaseAt, handAt, toFix } from './grade.js?v=9';
-import { placeBadges } from './badges.js?v=9';
-import { shadowOf, HID } from './shadow.js?v=9';
-import { FILM } from './words.js?v=9';
-import { drawOrbit, lens } from './orbit.js?v=9';
-import { feel, haftOf } from './solid.js?v=9';
+import { gradeSet, CHECKS, phaseAt, handAt, toFix } from './grade.js?v=10';
+import { placeBadges } from './badges.js?v=10';
+import { shadowOf, HID } from './shadow.js?v=10';
+import { FILM } from './words.js?v=10';
+import { drawOrbit, drawFloor, lens } from './orbit.js?v=10';
+import { feel, haftOf } from './solid.js?v=10';
 
 export const FPS = 30, PANEL = 776;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, u) => a + (b - a) * u, ease = u => { u = clamp(u); return u * u * (3 - 2 * u); };
@@ -105,6 +105,9 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
     for (const j of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) p[j] = pr(joint(A, k, j));
     const L = BONE.map(([i, j, g]) => [p[i], p[j], col[g], Math.min(armA(A, i, k), armA(A, j, k))]).concat([[[(p[11][0] + p[12][0]) / 2, (p[11][1] + p[12][1]) / 2], pr(at(A.head, k)), col.head, 1]]).filter(o => o[3] > 0.03);
     x.save(); x.lineCap = 'round'; x.lineJoin = 'round'; for (const pass of [0, 1]) for (const [a, b, c, al] of L) { x.globalAlpha = al * (pass ? 1 : 0.5); x.strokeStyle = pass ? c : '#000'; x.lineWidth = pass ? 6.5 : 12.5; x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); }
+    if (!getImg(S, 0)) {   // 영상이 없는 예시: 머리 동그라미와 손에서 자루까지를 이어 준다
+      const h = pr(at(A.head, k)), g = pr(at(haftOf(A), k)), one = A.who ? A.who[clamp(Math.round(k), 0, S.n - 1)] : -1; x.globalAlpha = 1; x.strokeStyle = '#fff'; x.lineWidth = 6.5; for (const w of [15, 16]) if (!(one === 0 && w === 16) && !(one === 1 && w === 15)) { x.beginPath(); x.moveTo(...p[w]); x.lineTo(...g); x.stroke(); } x.beginPath(); x.arc(...h, 0.105 * U * S.s / A.sc, 0, 7); x.fillStyle = '#18202C'; x.fill(); x.stroke();
+    }
     for (const j of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26]) { const al = armA(A, j, k); if (al < 0.05) continue; x.globalAlpha = al; x.beginPath(); x.arc(...p[j], 10.5, 0, 7); x.fillStyle = '#0b0b0b'; x.fill(); x.beginPath(); x.arc(...p[j], 7, 0, 7); x.fillStyle = '#fff'; x.fill(); } x.restore(); return p;
   };
   const ghost = (x, S, k, r, al) => {
@@ -169,12 +172,12 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
 
   // 영상이 끝나는 아래(캡션이 덮는 곳)는 몸을 돌리는 장면과 같은 먹색으로 녹인다. end = 영상의 아래 끝
   const endOf = S => S.y + (video.h - S.oy) * S.s, sink = (x, S) => { const e = endOf(S); if (!foot || e >= H - 2) return; const g = x.createLinearGradient(0, e - 96, 0, e + 4); g.addColorStop(0, 'rgba(13,17,24,0)'); g.addColorStop(0.7, 'rgba(13,17,24,.84)'); g.addColorStop(1, 'rgba(13,17,24,1)'); x.fillStyle = g; x.fillRect(0, e - 96, W, H - e + 96); };
-  // 영상 한 장을 제자리에 깐다(잘라 둔 채로 돌아온다: 부른 쪽이 save · restore를 맡는다). 영상을 싣지 않는 예시에서는 되살린 몸이 그 자리에 선다: 같은 카메라라 관절선과 겹친다
+  // 영상 한 장을 제자리에 깐다(잘라 둔 채로 돌아온다: 부른 쪽이 save · restore를 맡는다). 영상을 싣지 않는 예시에서는 짙은 바탕과 바닥 고리만 깔린다: 그 위에 관절선과 방망이가 그려진다
   const ground = (x, S, im, k) => {
     const Y = S.y, h = H - Y; x.beginPath(); x.rect(0, Y, W, h); x.clip(); x.imageSmoothingQuality = 'high'; x.fillStyle = C.ink; x.fillRect(0, Y, W, h);
     if (im) {
       if (S.bands) { sx.drawImage(im, 0, 0, 48, 27); x.save(); x.globalAlpha = 0.5; x.drawImage(small, 0, Y - 40, W, h + 80); x.restore(); } x.drawImage(im, -S.ox * S.s, Y - S.oy * S.s, video.w * S.s, video.h * S.s);
-    } else if (S.Q) drawOrbit(x, S.Q, k, { rect: [0, Y, W, h], view: overlay(S), cam: { dist: S.Q.D }, q: out.fine, R: S.A.R * S.A.sc, only: true, floor: 0.7 });
+    } else { const g = x.createRadialGradient(W / 2, Y + 0.5 * h, 40, W / 2, Y + 0.5 * h, 0.8 * h); g.addColorStop(0, '#1C2532'); g.addColorStop(1, '#0D1118'); x.fillStyle = g; x.fillRect(0, Y, W, h); if (S.Q) drawFloor(x, S.Q, { rect: [0, Y, W, h], view: overlay(S), cam: { dist: S.Q.D }, a: 0.8, ball: at(S.Q.ball, k), R: S.A.R * S.A.sc }); }
     if (im && S.dark) { x.save(); x.globalCompositeOperation = 'soft-light'; x.globalAlpha = 0.7; x.fillStyle = '#fff'; x.fillRect(0, Y, W, h); x.restore(); }   // 역광: 몸이 까맣게 묻힌 영상만 그늘을 올린다
     if (im) sink(x, S);
   };
@@ -334,11 +337,11 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
   };
   // 30px 이름표와 팔 · 방망이 사이의 거리(px). 겹치면 0
   const gapTo = (x, str, X0, Y0, s, lines) => { font(x, str, 30, 600); const w = x.measureText(str).width, l = s > 0 ? X0 : X0 - w; let m = 1e9; for (const [A, B] of lines) for (let q = 0; q <= 12; q++) { const px = lerp(A[0], B[0], q / 12), py = lerp(A[1], B[1], q / 12); m = Math.min(m, Math.hypot(Math.max(l - px, 0, px - l - w), Math.max(Y0 - 26 - py, 0, py - Y0 - 8))); } return m; };
-  // rect = 그리는 자리 · at0 = 몸이 설 눈금(stage) · veil = 영상을 덮는 어둠(비우면 몸이 선 만큼) · marks = 어깨 높이와 1 · 2번을 얹는 정도 · hush = 덜 확실한 무게는 적지 않는다(여는 장면)
+  // rect = 그리는 자리 · at0 = 관절선을 놓을 눈금(stage) · veil = 영상을 덮는 어둠(비우면 u만큼) · marks = 어깨 높이와 1 · 2번을 얹는 정도 · hush = 덜 확실한 무게는 적지 않는다(여는 장면)
   const figureAt = (x, S, k, r, { u = 1, c = 1, yaw = 0, pitch = 0, veil = u, marks = 0, hush = false }, rect, at0) => {
     cur = S; const Q = S.Q, a = overlay(S), b = at0, view = { u0: lerp(a.u0, b.u0, c), v0: lerp(a.v0, b.v0, c), px: lerp(a.px, b.px, c) };
     if (veil > 0) { x.fillStyle = `rgba(13,17,24,${veil})`; x.fillRect(...rect); }
-    const o = drawOrbit(x, Q, k, { rect, view, cam: { yaw, pitch, dist: lerp(Q.D, far, c) }, u, q: out.fine, from: r.a, to: Math.min(r.b, S.n - 1), felt: S.felt, guess: S.guess, all: S.reps.filter(q => q !== r && q.turn).map(q => [q.a, Math.min(q.b, S.n) - 1]), R: S.A.R * S.A.sc, floor: getImg(S, 0) ? 0 : 0.7 });
+    const o = drawOrbit(x, Q, k, { rect, view, cam: { yaw, pitch, dist: lerp(Q.D, far, c) }, u, from: r.a, to: Math.min(r.b, S.n - 1), felt: S.felt, guess: S.guess, all: S.reps.filter(q => q !== r && q.turn).map(q => [q.a, Math.min(q.b, S.n) - 1]), R: S.A.R * S.A.sc, floor: getImg(S, 0) ? 0 : 0.7, solo: !getImg(S, 0) });
     if (marks > 0.01) {   // 옆에서 봐야 보이는 것: 어깨 높이의 선, 1 팔꿈치, 2 손
       const el = elbowOf(S, k), sh = o.pr([(o.P[11][0] + o.P[12][0]) / 2, (o.P[11][1] + o.P[12][1]) / 2, (o.P[11][2] + o.P[12][2]) / 2]), E = o.pr(o.P[el]), l = 0.62 * sh[3], ca = tone(r, ['elbow'], k), cb = tone(r, ['hands'], k), dir = E[0] >= sh[0] ? 1 : -1; x.save(); x.globalAlpha = marks;
       for (const [w, col] of [[6, 'rgba(8,12,18,.6)'], [2.5, 'rgba(245,242,235,.8)']]) { x.strokeStyle = col; x.lineWidth = w; x.setLineDash(w > 3 ? [] : [10, 9]); x.beginPath(); x.moveTo(sh[0] - l, sh[1]); x.lineTo(sh[0] + l, sh[1]); x.stroke(); } x.setLineDash([]); edge(x, T.sideS, dir > 0 ? sh[0] - l : sh[0] + l, sh[1] - 12, 28, dir > 0 ? 'left' : 'right');
@@ -356,7 +359,7 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
   };
   // 그 아랫줄: 지금 손에 걸리는 무게. 숫자가 흐릴 때는 왜 흐린지 말한다. 두 글은 겹치지 않게, 흐려진 순간에 갈아 끼운다
   const underline = (x, S, g, Y, al) => { x.save(); x.globalAlpha = al * (0.35 + 0.65 * ease(Math.abs(g - 0.5) / 0.08)); txt(x, g > 0.5 ? T.unsure : nowT(S), mx, Y, 34, 500, C.soft, 'left', W * 0.56); x.restore(); };
-  // 여는 장면. 시각은 모두 초: 0~0.5 떨어진다 · 0.5 멈추고 북 · 1.9 몸이 선다 · 2.35 영상이 걷힌다 · 2.6 카메라가 돈다 · OP.go 휘두르기 시작 · 끝 1.65초 전 멈추고 영상이 돌아온다
+  // 여는 장면. 시각은 모두 초: 0~0.5 떨어진다 · 0.5 멈추고 북 · 1.9 관절선이 나타난다 · 2.35 영상이 걷힌다 · 2.6 카메라가 돈다 · OP.go 휘두르기 시작 · 끝 1.65초 전 멈추고 영상이 돌아온다
   const spin = t => { const L = t00, z = clamp((t - 2.6) / (L - 4.35)); return { u: ease((t - 1.9) / 0.45) * (1 - ease((t - (L - 1.2)) / 0.45)), veil: ease((t - 2.35) / 0.5) * (1 - ease((t - (L - 1.65)) / 0.45)), c: ease((t - 2.5) / 1.1) * (1 - ease((t - (L - 2.8)) / 1.15)), yaw: -2 * Math.PI * ease(z), pitch: 0.34 * Math.sin(Math.PI * z) }; };
   const opening = (x, t) => {
     const { S, V, r, k1, turn, drop: D } = OP, L = t00, early = !turn || t < L / 2, G = early ? V : S, { k } = where(t), rk = early && t < 2.6 ? r : repAt(S, k), im = getImg(S, clamp(Math.round(k), 0, S.n - 1)); cur = G;
@@ -370,7 +373,7 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
     else { const q = ease((t - 1.1) / 0.8), f = at(S.felt, k); x.lineJoin = x.lineCap = 'round'; for (const o of S.reps) { const e = Math.min(o.b, S.n) - 1; x.globalAlpha = o === r ? 1 : 0.75 * q; x.strokeStyle = o === r ? C.mace : '#fff'; x.lineWidth = o === r ? 8 : 3.5; x.beginPath(); for (let i = o.a; i <= (o === r ? k : e); i++) { const v = pr(S.A.ball[i]); i === o.a ? x.moveTo(...v) : x.lineTo(...v); } x.stroke(); } x.globalAlpha = 1; body(x, G, k, null, null); const g = pr(at(haftOf(S.A), k)), b = pr(at(S.A.ball, k)), R = S.A.R * U * G.s + 7; for (const [w, cl] of [[10, 'rgba(0,0,0,.45)'], [5, C.mace]]) { x.strokeStyle = cl; x.lineWidth = w; x.beginPath(); x.moveTo(...g); x.lineTo(...b); x.stroke(); x.beginPath(); x.arc(...b, R * (0.8 + 0.2 * (Number.isFinite(f) ? f : 1)), 0, 7); x.stroke(); } }
     if (!down && hit > 0) { const b = pr(S.A.ball[k1]), R = S.A.R * U * G.s; x.globalAlpha = 0.85 * hit; x.strokeStyle = '#fff'; x.lineWidth = 3 + 7 * hit; x.beginPath(); x.arc(...b, R * (1.4 + 2.6 * ease(1 - hit)), 0, 7); x.stroke(); }   // 가장 무거운 순간: 한 번 번진다
     x.restore();
-    // 큰 숫자: 떨어지는 동안 그 장의 무게가 그대로 올라가 가장 무거운 순간에 멈춘다. 몸이 도는 동안에는 작아져 자리를 비운다
+    // 큰 숫자: 떨어지는 동안 그 장의 무게가 그대로 올라가 가장 무거운 순간에 멈춘다. 관절선이 도는 동안에는 작아져 자리를 비운다
     const gone = 1 - ease((t - (L - 0.8)) / 0.3), lit = turn ? ease((t - 2.45) / 0.35) * (1 - ease((t - (L - 1.3)) / 0.3)) : 0, first = turn ? 1 - ease((t - 2) / 0.35) : 1, z = turn ? 1 - 0.4 * ease((t - 2.3) / 0.6) : 1, now = at(S.felt, still2(k)), g0 = down || (turn && t > 2.4) ? at(S.guess, k) : 0, sure = turn && t > 2.4 ? 1 - ease((g0 - 0.2) / 0.35) : 1 - 0.42 * g0;
     x.save(); x.globalAlpha = gone; const Y = headline(x, now, '', sure, z * (down ? 1 : 1 + 0.07 * hit * hit)); if (first > 0.01) { x.globalAlpha = gone * first; txt(x, (down ? T.drop : T.open)(kg ? d_(String(kg)) : ''), mx, top + 74, 42, 600, C.bone, 'left', W - 2 * mx); if (down) txt(x, nowT(S), mx, top + 350, 34, 500, C.soft); else { x.globalAlpha *= ease((t - D) / 0.16); txt(x, feltLine(f0), mx, top + 358, 52, 600, C.bone, 'left', W - 2 * mx); } }
     if (lit > 0.01) { x.globalAlpha = gone * lit; txt(x, T.built, mx, top + 74, 42, 600, C.bone, 'left', W - 2 * mx); underline(x, S, 0, Y + 52, gone * lit * sure); txt(x, T.guess, W - mx, top + 350, 28, 500, C.soft, 'right', W * 0.42); dial(x, W - mx - 74, top + 222, 66, yaw, pitch, gone * lit); } x.restore();
@@ -390,7 +393,7 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
   };
   const clean = x => { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; };
   const draw = (x, t, still = 0) => { const { S, si, k, end, open } = where(t), r = repAt(S, k); held = still > 0 || (open && t < 2.4); rest = still > 0; clean(x); if (open) return opening(x, t); scene(x, S, k, r, end, still); if (hasPanel) panel(x, S, si, k, r, end); };
-  // 돌려 보기: 숫자판이 큰 숫자로 바뀌고 그 아래 전부가 몸의 자리가 된다. 장마다 바탕부터 다시 칠한다(칠하지 않으면 앞 장의 글자가 옅게 남아 두 화면이 겹쳐 보인다). o = { u 영상이 걷힌 정도, c 가운데로 옮겨 온 정도, yaw, pitch, dip 이음매 }
+  // 돌려 보기: 숫자판이 큰 숫자로 바뀌고 그 아래 전부가 관절선의 자리가 된다. 장마다 바탕부터 다시 칠한다(칠하지 않으면 앞 장의 글자가 옅게 남아 두 화면이 겹쳐 보인다). o = { u 영상이 걷힌 정도, c 가운데로 옮겨 온 정도, yaw, pitch, dip 이음매 }
   const drawTurn = (x, t, o) => {
     const { S, si, k } = where(t), r = repAt(S, k), rect = [0, top + 372, W, H - top - 372], fit = [0, top + 372, W, rect[3] - (ui ? 104 : foot)]; held = rest = !!o.held; clean(x); cur = S; x.fillStyle = C.ink; x.fillRect(0, 0, W, H); if (o.u < 0.999) { x.save(); ground(x, S, getImg(S, clamp(Math.round(k), 0, S.n - 1)), k); x.restore(); }
     x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip(); x.fillStyle = `rgba(13,17,24,${o.u})`; x.fillRect(0, 0, W, H); figureAt(x, S, k, r, { ...o, marks: r.full ? ease((o.c - 0.8) / 0.2) * ease((Math.abs(Math.sin(o.yaw)) - 0.55) / 0.3) * ease((0.9 - o.pitch) / 0.3) : 0 }, rect, stage(S, fit)); if (o.dip > 0) { x.fillStyle = `rgba(13,17,24,${o.dip})`; x.fillRect(...rect); } x.restore();
@@ -411,7 +414,7 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
   const timeOf = (S, k) => S.t0 + (clamp(k, S.k0, S.n - 1) - S.k0) / S.A.F;
   // 숫자판을 따로 그려 겹칠 때 쓰는 한 장(장마다 새로 만들지 않는다)
   let spare = null; const board = (...a) => { spare = spare || document.createElement('canvas'); spare.width = W; spare.height = YV; panel(spare.getContext('2d'), ...a); return spare; };
-  const out = { W, H, YV, VH, dur, t0: t00, open: OP, sets, total, draw, drawTurn, turnTime, turnHeavy, turnSpan, canTurn: turnable.length > 0, hook, pullTo, where, moment, timeOf, feltSay, feltT, T, fine: 0.72, keep: [], then: null };   // keep = 영상 위에 얹힌 단추들의 자리(캔버스 눈금). 무게판이 비켜 간다
-    // then = 여는 장면 뒤에 이어질 자리(짧은 영상). 없으면 첫 세트의 처음   // fine = 입체 그림의 고운 정도(느린 기기에서는 낮춘다)
+  const out = { W, H, YV, VH, dur, t0: t00, open: OP, sets, total, draw, drawTurn, turnTime, turnHeavy, turnSpan, canTurn: turnable.length > 0, hook, pullTo, where, moment, timeOf, feltSay, feltT, T, keep: [], then: null };   // keep = 영상 위에 얹힌 단추들의 자리(캔버스 눈금). 무게판이 비켜 간다
+    // then = 여는 장면 뒤에 이어질 자리(짧은 영상). 없으면 첫 세트의 처음
   return out;
 }

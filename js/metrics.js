@@ -64,25 +64,28 @@ export function prepare(frames) {
 // 화면 왼쪽에 와야 하니, 골반(안 보이면 어깨) 순서가 거꾸로인 장은 왼쪽 · 오른쪽 점을 서로 바꾼다.
 // 옆모습처럼 두 점이 거의 겹친 장은 앞 장의 판단을 따른다.
 const PAIRS = [[1, 4], [2, 5], [3, 6], [7, 8], [9, 10], [11, 12], [13, 14], [15, 16], [17, 18], [19, 20], [21, 22], [23, 24], [25, 26], [27, 28], [29, 30], [31, 32]];
-export function fixSides(frames, asp, view) {
-  if (view !== 'back') return { frames, swapped: 0 };
-  let prev = false, swapped = 0;
-  const out = frames.map(f => {
-    const p = f.p;
-    if (!p) return f;
-    let flip = prev;
+export function sideFlips(list, asp) {   // 장마다 왼쪽 · 오른쪽이 거꾸로인가
+  let prev = false;
+  return list.map(p => {
+    if (!p) return prev;
     if (ok(p, 11) && ok(p, 12) && ok(p, 23) && ok(p, 24)) {
       const s = mid(p, 11, 12), h = mid(p, 23, 24), T = Math.hypot((s[0] - h[0]) * asp, s[1] - h[1]);
       const dh = (p[23][0] - p[24][0]) * asp, ds = (p[11][0] - p[12][0]) * asp, m = 0.06 * T;
-      if (Math.abs(dh) > m) flip = dh > 0; else if (Math.abs(ds) > m) flip = ds > 0;
+      if (Math.abs(dh) > m) prev = dh > 0; else if (Math.abs(ds) > m) prev = ds > 0;
     }
-    prev = flip;
-    if (!flip) return f;
-    swapped++;
-    const q = p.map(x => x.slice());
-    for (const [a, b] of PAIRS) { q[a] = p[b].slice(); q[b] = p[a].slice(); }
-    return { ...f, p: q };
+    return prev;
   });
+}
+export function swapSides(p) {
+  const q = p.map(x => x.slice());
+  for (const [a, b] of PAIRS) { q[a] = p[b].slice(); q[b] = p[a].slice(); }
+  return q;
+}
+export function fixSides(frames, asp, view) {
+  if (view !== 'back') return { frames, swapped: 0 };
+  const flip = sideFlips(frames.map(f => f.p), asp);
+  let swapped = 0;
+  const out = frames.map((f, k) => { if (!f.p || !flip[k]) return f; swapped++; return { ...f, p: swapSides(f.p) }; });
   return { frames: out, swapped };
 }
 

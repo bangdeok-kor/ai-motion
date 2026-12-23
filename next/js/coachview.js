@@ -1,9 +1,9 @@
 // coachview.js — 코치 화면의 단추 · 시간 막대 · 멈춘 순간의 무게 · 리포트. 그림은 coach.js, 재생은 player.js, 글은 words.js가 맡는다.
-import { makeCoach, PANEL } from './coach.js?v=9';
-import { makePlayer, calm } from './player.js?v=9';
-import { CHECKS, handAt, isLow, toFix, worstOf } from './grade.js?v=9';
-import { fixPlan, paint } from './fixpic.js?v=9';
-import { PAGE } from './words.js?v=9';
+import { makeCoach, PANEL } from './coach.js?v=10';
+import { makePlayer, calm } from './player.js?v=10';
+import { CHECKS, handAt, isLow, toFix, worstOf } from './grade.js?v=10';
+import { fixPlan, paint } from './fixpic.js?v=10';
+import { PAGE } from './words.js?v=10';
 
 const $ = id => document.getElementById(id), n0 = v => String(Math.round(v)), n1 = v => v.toFixed(1), n2 = v => v.toFixed(2);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), med = a => { a = a.slice().sort((x, y) => x - y); return a.length ? a[a.length >> 1] : NaN; };

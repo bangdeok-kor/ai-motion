@@ -1,29 +1,28 @@
 // app.js — 화면 흐름(v9): 첫 화면 → 고르기 → 찍기(또는 영상 고르기 · 구간) → 움직임 읽기 → 결과 → 저장 · 지난 기록 · 북소리
 // 결과는 둘이다. 뒤에서 찍은 메이스벨 = 코치 화면(coachview.js: 스윙마다 점수 · 체감 무게 · 관절 각도), 나머지 = 중심화 %(center.js).
 // 영상은 이 기기 밖으로 나가지 않는다(서버 없음, index.html의 보안 규칙이 바깥 연결도 막는다). 기록도 이 기기(localStorage)에만 남긴다.
-import { analyze, fixSides } from './metrics.js?v=9';
-import { extract, warm, peek, seekTo, shown, able, arrived, Stop, ENGINE } from './extract.js?v=9';
-import { centering, toCSV, NOISE, STANDARD } from './center.js?v=9';
-import { Painter, END_S, CARD_W, CARD_H, hero, heroOf, markOf, repsPlot, logPlot } from './draw.js?v=9';
-import { drumPlan, schedule, renderMusic, renderBeats, drummer, STEP_UP } from './music.js?v=9';
-import { reelPlan, fullBeats, strobeScene, nameCard, TAIL } from './reel.js?v=9';
-import { canFilm, makeFilm } from './mp4.js?v=9';
-import { texts, pickLang, nf, LANGS } from './i18n.js?v=9';
-import { read, Slow } from './read.js?v=9';
-import { makeCoach } from './coach.js?v=9';
-import { coachView, fontsReady } from './coachview.js?v=9';
-import { calm } from './player.js?v=9';
-import { playOpening } from './player.js?v=9';
-import { depths, solid } from './solid.js?v=9';
-import { cutout, studio, poster, pickSwing } from './strobe.js?v=9';
-import { makeHero } from './hero.js?v=9';
-import { watcher } from './watch.js?v=9';
-import { wearer } from './wear.js?v=9';
-import { coachCSV, unpackSet } from './pack.js?v=9';
-import { PAGE, FILM } from './words.js?v=9';
-import { CHECKS, toFix } from './grade.js?v=9';
-import { fixPlan, grab } from './fixpic.js?v=9';
-import { EMBED, BACK, preset, tell } from './embed.js?v=9';
+import { analyze, fixSides } from './metrics.js?v=10';
+import { extract, warm, peek, seekTo, shown, able, arrived, Stop, ENGINE } from './extract.js?v=10';
+import { centering, toCSV, NOISE, STANDARD } from './center.js?v=10';
+import { Painter, END_S, CARD_W, CARD_H, hero, heroOf, markOf, repsPlot, logPlot } from './draw.js?v=10';
+import { drumPlan, schedule, renderMusic, renderBeats, drummer, STEP_UP } from './music.js?v=10';
+import { reelPlan, fullBeats, strobeScene, nameCard, TAIL } from './reel.js?v=10';
+import { canFilm, makeFilm } from './mp4.js?v=10';
+import { texts, pickLang, nf, LANGS } from './i18n.js?v=10';
+import { read, Slow } from './read.js?v=10';
+import { makeCoach } from './coach.js?v=10';
+import { coachView, fontsReady } from './coachview.js?v=10';
+import { calm } from './player.js?v=10';
+import { playOpening } from './player.js?v=10';
+import { depths, solid } from './solid.js?v=10';
+import { cutout, poster, pickSwing } from './strobe.js?v=10';
+import { makeHero } from './hero.js?v=10';
+import { watcher } from './watch.js?v=10';
+import { coachCSV, unpackSet } from './pack.js?v=10';
+import { PAGE, FILM } from './words.js?v=10';
+import { CHECKS, toFix } from './grade.js?v=10';
+import { fixPlan, grab } from './fixpic.js?v=10';
+import { EMBED, BACK, preset, tell } from './embed.js?v=10';
 
 const TAKE_S = 30, COUNT_S = 10, LEN = { min: 10, def: 30, max: 45 };          // 중심화 %: 찍는 길이 · 분석 구간(초)
 const TAKE8 = 15, LEN8 = { min: 4, def: 90, max: 90 }, ENG8 = 'v9.0', STD8 = 'bangdeok-2026.12', NOISE8 = 5;   // 코치 화면
@@ -102,8 +101,8 @@ function applyText() {
   refreshMsg();
   renderScreen();
 }
-// 첫 화면의 돌아가는 몸: 화면이 다 뜨고 한가할 때 불러온다
-const stageHero = makeHero($('hero'), new URL('../demo/mace.json?v=9', import.meta.url), calm(), () => drawMine());
+// 첫 화면에서 움직이는 방망이: 화면이 다 뜨고 한가할 때 불러온다
+const stageHero = makeHero($('hero'), new URL('../demo/mace.json?v=10', import.meta.url), calm(), () => drawMine());
 // 그 옆의 숫자: 이 스윙에서 가장 무거울 때 × 내 메이스벨. 여기서 고른 무게는 다음 화면으로 이어진다
 let mineKg = set.kg.mace >= 3 && set.kg.mace <= 12 ? Math.round(set.kg.mace) : 8;
 function drawMine() { $('mineKg').textContent = `${mineKg} kg`; $('mineN').textContent = String(Math.round(stageHero.peak * mineKg)); $('mineDown').disabled = mineKg <= 3; $('mineUp').disabled = mineKg >= 12; }
@@ -123,9 +122,7 @@ function show(name) {
   if (view.C && name !== 'coach') { if (name === 'work' || name === 'drum' || (name === 'cam' && drumN)) view.pause(); else view.close(); }   // 북소리에 맞춰 찍으러 갔다가 그냥 돌아와도 결과가 남아 있게
   screen = name; closeSheet();
   const c8 = name === 'coach' || (name === 'work' && !!take && isCoach(take));   // 코치 화면과 그리로 가는 길은 같은 색
-  const navy = c8 || name === 'home' || name === 'setup' || name === 'cam';
-  document.body.classList.toggle('coach-on', c8); document.body.classList.toggle('navy', navy); document.body.classList.toggle('working', name === 'work'); if (name !== 'home') stageHero.stop(); else { stageHero.go(); if (document.readyState === 'complete') wakeHero(); }
-  document.querySelector('meta[name="theme-color"]').content = navy ? '#0D1118' : '#1A1917';
+  document.body.classList.toggle('coach-on', c8); document.body.classList.toggle('working', name === 'work'); if (name !== 'home') stageHero.stop(); else { stageHero.go(); if (document.readyState === 'complete') wakeHero(); }
   for (const s of SCREENS) $(s).hidden = s !== name;
   document.querySelector('.about').hidden = !(name === 'home' || name === 'result');
   renderScreen();
@@ -640,11 +637,8 @@ async function takeShot(data, alive) {
   dropShot(); if (devOpts && devOpts.noshot) return; let best = null; const go = async (S, k) => { for (let i = 0; i < 3; i++) { await shown(); await seekTo(v, S.src + (k + 0.5) / S.A.F); if (!v.seeking && !document.hidden) return; } throw new Error('seek'); };
   try { const C = makeCoach(data.video, data.sets, () => v, { lang, kg: take.kg, cm: take.cm || set.cm }), fix = C.empty ? null : toFix(C.sets).pick[0]; best = C.empty ? null : pickSwing(C);
     if (fix) try { const p = fixPlan(fix, data.video); await go(p.S, p.k); if (!alive()) return; data.fix = { key: p.key, still: grab(p, v) }; } catch (e) { dlog('fix', e); }
-    if (best) { const w = wearer(data.video); shot = await cutout(data.video, v, best, { seek: go, alive, look: (S, k) => w.add(v, S.A, k) }); const c = w.done(); dlog('wear', c); for (const S of data.sets) if (S.Q) S.Q.wear = c; } } catch (e) { dlog('shot', e); shot = null; }
-  if (!shot && best && alive()) drawnShot(best, data.video);
+    if (best) shot = await cutout(data.video, v, best, { seek: go, alive }); } catch (e) { dlog('shot', e); shot = null; }
 }
-// 오려 낼 수 없으면(카메라가 움직임) · 영상을 싣지 않는 예시면: 되살린 몸과 방망이로 같은 그림을 그린다
-function drawnShot(best, video) { try { shot = best && studio(best, video); } catch (e) { dlog('studio', e); shot = null; } }
 function dropShot() { if (shot) for (const c of [shot.photo, shot.base, ...Object.values(shot.layers).map(l => l.c)]) c.width = c.height = 1; shot = null; shotBlob = null; shotKey = ''; shotSeen = false; if (shotUrl) URL.revokeObjectURL(shotUrl); shotUrl = ''; $('ckShot').hidden = true; $('shotImg').removeAttribute('src'); }
 // 결과 화면의 큰 사진: 처음 눈에 들어올 때 저장하는 영상의 끝 장면처럼 방망이가 하나씩 찍힌다. 다 찍히면 사진으로 바꾸고 캔버스를 돌려준다
 let shotSeen = false;
@@ -657,7 +651,7 @@ if (window.IntersectionObserver) new IntersectionObserver(L => { if (L[L.length 
 // 말이나 방망이 무게가 바뀌면 글과 숫자만 다시 얹는다
 let shotKey = '';
 async function drawShot() {
-  const P = PAGE[lang], key = `${lang}|${take && take.kg}`, b = $('ckShot'); b.hidden = !shotBlob; b.querySelector('b').textContent = P.shotH; b.querySelector('small').textContent = shot && shot.built ? P.shotB : P.shotS;
+  const P = PAGE[lang], key = `${lang}|${take && take.kg}`, b = $('ckShot'); b.hidden = !shotBlob; b.querySelector('b').textContent = P.shotH; b.querySelector('small').textContent = P.shotS;
   if (!shot || !view.C || key === shotKey) return; shotKey = key; await fontsReady(); if (!shot || key !== shotKey) return;
   const c = poster(shot, view.C.feltT, { lang, kg: take.kg }), blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); c.width = c.height = 1; if (!blob || !shot || key !== shotKey) return;
   shotBlob = blob; if (shotUrl) URL.revokeObjectURL(shotUrl); shotUrl = URL.createObjectURL(blob); $('shotImg').src = shotUrl; b.hidden = false; if (!$('sheet').hidden) drawSheet();
@@ -676,13 +670,12 @@ async function coachPic() {
 // 한 장씩 그려 담는다(mp4.js). 기기가 느려도 길이와 박자가 그대로다. 못 하는 기기면 null을 주고, 그러면 아래 coachFrames가 화면을 녹화한다. plan이 있으면 짧은 영상, 없으면 세트 전부
 async function coachFilmed(C, x, plan, tick, song) {
   const cfg = await canFilm(C.W, C.H, 30, plan ? 1e7 : 8e6); if (!cfg) return null; const O = C.open, dur = plan ? plan.dur : C.dur + TAIL, scene = plan && shot && strobeScene(shot, C.feltT, { lang, kg: take.kg }), alive = () => !aborted; C.then = plan ? { S: plan.S, k: plan.a } : null;
-  let at = null, slow = 0, was = 0; const need = async (S, k) => { const q = S.src + (k + 0.5) / S.A.F; while (at !== q && !aborted) { await shown(); await seekTo(v, q); if (!document.hidden && !v.seeking) at = q; } };   // 화면을 끄거나 다른 앱에 갔다 왔을 때, 기기가 느려 아직 옮기는 중일 때는 그 장을 다시 찾는다(옛 장이 담기지 않게)
-  C.fine = (devOpts && devOpts.fine) || 1;
+  let at = null; const need = async (S, k) => { const q = S.src + (k + 0.5) / S.A.F; while (at !== q && !aborted) { await shown(); await seekTo(v, q); if (!document.hidden && !v.seeking) at = q; } };   // 화면을 끄거나 다른 앱에 갔다 왔을 때, 기기가 느려 아직 옮기는 중일 때는 그 장을 다시 찾는다(옛 장이 담기지 않게)
   try {
     const sound = song ? await cutSong(song, dur) : await renderBeats(plan ? plan.beats : fullBeats(C), dur);
     return await makeFilm(cv, cfg, { dur, sound, alive, tick, draw: async t => {
       if (scene && t < 0.02) scene.still(x);   // 첫 장은 다 만든 사진: 인스타는 첫 장을 표지로 쓰고, 끝 장면이 같은 사진이라 되풀이해 틀 때 이어진다
-      else if (t < C.t0 - 1e-6) { await need(O.S, O.k2 !== O.k1 && t > 2.9 ? O.k2 : Math.round(C.where(Math.min(t, O.drop)).k)); const n = performance.now(); if (was && n - was > 150 && !(devOpts && devOpts.fine) && ++slow > 5 && C.fine > 0.5) { C.fine *= 0.75; slow = 0; } was = n; C.draw(x, t); }   // 몸을 곱게 그리되, 너무 느린 기기에서는 조금 덜 곱게
+      else if (t < C.t0 - 1e-6) { await need(O.S, O.k2 !== O.k1 && t > 2.9 ? O.k2 : Math.round(C.where(Math.min(t, O.drop)).k)); C.draw(x, t); }
       else if (!plan) { const q = C.where(t); await need(q.S, Math.floor(q.k + 1e-6)); C.draw(x, Math.min(t, C.dur - 1e-3)); nameCard(x, (t - C.dur + 0.1) / 0.35); }
       else if (t < plan.T1 - 1e-6) { const k = Math.min(plan.b, plan.a + (t - C.t0) * plan.S.A.F); await need(plan.S, Math.floor(k + 1e-6)); C.draw(x, C.timeOf(plan.S, k)); }
       else if (scene) scene.draw(x, t - plan.T1); else { C.draw(x, C.timeOf(plan.S, plan.b)); nameCard(x, (t - plan.T1) / 0.35); }
@@ -1009,7 +1002,7 @@ async function renderCoach(kind = 'short') {
   const chunks = [], hold = Object.assign(document.createElement('canvas'), { width: v.videoWidth, height: v.videoHeight });
   let rc = null, src = null, snd = null, failed = null, stopped = null, broke = null, made = null;
   try {
-    const C = coachFilm(() => (hold.on ? hold : v)), x = cv.getContext('2d'), S0 = C.sets[0]; cv.width = C.W; cv.height = C.H; ratio(); C.fine = Math.min(C.fine, view.C ? view.C.fine : 1);
+    const C = coachFilm(() => (hold.on ? hold : v)), x = cv.getContext('2d'), S0 = C.sets[0]; cv.width = C.W; cv.height = C.H; ratio();
     const plan = kind === 'short' ? reelPlan(C, shot) : null, total = plan ? plan.dur : C.dur + TAIL;
     // 북소리에 맞춰 찍은 한 세트면 곡을 실제로 나온 자리에 다시 얹는다
     let song = null, mus = null;
@@ -1018,7 +1011,7 @@ async function renderCoach(kind = 'short') {
       const lead = from - ms - C.t0, pos = lead + pl.bar * Math.max(0, Math.ceil(-lead / pl.bar));   // 저장한 영상의 0초가 곡의 몇 초인가. 여는 장면만큼 앞당기되 마디가 맞게 민다
       try { const buf = await renderMusic({ ...pl, bars: Math.max(1, Math.ceil((pos + C.dur + TAIL) / pl.bar)) }, pos + C.dur + TAIL + 1); if (buf) song = { buf, pos }; } catch (e) { dlog('music error', e); }
     }
-    if (!(devOpts && devOpts.rec)) { const F0 = C.fine; try { made = await coachFilmed(C, x, plan, t => setBar(t / total), song); } catch (e) { dlog('film', e); console.warn(e); made = null; } if (aborted) throw new Stop(); C.fine = F0; }   // 안 되면 아래에서 화면을 녹화한다
+    if (!(devOpts && devOpts.rec)) { try { made = await coachFilmed(C, x, plan, t => setBar(t / total), song); } catch (e) { dlog('film', e); console.warn(e); made = null; } if (aborted) throw new Stop(); }   // 안 되면 아래에서 화면을 녹화한다
     if (!made && song) { const ac = ensureAudio(); if (ac && ac.createMediaStreamDestination) mus = { ac, buf: song.buf, dest: ac.createMediaStreamDestination(), offset: song.pos, delay: 0 }; }
     // 북을 따로 맞춘 세트가 아니면 스윙이 직접 북을 친다: 가장 무거운 순간마다 한 번
     let dest = mus && mus.dest; if (!mus && !made) { const ac = ensureAudio(); try { if (ac && ac.createMediaStreamDestination) { dest = ac.createMediaStreamDestination(); snd = drummer(ac, [dest, ac.destination], plan ? plan.beats : fullBeats(C)); } } catch (e) { dlog('sound', e); dest = snd = null; } }
@@ -1048,7 +1041,7 @@ function drawSheet() {
   // 영상은 두 가지다: 자랑하기 좋은 짧은 것, 세트를 전부 담은 것
   const q = c8 && !isDemo && reelPlan(view.C, shot), secs = [q ? Math.round(q.dur) : 0, c8 ? Math.round(view.C.dur + TAIL) : 0], other = has && filmKind === 'full' ? 'short' : 'full', [m1, m2] = $('makeVideo').children;
   m1.textContent = q ? P.mk(secs[0]) : tx.saveVideo; m2.textContent = q ? P.mkS : tx.saveVideoSub; $('makeFull').dataset.k = other; $('makeFull').textContent = other === 'full' ? P.mkAll(secs[1]) : P.mk(secs[0]); $('makeFull').hidden = !q || (other === 'full' && secs[1] - secs[0] < 4);
-  $('saveCardT').textContent = c8 ? P.picGo : tx.saveCard; $('saveCardS').textContent = c8 ? (pic === 'shot' ? (shot && shot.built ? P.shotB : P.shotS) : tx.savePicSub) : tx.saveCardSub;
+  $('saveCardT').textContent = c8 ? P.picGo : tx.saveCard; $('saveCardS').textContent = c8 ? (pic === 'shot' ? P.shotS : tx.savePicSub) : tx.saveCardSub;
   $('saveCard').hidden = c8 && film; $('saveCard').disabled = c8 && pic === 'now' && !cardBlob; $('saveCard').classList.toggle('primary', !film);
   if (film) out.play().catch(e => { if (e && e.name === 'NotAllowedError') { out.muted = true; return out.play(); } }).catch(() => {}); else out.pause();
 }
@@ -1092,12 +1085,12 @@ $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSh
 async function openDemo() {
   try {
     const my = ++gen, was = screen;
-    const d = await (await fetch(new URL('../demo/mace.json?v=9', import.meta.url))).json();
+    const d = await (await fetch(new URL('../demo/mace.json?v=10', import.meta.url))).json();
     if (stale(my) || busy || screen !== was) return;
     res = an = null; take = { ex: 'mace', kg: 8, cm: d.cm, view: 'back', drum: null, how: 'demo' }; isDemo = true; vsText = ''; videoBlob = null; stamp = stampNow();
     show('coach');
     dropShot(); if (!await view.open({ demo: true, blank: true, video: d.video, sets: d.sets.map(unpackSet) }, coachOpt()) || stale(my)) return view.close();
-    tried(); drawnShot(pickSwing(view.C), d.video); drawCoach();
+    tried(); drawCoach();
   } catch (e) { dlog('demo', e); }
 }
 
@@ -1224,7 +1217,7 @@ async function devSave() {
 }
 if (DEV) {
   const q = new URLSearchParams(location.search), src = q.get('src');
-  devOpts = { t0: +q.get('t0') || 0, t1: +q.get('t1') || 0, auto: q.get('auto') === '1', save: q.get('save') === '1', video: q.get('video') === '1', count: +q.get('count') || 0, take: +q.get('take') || 0, nopic: q.get('nopic') === '1', fine: +q.get('fine') || 0, rec: q.get('rec') === '1', noshot: q.get('noshot') === '1' };
+  devOpts = { t0: +q.get('t0') || 0, t1: +q.get('t1') || 0, auto: q.get('auto') === '1', save: q.get('save') === '1', video: q.get('video') === '1', count: +q.get('count') || 0, take: +q.get('take') || 0, nopic: q.get('nopic') === '1', rec: q.get('rec') === '1', noshot: q.get('noshot') === '1' };
   if (+q.get('cm') && !EMBED) set.cm = +q.get('cm');
   if (q.has('kg') && !EMBED) set.kg = { ...set.kg, mace: +q.get('kg') };
   if (EXS.includes(q.get('ex'))) set.ex = q.get('ex');

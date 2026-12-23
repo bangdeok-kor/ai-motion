@@ -2,7 +2,7 @@
 // 중심화 = 세 가지를 함께 본 값(기하평균): 축(몸 가운데가 제자리에 있나) · 궤적(한 회 한 회가 같은 길을 가나) · 리듬(같은 박자로 이어지나).
 // 손목 점만 본다. 방망이 자체는 재지 못한다. 2D 화면에서 어림한 값이고, 건강이나 부상을 판단하지 않는다.
 // 100%의 기준은 힘의집 시연 영상에서 잰 값이다(아래 REF, 임시 기준). 기준이 바뀌면 STANDARD 이름도 바꾼다.
-import { FPS, ok, mid, mean, median, quantile, fillGaps, detrend, movavg, period } from './metrics.js';
+import { FPS, ok, mid, mean, median, quantile, fillGaps, detrend, movavg, period } from './metrics.js?v=10';
 
 export const STANDARD = 'himuzip-2026.12a';
 export const MIN_REPS = 8;      // 이보다 적으면 %를 내지 않는다(연습 기록)
@@ -198,7 +198,7 @@ function trackRows(tr, E, an) {
 }
 
 // ---------- 축: 몸 가운데가 회마다 같은 길을 되풀이하고 제자리를 지키는가 ----------
-// 무거운 방망이는 몸이 같이 흔들리는 것이 바른 동작이다. 그래서 흔들림의 크기가 아니라 「매번 같은가」를 본다.
+// 무거운 방망이는 몸이 같이 흔들리기 마련이라고 보고, 흔들림의 크기가 아니라 「매번 같은가」를 본다(만들면서 세운 기준).
 // 골반 가운데와 어깨 가운데가 화면에서 지나간 길을 회차별로 겹쳐, 가운데 길에서 벗어난 정도(몸통 길이 = 1)를 잰다.
 // 걸어 나가거나 자리를 옮기면 그만큼 벗어난 것으로 잡힌다.
 function axisOf(an, EV) {

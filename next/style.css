@@ -1,24 +1,27 @@
-/* 「호」 기조(2026-12-19): 먹색 바탕, 뼈색 글, 모래색 자취. 얼음빛은 80%부터. 빨간 펜은 화면마다 한 곳.
-   단추는 알약 하나뿐, 선은 1px, 움직이는 것은 진자뿐. */
+/* 색은 하나로(2026-12-24): 짙은 남색 바탕, 뼈색 글. 하늘색은 방망이와 자취, 초록 · 주황 · 빨강은 점검 결과에만. 어느 도구 · 어느 방향이든 같은 색이다.
+   단추는 알약 하나뿐, 선은 1px. */
 @font-face { font-family: "Barlow Condensed"; font-weight: 300; font-style: normal; font-display: swap; src: url("fonts/barlow-condensed-latin-300-normal.woff2") format("woff2"); }
 @font-face { font-family: "Barlow Condensed"; font-weight: 500; font-style: normal; font-display: swap; src: url("fonts/barlow-condensed-latin-500-normal.woff2") format("woff2"); }
 @font-face { font-family: "Barlow Condensed"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
 @font-face { font-family: "Barlow Condensed"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
 /* AIM KR = Pretendard에서 이 앱에 나오는 글자만 덜어 낸 글꼴(tools/fonts.py) */
-@font-face { font-family: "AIM KR"; font-weight: 500; font-style: normal; font-display: swap; src: url("fonts/aim-kr-500.woff2?v=9") format("woff2"); }
-@font-face { font-family: "AIM KR"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/aim-kr-600.woff2?v=9") format("woff2"); }
-@font-face { font-family: "AIM KR"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/aim-kr-700.woff2?v=9") format("woff2"); }
-@font-face { font-family: "AIM KR"; font-weight: 800; font-style: normal; font-display: swap; src: url("fonts/aim-kr-800.woff2?v=9") format("woff2"); }
+@font-face { font-family: "AIM KR"; font-weight: 500; font-style: normal; font-display: swap; src: url("fonts/aim-kr-500.woff2?v=10") format("woff2"); }
+@font-face { font-family: "AIM KR"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/aim-kr-600.woff2?v=10") format("woff2"); }
+@font-face { font-family: "AIM KR"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/aim-kr-700.woff2?v=10") format("woff2"); }
+@font-face { font-family: "AIM KR"; font-weight: 800; font-style: normal; font-display: swap; src: url("fonts/aim-kr-800.woff2?v=10") format("woff2"); }
 :root {
-  --ink: #1A1917;
-  --ink2: #232220;
-  --line: #36342F;
-  --bone: #ECE7DD;
-  --soft: #CFC9BD;
-  --mute: #9B958A;
-  --sand: #C9A36B;
-  --ice: #9FD0E6;
-  --pen: #E2573D;
+  --ink: #0D1118;
+  --ink2: #161C26;
+  --line: #2A313D;
+  --bone: #F5F2EB;
+  --soft: #C3C5C8;
+  --mute: #9A9FA6;
+  --sand: #63CDF6;
+  --ice: #8FE26C;
+  --pen: #FF5B6B;
+  --good: #8FE26C;
+  --warn: #FFB43C;
+  --bad: #FF5B6B;
   --num: "Barlow Condensed", "Avenir Next Condensed", "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", sans-serif;
 }
 * { box-sizing: border-box; }
@@ -27,7 +30,7 @@ body {
   margin: 0;
   background: var(--ink);
   color: var(--bone);
-  font: 16px/1.6 "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", -apple-system, BlinkMacSystemFont, Roboto, "Segoe UI", sans-serif;
+  font: 500 16px/1.6 "AIM KR", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", -apple-system, BlinkMacSystemFont, Roboto, "Segoe UI", sans-serif;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -68,19 +71,19 @@ h2 { font-size: 21px; line-height: 1.4; font-weight: 600; margin: 14px 0 4px; }
 }
 .btn small { font-size: 12px; font-weight: 400; color: var(--mute); margin-top: 2px; }
 .btn.primary { background: var(--bone); color: var(--ink); }
-.btn.primary small { color: #5F5A52; }
+.btn.primary small { color: #4C5460; }
 .btn.small { min-height: 40px; width: auto; font-size: 14px; padding: 6px 16px; }
 .btn:disabled, .btn.dim { opacity: 0.42; }
 .link { background: none; border: 0; color: var(--mute); font-size: 14px; padding: 10px 4px; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line); }
 .links { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 20px; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
-/* 첫 화면의 돌아가는 몸. 자리 높이를 미리 잡아 두어 그림이 들어와도 단추가 밀리지 않는다 */
+/* 첫 화면의 방망이. 자리 높이를 미리 잡아 두어 그림이 들어와도 단추가 밀리지 않는다 */
 .hero { position: relative; margin: 0 -22px; height: 41vh; height: clamp(200px, 41svh, 330px); touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: grab; }
 .hero:active { cursor: grabbing; }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(#000 82%, transparent), linear-gradient(90deg, transparent 22%, #000 39%); -webkit-mask-composite: source-in; mask-image: linear-gradient(#000 82%, transparent), linear-gradient(90deg, transparent 22%, #000 39%); mask-composite: intersect; opacity: 0; transition: opacity 0.35s; }
-/* 뜨자마자 보이는 그림(첫 장면과 같은 순간 · 같은 자리) 위로 움직이는 몸이 겹쳐 나타난다. 자리는 hero.js의 draw()와 같은 셈이다 */
-.hero-pic { position: absolute; left: calc(37% + 10px); top: 4px; width: calc(63% - 20px); height: calc(100% - 8px); object-fit: contain; pointer-events: none; transition: opacity 0.35s 0.35s; -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(75% 60% at 50% 45%, #000 74%, transparent); }
+/* 뜨자마자 보이는 그림(첫 장면과 같은 순간 · 같은 자리) 위로 움직이는 방망이가 겹쳐 나타난다. 자리는 hero.js의 draw()와 같은 셈이다 */
+.hero-pic { position: absolute; left: calc(35% + 6px); top: 3px; width: calc(65% - 12px); height: calc(100% - 6px); object-fit: contain; pointer-events: none; transition: opacity 0.35s 0.35s; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
 .hero.on canvas { opacity: 1; } .hero.on .hero-pic { opacity: 0; }
 /* 그 옆: 내 메이스벨이면 몇 kg인가 */
 .mine { position: absolute; left: 22px; top: 0; bottom: 0; width: 42%; display: flex; flex-direction: column; justify-content: center; pointer-events: none; }
@@ -101,7 +104,6 @@ h2 { font-size: 21px; line-height: 1.4; font-weight: 600; margin: 14px 0 4px; }
 #home { gap: 12px; padding-top: 4px; }
 #home .lead { margin: 0; }
 #home .privacy { margin: 0; }
-body.navy #home, body.navy #setup { font-family: "AIM KR", "Apple SD Gothic Neo", "Noto Sans KR", -apple-system, Roboto, sans-serif; font-weight: 500; }
 #home h1 { font-size: min(29px, 7.3vw); line-height: 1.3; font-weight: 800; letter-spacing: -0.02em; }
 
 /* 고르기 */
@@ -134,12 +136,12 @@ body.navy #home, body.navy #setup { font-family: "AIM KR", "Apple SD Gothic Neo"
 .cam-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cam-box video.mirror { transform: scaleX(-1); }
 .chk { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
-.chk span { font-size: 12px; padding: 4px 11px; border-radius: 999px; background: rgba(26, 25, 23, 0.72); color: var(--mute); border: 1px solid transparent; }
-.chk span.ok { color: var(--bone); border-color: rgba(236, 231, 221, 0.45); }
+.chk span { font-size: 12px; padding: 4px 11px; border-radius: 999px; background: rgba(13, 17, 24, 0.72); color: var(--mute); border: 1px solid transparent; }
+.chk span.ok { color: var(--bone); border-color: rgba(245, 242, 235, 0.45); }
 .count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; font-size: 132px; line-height: 1; color: var(--bone); text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55); pointer-events: none; }
 .count:empty { display: none; }
 .beats { position: absolute; top: 46px; right: 14px; display: flex; gap: 8px; }
-.beats i { width: 10px; height: 10px; border-radius: 50%; background: rgba(236, 231, 221, 0.25); }
+.beats i { width: 10px; height: 10px; border-radius: 50%; background: rgba(245, 242, 235, 0.25); }
 .beats i.on { background: var(--bone); }
 .foot-line { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: transparent; }
 .foot-line.bad { background: var(--pen); }
@@ -187,12 +189,7 @@ body.working footer, body.working .about { display: none; }
 .drum-res { margin: 0; text-align: center; font-size: 15px; color: var(--sand); }
 .credit { margin: 6px 0 0; text-align: center; font-family: var(--num); font-weight: 500; font-size: 12px; letter-spacing: 0.16em; color: var(--mute); }
 
-/* 코치 화면(메이스벨 · 뒤에서): 짙은 남색 바탕, 하늘색은 방망이, 초록 · 주황 · 빨강은 점검 결과에만 */
-body.coach-on, body.navy {
-  --ink: #0D1118; --ink2: #161C26; --line: #2A313D; --bone: #F5F2EB; --soft: #C3C5C8; --mute: #9A9FA6; --sand: #63CDF6;
-  --good: #8FE26C; --warn: #FFB43C; --bad: #FF5B6B;
-}
-body.coach-on #coach { font-family: "AIM KR", "Apple SD Gothic Neo", "Noto Sans KR", -apple-system, Roboto, sans-serif; font-weight: 500; }
+/* 분석 화면 */
 #coach { display: block; padding-top: 0; }
 #coach .n { font-family: "Barlow Condensed", "AIM KR", "Avenir Next Condensed", sans-serif; font-variant-numeric: tabular-nums; }
 #coach button { -webkit-tap-highlight-color: transparent; }

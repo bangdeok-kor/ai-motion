@@ -1,17 +1,35 @@
-// app.js — 화면 흐름(v7): 첫 화면 → 고르기 → 찍기(또는 영상 고르기 · 구간) → 움직임 읽기 → 결과(중심화 %) → 한 회씩 보기 · 저장 · 지난 기록 · 북소리
+// app.js — 화면 흐름(v9): 첫 화면 → 고르기 → 찍기(또는 영상 고르기 · 구간) → 움직임 읽기 → 결과 → 저장 · 지난 기록 · 북소리
+// 결과는 둘이다. 뒤에서 찍은 메이스벨 = 코치 화면(coachview.js: 스윙마다 점수 · 체감 무게 · 관절 각도), 나머지 = 중심화 %(center.js).
 // 영상은 이 기기 밖으로 나가지 않는다(서버 없음, index.html의 보안 규칙이 바깥 연결도 막는다). 기록도 이 기기(localStorage)에만 남긴다.
-import { analyze, fixSides } from './metrics.js';
-import { extract, warm, peek, seekTo, Stop, ENGINE } from './extract.js';
-import { centering, toCSV, NOISE, STANDARD } from './center.js';
-import { Painter, END_S, CARD_W, CARD_H, hero, heroOf, markOf, repsPlot, logPlot } from './draw.js';
-import { drumPlan, schedule, renderMusic, STEP_UP } from './music.js';
-import { texts, pickLang, nf, LANGS } from './i18n.js';
+import { analyze, fixSides } from './metrics.js?v=10';
+import { extract, warm, peek, seekTo, shown, able, arrived, Stop, ENGINE } from './extract.js?v=10';
+import { centering, toCSV, NOISE, STANDARD } from './center.js?v=10';
+import { Painter, END_S, CARD_W, CARD_H, hero, heroOf, markOf, repsPlot, logPlot } from './draw.js?v=10';
+import { drumPlan, schedule, renderMusic, renderBeats, drummer, STEP_UP } from './music.js?v=10';
+import { reelPlan, fullBeats, strobeScene, nameCard, TAIL } from './reel.js?v=10';
+import { canFilm, makeFilm } from './mp4.js?v=10';
+import { texts, pickLang, nf, LANGS } from './i18n.js?v=10';
+import { read, Slow } from './read.js?v=10';
+import { makeCoach } from './coach.js?v=10';
+import { coachView, fontsReady } from './coachview.js?v=10';
+import { calm } from './player.js?v=10';
+import { playOpening } from './player.js?v=10';
+import { depths, solid } from './solid.js?v=10';
+import { cutout, poster, pickSwing } from './strobe.js?v=10';
+import { makeHero } from './hero.js?v=10';
+import { watcher } from './watch.js?v=10';
+import { coachCSV, unpackSet } from './pack.js?v=10';
+import { PAGE, FILM } from './words.js?v=10';
+import { CHECKS, toFix } from './grade.js?v=10';
+import { fixPlan, grab } from './fixpic.js?v=10';
+import { EMBED, BACK, preset, tell } from './embed.js?v=10';
 
-const TAKE_S = 30, MAX_LEN = 45, DEF_LEN = 30, MIN_LEN = 10, COUNT_S = 10;
+const TAKE_S = 30, COUNT_S = 10, LEN = { min: 10, def: 30, max: 45 };          // 중심화 %: 찍는 길이 · 분석 구간(초)
+const TAKE8 = 15, LEN8 = { min: 4, def: 90, max: 90 }, ENG8 = 'v9.0', STD8 = 'bangdeok-2026.12', NOISE8 = 5;   // 코치 화면
 const SOURCE_URL = 'https://github.com/bangdeok-kor/ai-motion';   // 소스 코드(공개 저장소)
 const EXS = ['mace', 'cbell', 'meel', 'iclub', 'free'];
 const KEY_SET = 'aiMotionSet.v1', KEY_LOG = 'aiMotionLog.v1', KEY_DRUM = 'aiMotionDrum.v1';
-const SCREENS = ['home', 'setup', 'cam', 'work', 'result', 'reps', 'log', 'drum'];
+const SCREENS = ['home', 'setup', 'cam', 'work', 'coach', 'result', 'reps', 'log', 'drum'];
 
 const $ = id => document.getElementById(id);
 const v = $('v'), cv = $('cv'), out = $('out'), fileIn = $('file'), camV = $('camV');
@@ -31,16 +49,24 @@ const store = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)); } ca
 
 let lang = pickLang(), tx = texts(lang);
 let screen = 'home', busy = '';          // busy: '' · scanning · rendering
-let set = { ex: 'mace', kg: {}, view: 'back', ...load(KEY_SET, {}) };
+let set = { ex: 'mace', kg: {}, view: 'back', cm: 170, ...load(KEY_SET, {}) };
 if (!EXS.includes(set.ex)) set.ex = 'mace';
 if (!set.kg || typeof set.kg !== 'object') set.kg = {};
+if (!(set.cm >= 120 && set.cm <= 220)) set.cm = 170;
+set = preset(set, EXS);                   // 다른 앱 안에서 열렸으면 그 앱이 넘긴 도구 · 무게 · 키로 시작한다
 let mode = 'cam';                         // cam(여기서 찍기) · file(영상 고르기)
 let drumN = 0;                            // 북소리에 맞춰 찍는 중이면 단(1~4)
-let srcUrl = '', t0 = 0, t1 = 0, want = DEF_LEN;
+let srcUrl = '', t0 = 0, t1 = 0, want = LEN.def;
 let an = null, res = null, take = null;   // take = { ex, kg, view, drum: { n, rep, m0 } | null, how }
+let file = null;   // 지금 보고 있는 영상 파일
 let painter = null, aborted = false, wake = null, devOpts = null, isDemo = false;
+let shot = null, shotBlob = null, shotUrl = '', pic = '', filmKind = 'short';   // 연속 사진(strobe.js) · 저장 창에서 고른 그림 · 만든 영상이 짧은 것인가(short) 세트 전부인가(full)
 let cardBlob = null, cardUrl = '', videoBlob = null, outUrl = '', mimeUsed = '', stamp = '';
 let msgKey = '', msgArgs = [], iabApp = '', vsText = '';
+let oneQ = '', oneWas = null;   // 이번에 고치기로 한 점검(찍는 화면에 적어 둔다) · 지난번에 꼽은 하나가 이번에 어떻게 됐나 { q, a, b }
+const isCoach = o => o.ex === 'mace' && o.view === 'back';   // 뒤에서 찍은 메이스벨만 방망이 끝까지 따라간다
+const lim = () => (isCoach(take || set) ? LEN8 : LEN);
+const view = coachView(v, { kg: d => { const k = kgStep(d, take.kg); take.kg = k; videoBlob = null; if (!isDemo) logKg(k); view.set({ kg: k }); if (isDemo) $('ckDemo').textContent = tx.demoKg(k || 8); drawShot().catch(e => dlog('shot', e)); }, seen: () => { if (!set.seen) { set.seen = 1; store(KEY_SET, set); } }, again: q => { ensureAudio(); gen++; mode = 'cam'; drumN = 0; oneQ = q; openCam(); } });
 
 // ---------- 소리(Web Audio). 휴대폰은 누른 순간에만 소리를 켤 수 있어서 단추마다 깨운다 ----------
 let actx = null;
@@ -75,15 +101,28 @@ function applyText() {
   refreshMsg();
   renderScreen();
 }
+// 첫 화면에서 움직이는 방망이: 화면이 다 뜨고 한가할 때 불러온다
+const stageHero = makeHero($('hero'), new URL('../demo/mace.json?v=10', import.meta.url), calm(), () => drawMine());
+// 그 옆의 숫자: 이 스윙에서 가장 무거울 때 × 내 메이스벨. 여기서 고른 무게는 다음 화면으로 이어진다
+let mineKg = set.kg.mace >= 3 && set.kg.mace <= 12 ? Math.round(set.kg.mace) : 8;
+function drawMine() { $('mineKg').textContent = `${mineKg} kg`; $('mineN').textContent = String(Math.round(stageHero.peak * mineKg)); $('mineDown').disabled = mineKg <= 3; $('mineUp').disabled = mineKg >= 12; }
+function mineStep(d) { mineKg = clamp(mineKg + d, 3, 12); set.kg.mace = mineKg; store(KEY_SET, set); stageHero.kg(mineKg); drawMine(); }
+stageHero.kg(mineKg); drawMine();
+const wakeHero = () => { if (screen === 'home') (window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 500 }) : f => setTimeout(f, 200))(() => stageHero.load()); };
+if (document.readyState === 'complete') wakeHero(); else addEventListener('load', wakeHero);
 function setMsg(key, ...args) { msgKey = key; msgArgs = args; refreshMsg(); }
 function refreshMsg() {
   const s = msgKey ? tx[msgKey] : '';
   $('msg').textContent = typeof s === 'function' ? s(...msgArgs) : (s || '');
 }
+const ratio = () => cv.parentElement.style.setProperty('--ar', (cv.width / cv.height).toFixed(4));   // 그림 칸의 가로세로
 function setBar(p) { $('bar').style.width = `${(clamp(p, 0, 1) * 100).toFixed(1)}%`; }
 function show(name) {
-  screen = name;
-  $('sheet').hidden = true;
+  if (name === 'setup' && !able()) return fail('errOld');   // 다 찍고 나서 알게 하지 않는다
+  if (view.C && name !== 'coach') { if (name === 'work' || name === 'drum' || (name === 'cam' && drumN)) view.pause(); else view.close(); }   // 북소리에 맞춰 찍으러 갔다가 그냥 돌아와도 결과가 남아 있게
+  screen = name; closeSheet();
+  const c8 = name === 'coach' || (name === 'work' && !!take && isCoach(take));   // 코치 화면과 그리로 가는 길은 같은 색
+  document.body.classList.toggle('coach-on', c8); document.body.classList.toggle('working', name === 'work'); if (name !== 'home') stageHero.stop(); else { stageHero.go(); if (document.readyState === 'complete') wakeHero(); }
   for (const s of SCREENS) $(s).hidden = s !== name;
   document.querySelector('.about').hidden = !(name === 'home' || name === 'result');
   renderScreen();
@@ -91,8 +130,11 @@ function show(name) {
 }
 function renderScreen() {
   $('goLog').hidden = !logAll().length;
+  // 처음 온 사람은 찍을 준비가 안 되어 있다: 결과를 한 번 볼 때까지는 예시를 맨 위에 흰 단추로 둔다
+  { const first = !set.tried && !set.seen && !logAll().length, w = $('homeGo'), d = $('goDemo'); if (first !== (w.firstElementChild === d)) first ? w.prepend(d) : w.append(d); d.classList.toggle('primary', first); $('goCam').classList.toggle('primary', !first); }
   if (screen === 'setup') drawSetup();
   else if (screen === 'cam') drawCamText();
+  else if (screen === 'coach') drawCoach();
   else if (screen === 'result') drawResult(false);
   else if (screen === 'reps') drawReps();
   else if (screen === 'log') drawLog();
@@ -102,24 +144,49 @@ function renderScreen() {
 function workUI(kind) {   // trim · scan · render · error
   $('trim').hidden = kind !== 'trim';
   $('track').hidden = !(kind === 'scan' || kind === 'render');
-  $('keep').hidden = !(kind === 'scan' || kind === 'render');
-  $('retry').hidden = kind !== 'error';
+  $('keep').hidden = !(kind === 'scan' || kind === 'render'); $('readN').hidden = true;
+  $('retry').hidden = kind !== 'error'; $('toFront').hidden = $('sureBack').hidden = true;
   $('cancel').textContent = kind === 'error' ? tx.home : tx.cancel;
 }
 function fail(key, m) {
   busy = ''; unlock();
   show('work'); workUI('error');
   setMsg(key, m);
+  if (key === 'errOld') $('retry').hidden = true;
+  if (key === 'errFront') { $('sureBack').hidden = false; $('toFront').hidden = !(v.duration >= LEN.min - 0.5); }
   dlog('fail', key, m || '');
+}
+
+// 분석을 켜지 못한 까닭: 쓸 자료를 다 못 받았다(통신) · 이 브라우저가 못 한다 · 그 밖
+function whyNot(e) {
+  const m = String((e && e.message) || e);
+  return e instanceof Event || /download|fetch|network|load failed/i.test(m) ? ['errLoad'] : /model|wasm|WebAssembly|Landmarker|ModuleFactory/i.test(m) ? ['errAI'] : ['err', m.slice(0, 120)];
+}
+// 쓸 자료가 아직 오는 중이면 얼마나 왔는지 적는다. 관절을 찾기 시작하면 글이 바뀌므로 스스로 멈춘다
+function waitSay(my) {
+  const id = setInterval(() => { if (stale(my) || msgKey !== 'loadingAI') return clearInterval(id); const p = arrived(); setMsg('loadingAI', p < 100 ? p : 0); }, 400);
 }
 
 // ---------- 고르기: 도구 · 무게 · 찍는 방향(이 기기에만 남김) ----------
 const kgNow = () => +set.kg[set.ex] || 0;
-function kgStep(dir) {
-  let k = kgNow();
+// 무게 한 칸: 5kg 아래는 0.5씩, 위는 1씩. 메이스벨은 「모름」에서 4kg부터 시작한다
+function kgStep(dir, from) {
+  let k = from == null ? kgNow() : +from || 0;
   const st = (dir > 0 ? k >= 5 : k > 5) ? 1 : 0.5;
-  k = clamp(Math.round((k + dir * st) * 2) / 2, 0, 60);
-  set.kg[set.ex] = k; store(KEY_SET, set); drawSetup();
+  k = !k && dir > 0 && set.ex === 'mace' ? 4 : clamp(Math.round((k + dir * st) * 2) / 2, 0, 100);
+  set.kg[from == null ? set.ex : take.ex] = k; store(KEY_SET, set); if (screen === 'setup') drawSetup();
+  return k;
+}
+const KGS = [4, 6, 8, 10, 12]; let kgOpen = false;   // 메이스벨: 많이 쓰는 다섯 + 다른 무게(단추로 맞춘다) + 모름(0). 아직 고르지 않았으면 값이 없다
+const pickKg = k => { kgOpen = false; set.kg.mace = k; if (k >= 3 && k <= 12) { mineKg = Math.round(k); stageHero.kg(mineKg); drawMine(); } store(KEY_SET, set); drawSetup(); };
+function cmStep(dir) { set.cm = clamp(set.cm + dir, 120, 220); store(KEY_SET, set); drawSetup(); }
+// 누르고 있으면 이어서 움직인다
+function hold(id, f) {
+  const b = $(id); let to = 0, rep = 0, held = false; const off = () => { clearTimeout(to); clearInterval(rep); to = rep = 0; };
+  b.addEventListener('pointerdown', () => { held = false; off(); to = setTimeout(() => { held = true; rep = setInterval(f, 90); }, 450); });
+  for (const e of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(e, off);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('click', () => { off(); if (!held) f(); held = false; });
 }
 function drawSetup() {
   const L = $('exList');
@@ -137,17 +204,24 @@ function drawSetup() {
   o.classList.toggle('none', !k);
   $('viewBack').setAttribute('aria-pressed', String(set.view === 'back'));
   $('viewFront').setAttribute('aria-pressed', String(set.view !== 'back'));
+  const c8 = isCoach(set);
+  $('exHint').textContent = c8 ? tx.exHint : tx.exHint0;
+  const k8 = set.kg.mace, odd = c8 && (kgOpen || (k8 > 0 && !KGS.includes(k8)));
+  $('kgLab').textContent = c8 ? tx.kgQ : tx.kgLabel; $('kgStepper').hidden = c8 && !odd; $('kgChips').hidden = !c8;
+  if (c8) $('kgChips').replaceChildren(...[...KGS.map(q => [`${q} kg`, !odd && k8 === q, () => pickKg(q)]), [tx.kgOther, odd, () => { if (!(k8 > 0)) set.kg.mace = 8; kgOpen = true; store(KEY_SET, set); drawSetup(); }], [tx.kgNone, !odd && k8 === 0, () => pickKg(0)]].map(([s, on, f]) => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: s }); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(on)); b.addEventListener('click', f); return b; }));
+  $('kgHint').textContent = c8 ? tx.kgHint8 : tx.kgHint; $('kgHint').classList.remove('ask');
+  $('cmField').hidden = !c8; $('cmVal').textContent = `${set.cm} cm`;
 }
 
 // ---------- 지난 기록(이 기기에만) ----------
 const logAll = () => { const a = load(KEY_LOG, []); return Array.isArray(a) ? a : []; };
-const sameCond = (a, b) => a.ex === b.ex && a.view === b.view && a.joint === b.joint && a.std === b.std && !!a.drum === !!b.drum;
+const sameCond = (a, b) => !a.kind && a.ex === b.ex && a.view === b.view && a.joint === b.joint && a.std === b.std && a.eng === b.eng && !!a.drum === !!b.drum;
 function logAdd() {
   if (isDemo || !res || !res.ok) return;
   const a = logAll(), c = res.comp, r = x => (fin(x) ? Math.round(x * 100) : null);
   const e = { at: Date.now(), ex: take.ex, kg: take.kg, view: take.view, joint: res.joint, pct: res.pct, n: res.n, per: +res.period.toFixed(2),
     axis: r(c.axis.s), path: r(c.path.s), rhythm: r(c.rhythm.s), drum: take.drum ? take.drum.n : 0, std: STANDARD, eng: ENGINE, how: take.how };
-  // 지난번 대비: 같은 조건(도구 · 방향 · 잰 관절 · 기준)의 바로 앞 기록과만 견준다. NOISE 안쪽 차이는 「비슷함」
+  // 지난번 대비: 같은 조건(도구 · 방향 · 잰 관절 · 기준 · 엔진 판)의 바로 앞 기록과만 견준다. NOISE 안쪽 차이는 「비슷함」
   const prev = a.slice().reverse().find(x => sameCond(x, e) && x.pct != null);
   vsText = '';
   if (e.pct != null) {
@@ -156,11 +230,28 @@ function logAdd() {
   }
   a.push(e);
   store(KEY_LOG, a.slice(-200));
+  tell('result', { kind: 'centering', ...e });
 }
 function vsLine() {
   if (!vsText) return '';
-  const [k, d] = vsText.split(':');
-  return d ? tx.vs[k](d) : tx.vs[k];
+  const [k, d] = vsText.split(':'), w = screen === 'coach' ? PAGE[lang].vs : tx.vs;
+  return d ? w[k](d) : w[k];
+}
+// 코치 화면의 기록: 평균 점수. 같은 도구 · 같은 짜임(손 · 방향) · 같은 기준 · 같은 엔진 판의 바로 앞 기록과만 견준다
+function logCoach() {
+  if (isDemo) return;
+  const C = view.C, a = logAll(), top = view.heavy(), score = view.average();
+  const e = { at: Date.now(), kind: 'coach', ex: take.ex, kg: take.kg, cm: take.cm, view: take.view, score, n: C.total, per: +view.tempo().toFixed(2), sets: C.sets.map(S => `${S.A.one ? 1 : 2}${S.A.alt ? 'a' : 'o'}`).join('+'), load: top ? +top.v.toFixed(3) : null, drum: take.drum ? take.drum.n : 0, std: STD8, eng: ENG8, how: take.how, one: view.one(), miss: view.miss() };
+  const last = a.slice().reverse().find(x => x.kind === 'coach' && x.miss && x.ex === e.ex && x.std === e.std && x.eng === e.eng), w = last && last.one; oneWas = w && last.miss[w] > 0 && e.miss[w] != null ? { q: w, a: last.miss[w], an: last.n, b: e.miss[w], bn: e.n } : null;
+  const prev = a.slice().reverse().find(x => x.kind === 'coach' && x.ex === e.ex && x.sets === e.sets && !!x.drum === !!e.drum && x.std === e.std && x.eng === e.eng), d = prev ? score - prev.score : 0;
+  vsText = !prev ? (a.some(x => x.kind === 'coach') ? 'first' : '') : Math.abs(d) < NOISE8 ? 'same' : d > 0 ? `up:${d}` : `down:${-d}`;
+  a.push(e); store(KEY_LOG, a.slice(-200)); tellCoach(e);
+}
+function logKg(k) { const a = logAll(), e = a[a.length - 1]; if (e && e.kind === 'coach') { e.kg = k; store(KEY_LOG, a); tellCoach(e); } }
+// 다른 앱에 알리는 결과: 기록 + 점검마다 [통과, 절반, 0점] 스윙 수
+function tellCoach(e) {
+  const R = view.C.sets.flatMap(S => S.reps);
+  tell('result', { ...e, checks: Object.fromEntries(CHECKS.map(q => [q, [2, 1, 0].map(s => R.filter(r => r.c[q].s === s).length)])) });
 }
 
 // ---------- 1. 찍기 ----------
@@ -169,7 +260,7 @@ const lum = Object.assign(document.createElement('canvas'), { width: 16, height:
 function drawCamText() {
   for (const s of $('chk').children) s.textContent = tx.chk[s.dataset.k];
   $('recBtn').textContent = camState === 'idle' ? tx.recStart : camState === 'count' ? tx.cancel : tx.recStop;
-  $('camNote').textContent = drumN ? tx.drumNote : tx.recNote;
+  $('camNote').textContent = drumN ? tx.drumNote : oneQ && isCoach(set) ? `${PAGE[lang].oneL('')}: ${PAGE[lang].fix[oneQ][0]}` : isCoach(set) ? tx.recNote8 : tx.recNote;
   $('camBeats').hidden = !(drumN && camState === 'rec');
   $('camFlip').hidden = camState !== 'idle';
   $('chk').hidden = camState === 'rec' || camState === 'stop';   // 찍는 동안은 검사를 멈추니 표시도 내린다
@@ -225,11 +316,13 @@ async function precheck() {
   const body = ok(11) && ok(12) && ok(23) && ok(24);
   const feet = body && ok(27) && ok(28) && Math.max(p[27][1], p[28][1]) < 0.985;
   const torso = body ? Math.abs((p[23][1] + p[24][1]) / 2 - (p[11][1] + p[12][1]) / 2) : 0;
-  const light = bright >= 45, head = body && p[0][1] > 0.1, size = body && torso >= 0.09 && head;
+  // 메이스벨은 옆으로 넓게 돈다: 화면 폭에 1.9m쯤(방망이가 지나는 폭 + 여유)이 들어와야 끝이 안 잘린다
+  const near = body && isCoach(set) && torso > 0.288 * set.cm * (camV.videoWidth / camV.videoHeight) / 190;
+  const light = bright >= 45, head = body && p[0][1] > 0.1, size = body && torso >= 0.09 && head && !near;
   const st = { body, feet, light, size };
   for (const s of $('chk').children) s.classList.toggle('ok', !!st[s.dataset.k]);
   $('camLine').classList.toggle('bad', body && !feet);
-  if (camState === 'idle' && performance.now() > hintHold) camHint(!p || !body ? 'nobody' : !light ? 'dark' : !feet ? 'feet' : !head ? 'head' : torso < 0.09 ? 'far' : 'ok');
+  if (camState === 'idle' && performance.now() > hintHold) camHint(!p || !body ? 'nobody' : !light ? 'dark' : !feet ? 'feet' : near ? 'near' : !head ? 'head' : torso < 0.09 ? 'far' : 'ok');
 }
 function recType() {
   const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
@@ -270,7 +363,7 @@ async function startTake() {
   camState = 'rec'; clearInterval(peekTimer); peekTimer = 0;
   $('camCount').textContent = ''; drawCamText();
   // 북소리: 곡을 예약하고, 곡이 스피커에서 나오기 시작한 때를 영상 시각으로 적어 둔다
-  let plan = null, m0 = 0, len = (devOpts && devOpts.take) || TAKE_S;
+  let plan = null, m0 = 0, len = (devOpts && devOpts.take) || (isCoach(set) ? TAKE8 : TAKE_S);
   if (drumN && ac) {
     plan = drumPlan(drumN, drumOwn());
     const sch = schedule(ac, ac.destination, plan, ac.currentTime + 0.4, { count: true });
@@ -314,8 +407,9 @@ async function startTake() {
   myCam.getTracks().forEach(k => k.stop());
   cam = null; camV.srcObject = null; camState = 'idle'; unlock();
   // 너무 짧으면 까닭을 말하고 다시 찍는다. 북소리 판은 곡이 시작된 뒤로 잰다
-  if (secs < (plan ? m0 + Math.max(MIN_LEN, 6 * plan.rep) + 0.5 : MIN_LEN)) { openCam('short'); return; }
-  take = { ex: set.ex, kg: kgNow(), view: set.view, how: 'cam', drum: plan ? { n: drumN, rep: plan.rep, m0 } : null };
+  const least = isCoach(set) ? 5 : LEN.min;
+  if (secs < (plan ? m0 + Math.max(least, 6 * plan.rep) + 0.5 : least)) { openCam('short'); return; }
+  take = { ex: set.ex, kg: kgNow(), cm: set.cm, view: set.view, how: 'cam', drum: plan ? { n: drumN, rep: plan.rep, m0 } : null };
   useFile(file, { t0: plan ? Math.max(0, m0) : 0, t1: secs, auto: true, cam: true });
 }
 // 「여기까지」: 찍던 것을 거기서 끊고 분석한다
@@ -334,11 +428,12 @@ function fixDuration() {
 function useFile(f, o) {
   o = o || {};
   const my = ++gen;   // 이 뒤에 다른 일을 시작하면 번호가 바뀌고, 이 영상은 손을 뗀다
-  an = null; res = null; videoBlob = null; cardBlob = null; isDemo = false;
-  if (!o.cam) take = { ex: set.ex, kg: kgNow(), view: set.view, how: 'file', drum: null };
+  an = null; res = null; videoBlob = null; cardBlob = null; isDemo = false; view.close(); dropShot(); file = f;
+  if (!o.cam) take = { ex: set.ex, kg: kgNow(), cm: set.cm, view: set.view, how: 'file', drum: null };
+  const c8 = isCoach(take), M = lim();
   if (srcUrl) URL.revokeObjectURL(srcUrl);
   srcUrl = URL.createObjectURL(f);
-  show('work'); workUI(o.auto ? 'scan' : 'trim'); setBar(0); setMsg('opening');
+  show('work'); workUI(o.auto || c8 ? 'scan' : 'trim'); setBar(0); setMsg('opening');
   $('go').disabled = true;
   v.onloadedmetadata = async () => {
     v.onloadedmetadata = null;
@@ -347,23 +442,24 @@ function useFile(f, o) {
     if (stale(my)) return;
     const D = v.duration;
     if (!Number.isFinite(D) || !v.videoWidth) return fail('errOpen');
-    if (D < MIN_LEN - 0.5) return fail('errShort');
-    t0 = clamp(o.t0 || 0, 0, Math.max(0, D - MIN_LEN));
-    t1 = Math.min(D, o.t1 || t0 + DEF_LEN, t0 + MAX_LEN);
+    if (D < M.min - 0.5) return fail('errShort', M.min);
+    t0 = clamp(o.t0 || 0, 0, Math.max(0, D - M.min));
+    t1 = Math.min(D, o.t1 || t0 + M.def, t0 + M.max);
     want = t1 - t0;
     for (const r of [$('rs'), $('re')]) { r.max = D.toFixed(2); r.step = '0.1'; }
     $('rs').value = t0; $('re').value = t1;
     updateTrimInfo();
-    painter = new Painter(cv, v.videoWidth, v.videoHeight, null, tx);
+    cv.width = 1080; cv.height = 1920; ratio(); painter = new Painter(cv, v.videoWidth, v.videoHeight, null, tx);
     try { await v.play(); v.pause(); } catch (e) { /* 소리 없는 영상이라 대개 된다. 안 되면 넘어간다 */ }
     if (stale(my)) return;
     await seekTo(v, t0);
     if (stale(my)) return;
     painter.scan(v, null);
     $('go').disabled = false;
-    setMsg('');
+    if (!o.auto && !(c8 && D <= M.max + 1)) { workUI('trim'); setMsg(''); }
     warm().catch(() => {});   // 고르는 동안 AI를 미리 받아 둔다
-    if (o.auto) run();
+    // 코치 화면은 스윙이 잘 보이는 곳을 스스로 고른다. 90초가 넘는 영상만 구간을 묻는다
+    if (o.auto || (c8 && D <= M.max + 1)) run();
   };
   v.onerror = () => { if (!stale(my)) fail('errOpen'); };
   v.src = srcUrl;
@@ -373,6 +469,7 @@ const fmtT = s => { const m = Math.floor(s / 60), r = s - m * 60; return `${m}:$
 function updateTrimInfo() {
   if (!(t1 > t0)) return;
   $('trimInfo').textContent = `${fmtT(t0)} – ${fmtT(t1)} · ${tx.secFmt(nf(lang, t1 - t0, 1))}`;
+  $('rangeMax').textContent = tx.rangeMax(lim().max);
 }
 let pvBusy = false, pvWant = null;
 async function preview(t) {
@@ -385,16 +482,16 @@ async function preview(t) {
 // 시작을 옮기면 길이는 그대로 따라온다(영상 끝에 닿으면 줄어듦). 길이는 끝을 옮겨서 정한다
 $('rs').addEventListener('input', () => {
   const D = v.duration;
-  t0 = clamp(+$('rs').value, 0, Math.max(0, D - MIN_LEN));
+  t0 = clamp(+$('rs').value, 0, Math.max(0, D - lim().min));
   t1 = Math.min(D, t0 + want);
   $('rs').value = t0; $('re').value = t1;
   updateTrimInfo(); preview(t0);
 });
 $('re').addEventListener('input', () => {
-  const D = v.duration;
-  t1 = clamp(+$('re').value, Math.min(D, MIN_LEN), D);
-  if (t1 - t0 > MAX_LEN) t0 = t1 - MAX_LEN;
-  if (t1 - t0 < MIN_LEN) t0 = Math.max(0, t1 - MIN_LEN);
+  const D = v.duration, M = lim();
+  t1 = clamp(+$('re').value, Math.min(D, M.min), D);
+  if (t1 - t0 > M.max) t0 = t1 - M.max;
+  if (t1 - t0 < M.min) t0 = Math.max(0, t1 - M.min);
   want = t1 - t0;
   $('rs').value = t0; $('re').value = t1;
   updateTrimInfo(); preview(t1);
@@ -410,15 +507,16 @@ async function run() {
   const my = ++gen;
   if (scanP) await scanP.catch(() => {});   // 방금 그만둔 분석이 영상에서 손을 떼기를 기다린다
   if (stale(my) || busy) return;
-  const p = scan(my); scanP = p;
+  v.onerror = () => { if (!stale(my) && busy === 'scanning') { gen++; fail('errOpen'); } };   // 읽는 사이 영상이 깨지면 기다리지 않고 알린다
+  const p = isCoach(take) ? scanCoach(my) : scan(my); scanP = p;
   try { await p; } finally { if (scanP === p) scanP = null; }
 }
 async function scan(my) {
   busy = 'scanning';
-  show('work'); workUI('scan'); setBar(0); setMsg('loadingAI'); lock();
+  show('work'); workUI('scan'); setBar(0); setMsg('loadingAI'); waitSay(my); lock();
   const a0 = t0, a1 = t1, tk = take;
   try {
-    painter = new Painter(cv, v.videoWidth, v.videoHeight, null, tx);
+    cv.width = 1080; cv.height = 1920; ratio(); painter = new Painter(cv, v.videoWidth, v.videoHeight, null, tx);
     let got;
     try {
       got = await extract(v, a0, a1, {
@@ -433,7 +531,7 @@ async function scan(my) {
     } catch (e) {
       if (e instanceof Stop || stale(my)) return;
       console.error(e); dlog('extract error', e);
-      return fail(/model|wasm|fetch|WebAssembly|Landmarker/i.test(String(e && e.message)) ? 'errAI' : 'err', String((e && e.message) || e).slice(0, 120));
+      return fail(...whyNot(e));
     }
     if (stale(my)) return;
     const asp = v.videoWidth / v.videoHeight;
@@ -463,6 +561,163 @@ async function scan(my) {
     if (!stale(my)) fail('err', String((e && e.message) || e).slice(0, 120));
   } finally {
     if (busy === 'scanning') { busy = ''; if (screen !== 'cam') unlock(); }
+  }
+}
+
+// ---------- 3-2. 뒤에서 찍은 메이스벨: 방망이 끝까지 따라가 스윙마다 본다 ----------
+const ERR8 = { nobody: 'errNobody', still: 'errStill8', far: 'errFar', cut: 'errCut', lost: 'errLost', front: 'errFront' };
+async function scanCoach(my) {
+  busy = 'scanning';
+  show('work'); workUI('scan'); setBar(0); setMsg('loadingAI'); waitSay(my); lock(); fontsReady();
+  const a0 = t0, a1 = t1, tk = take;
+  try {
+    painter = null; const w = watcher(cv, v.videoWidth, v.videoHeight), num = new Intl.NumberFormat(lang); ratio(); $('readN').hidden = false; $('readN').textContent = '';
+    let got, part = '', from = 0, u0 = 0;
+    try {
+      got = await read(v, a0, a1, {
+        H: tk.cm / 100, view: tk.view, sure: !!tk.sure, max: set.read || 0, log: dlog, stopped: () => stale(my),
+        say: (u, name) => {
+          if (stale(my)) return;
+          if (name !== part) { part = name; w.cut(); from = performance.now(); u0 = u; }
+          const done = (u - u0) / (1 - u0), left = done > 0.08 ? (performance.now() - from) / 1000 * (1 - done) / done : 0;   // 남은 시간은 5초 단위로
+          setBar(u); setMsg(name === 'scan' ? 'looking' : 'measuring', Math.round(u * 100), left > 4 ? 5 * Math.ceil(left / 5) : 0);
+        },
+        onFrame: (img, p) => { if (stale(my)) return; w.draw(img, p, part !== 'scan'); $('readN').textContent = tx.joints(num.format(w.read)); },
+      });
+    } catch (e) {
+      if (e instanceof Stop || stale(my)) return;
+      console.error(e); dlog('read error', e);
+      if (e instanceof Slow) return fail('errSlow');
+      return fail(...whyNot(e));
+    }
+    if (stale(my)) return;
+    if (DEV) window.__dev.raw = () => [...got.sets, ...got.rest].map(s => s.J).filter(Boolean);   // 새 시험 자료를 뜰 때(거절된 영상도)
+    if (got.why) return fail(ERR8[got.why] || 'errStill8');
+    if (set.read !== got.max) { set.read = got.max; store(KEY_SET, set); }
+    const data = { video: { w: v.videoWidth, h: v.videoHeight }, sets: got.sets.map(o => ({ id: o.id, src: o.t0, A: o.A, dark: o.dark, Q: deep(o) })), whole: a1 - a0, read: got.read };
+    setBar(1); setMsg('foundN', data.sets.reduce((n, o) => n + (o.A.hearts || []).filter(h => h.whole && h.clean).length, 0)); $('readN').textContent = tx.shooting; await takeShot(data, () => !stale(my)); if (stale(my)) return;
+    stamp = stampNow(); videoBlob = null; vsText = ''; drumPass = false;
+    busy = ''; show('coach');
+    if (!await view.open(data, coachOpt())) return fail('errCut');
+    if (stale(my)) { view.close(); return; }
+    unlock(); tried(); drumCoach(); logCoach(); drawCoach();
+    if (devOpts && devOpts.save) devSave();
+  } catch (e) {
+    console.error(e); dlog('scan error', e);
+    if (!stale(my)) fail('err', String((e && e.message) || e).slice(0, 120));
+  } finally {
+    if (busy === 'scanning') { busy = ''; if (screen !== 'cam') unlock(); }
+  }
+}
+// 앞뒤까지 되살리기(돌려 보기 · 여는 장면). 못 하면 없는 대로 간다
+const deep = o => { try { return solid(o.A, depths(o.A, o.J && o.J.wld, { tall: v.videoHeight > v.videoWidth, H: (take.cm || set.cm) / 100 })); } catch (e) { dlog('depth', e); return null; } };
+const coachOpt = () => {
+  const P = PAGE[lang], D = view.D;
+  return { lang, kg: take.kg, cm: take.cm || set.cm, tipOff: !!set.seen, demo: isDemo, vs: isDemo ? '' : vsLine(), was: isDemo || !oneWas ? '' : P.was(FILM[lang].check[oneWas.q], oneWas.a, oneWas.an, oneWas.b, oneWas.bn), drum: take.drum && !isDemo ? (drumPass ? P.drumOk(take.drum.n) : P.drumNo) : '', part: D && !D.demo && D.whole - D.read > 3 ? P.part(Math.round(D.whole), Math.round(D.read)) : '' };
+};
+const tried = () => { if (!set.tried) { set.tried = 1; store(KEY_SET, set); } };
+function drawCoach() {
+  const P = PAGE[lang];
+  $('ckDemo').hidden = !isDemo; $('ckDemo').textContent = tx.demoKg(take.kg || 8); $('ckSend').hidden = !isDemo || !!EMBED; $('ckSend').lastElementChild.textContent = tx.sendAppSub; $('ckSave').textContent = P.saveL; $('ckAgain').textContent = isDemo ? tx.goCam : mode === 'cam' ? P.again : P.other;
+  $('ckSave').parentElement.hidden = false; $('ckSave').hidden = isDemo; $('ckAgain').classList.toggle('primary', isDemo);
+  $('ckDrum').textContent = P.drum; $('ckDrum').hidden = isDemo; $('ckHome').textContent = P.home;
+  drawShot().catch(e => dlog('shot', e)); if (view.C) view.set(coachOpt());
+}
+// 북소리 통과: 평균 70점 이상이고 내 박자가 북소리에서 4% 넘게 벗어나지 않았을 때
+function drumCoach() {
+  if (!take.drum) return;
+  drumPass = view.average() >= 70 && Math.abs(view.tempo() / take.drum.rep - 1) <= 0.04;
+  if (drumPass) { const p = load(KEY_DRUM, {}); p[take.ex] = Math.max(+p[take.ex] || 0, take.drum.n); store(KEY_DRUM, p); }
+}
+// 저장용 화면(1080×1920). 보는 화면과 같은 그림을 인스타 안전 영역에 맞춰 다시 그린다
+const FILM8 = { W: 1080, top: 240, tall: 1920, mx: 110, foot: 360 };
+const coachFilm = (img, fin = false) => makeCoach(view.D.video, view.D.sets, img, { lang, kg: take.kg, cm: take.cm || set.cm, ...FILM8, open: true, fin });
+// 연속 사진: 결과를 열기 전, 영상 요소가 놀고 있을 때 한 번 만든다. 못 만들면(카메라가 움직임 · 온전한 스윙 없음) 조용히 없는 대로 간다
+async function takeShot(data, alive) {
+  dropShot(); if (devOpts && devOpts.noshot) return; let best = null; const go = async (S, k) => { for (let i = 0; i < 3; i++) { await shown(); await seekTo(v, S.src + (k + 0.5) / S.A.F); if (!v.seeking && !document.hidden) return; } throw new Error('seek'); };
+  try { const C = makeCoach(data.video, data.sets, () => v, { lang, kg: take.kg, cm: take.cm || set.cm }), fix = C.empty ? null : toFix(C.sets).pick[0]; best = C.empty ? null : pickSwing(C);
+    if (fix) try { const p = fixPlan(fix, data.video); await go(p.S, p.k); if (!alive()) return; data.fix = { key: p.key, still: grab(p, v) }; } catch (e) { dlog('fix', e); }
+    if (best) shot = await cutout(data.video, v, best, { seek: go, alive }); } catch (e) { dlog('shot', e); shot = null; }
+}
+function dropShot() { if (shot) for (const c of [shot.photo, shot.base, ...Object.values(shot.layers).map(l => l.c)]) c.width = c.height = 1; shot = null; shotBlob = null; shotKey = ''; shotSeen = false; if (shotUrl) URL.revokeObjectURL(shotUrl); shotUrl = ''; $('ckShot').hidden = true; $('shotImg').removeAttribute('src'); }
+// 결과 화면의 큰 사진: 처음 눈에 들어올 때 저장하는 영상의 끝 장면처럼 방망이가 하나씩 찍힌다. 다 찍히면 사진으로 바꾸고 캔버스를 돌려준다
+let shotSeen = false;
+function playShot() {
+  if (shotSeen || !shot || !shotBlob || !view.C || busy || calm()) return; shotSeen = true;
+  const mine = shot, c = $('shotCv'), x = (c.width = 1080, c.height = 1920, c.getContext('2d', { alpha: false })), sc = strobeScene(shot, view.C.feltT, { lang, kg: take.kg }), end = 0.2 + 0.075 * shot.kept.length + 0.5; let t0 = 0;
+  const f = n => { t0 = t0 || n; const t = (n - t0) / 1000; if (t > end || shot !== mine || busy || c.closest('[hidden]:not(canvas)')) { sc.drop(); c.hidden = true; c.width = c.height = 1; return; } sc.draw(x, t); c.hidden = false; requestAnimationFrame(f); }; requestAnimationFrame(f);
+}
+if (window.IntersectionObserver) new IntersectionObserver(L => { if (L[L.length - 1].isIntersecting) playShot(); }, { threshold: 0.6 }).observe($('ckShot'));
+// 말이나 방망이 무게가 바뀌면 글과 숫자만 다시 얹는다
+let shotKey = '';
+async function drawShot() {
+  const P = PAGE[lang], key = `${lang}|${take && take.kg}`, b = $('ckShot'); b.hidden = !shotBlob; b.querySelector('b').textContent = P.shotH; b.querySelector('small').textContent = P.shotS;
+  if (!shot || !view.C || key === shotKey) return; shotKey = key; await fontsReady(); if (!shot || key !== shotKey) return;
+  const c = poster(shot, view.C.feltT, { lang, kg: take.kg }), blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); c.width = c.height = 1; if (!blob || !shot || key !== shotKey) return;
+  shotBlob = blob; if (shotUrl) URL.revokeObjectURL(shotUrl); shotUrl = URL.createObjectURL(blob); $('shotImg').src = shotUrl; b.hidden = false; if (!$('sheet').hidden) drawSheet();
+}
+async function coachPic() {
+  const top = view.heavy(); cardBlob = null;
+  await view.pause(); await view.move(view.T > view.C.t0 + 0.05 ? view.T : top ? top.t : 0);   // 영상을 만들다 온 뒤에도 몸과 숫자가 같은 순간이게 늘 옮긴 뒤에 그린다
+  const C = coachFilm(() => (view.D.blank ? null : v), true), c = Object.assign(document.createElement('canvas'), { width: C.W, height: C.H });
+  C.draw(c.getContext('2d', { alpha: false }), view.T, 1);
+  cardBlob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+  if (cardUrl) URL.revokeObjectURL(cardUrl);
+  cardUrl = cardBlob ? URL.createObjectURL(cardBlob) : ''; if (!$('sheet').hidden) drawSheet();
+}
+// 여는 장면부터 세트마다 장면을 옮기며 녹화한다. 평균 카드가 떠 있는 동안 다음 세트로 미리 옮겨 끊기지 않게 한다
+// plan이 있으면 짧은 영상(reel.js), 없으면 세트를 전부 담는다
+// 한 장씩 그려 담는다(mp4.js). 기기가 느려도 길이와 박자가 그대로다. 못 하는 기기면 null을 주고, 그러면 아래 coachFrames가 화면을 녹화한다. plan이 있으면 짧은 영상, 없으면 세트 전부
+async function coachFilmed(C, x, plan, tick, song) {
+  const cfg = await canFilm(C.W, C.H, 30, plan ? 1e7 : 8e6); if (!cfg) return null; const O = C.open, dur = plan ? plan.dur : C.dur + TAIL, scene = plan && shot && strobeScene(shot, C.feltT, { lang, kg: take.kg }), alive = () => !aborted; C.then = plan ? { S: plan.S, k: plan.a } : null;
+  let at = null; const need = async (S, k) => { const q = S.src + (k + 0.5) / S.A.F; while (at !== q && !aborted) { await shown(); await seekTo(v, q); if (!document.hidden && !v.seeking) at = q; } };   // 화면을 끄거나 다른 앱에 갔다 왔을 때, 기기가 느려 아직 옮기는 중일 때는 그 장을 다시 찾는다(옛 장이 담기지 않게)
+  try {
+    const sound = song ? await cutSong(song, dur) : await renderBeats(plan ? plan.beats : fullBeats(C), dur);
+    return await makeFilm(cv, cfg, { dur, sound, alive, tick, draw: async t => {
+      if (scene && t < 0.02) scene.still(x);   // 첫 장은 다 만든 사진: 인스타는 첫 장을 표지로 쓰고, 끝 장면이 같은 사진이라 되풀이해 틀 때 이어진다
+      else if (t < C.t0 - 1e-6) { await need(O.S, O.k2 !== O.k1 && t > 2.9 ? O.k2 : Math.round(C.where(Math.min(t, O.drop)).k)); C.draw(x, t); }
+      else if (!plan) { const q = C.where(t); await need(q.S, Math.floor(q.k + 1e-6)); C.draw(x, Math.min(t, C.dur - 1e-3)); nameCard(x, (t - C.dur + 0.1) / 0.35); }
+      else if (t < plan.T1 - 1e-6) { const k = Math.min(plan.b, plan.a + (t - C.t0) * plan.S.A.F); await need(plan.S, Math.floor(k + 1e-6)); C.draw(x, C.timeOf(plan.S, k)); }
+      else if (scene) scene.draw(x, t - plan.T1); else { C.draw(x, C.timeOf(plan.S, plan.b)); nameCard(x, (t - plan.T1) / 0.35); }
+    } });
+  } finally { if (scene) scene.drop(); }
+}
+// 곡의 pos초부터 len초만큼. 끝 0.4초는 잦아든다
+async function cutSong({ buf, pos }, len) {
+  const oc = new OfflineAudioContext(2, Math.ceil(len * 48000), 48000), s = oc.createBufferSource(), g = oc.createGain(); s.buffer = buf; s.connect(g); g.connect(oc.destination); g.gain.setValueAtTime(1, Math.max(0, len - 0.4)); g.gain.linearRampToValueAtTime(0, len); s.start(0, pos); return oc.startRendering();
+}
+async function coachFrames(C, x, hold, onStart, tick, plan) {
+  const F = C.sets[0].A.F, g = hold.getContext('2d'), at = S => seekTo(v, S.src + (S.k0 + 0.5) / F);
+  // 영상을 b장까지 원래 속도로 틀며 한 장씩 그린다
+  const roll = (S, b, draw, begun) => new Promise((resolve, reject) => {
+    let done = false; const useV = typeof v.requestVideoFrameCallback === 'function', end = e => { if (done) return; done = true; v.pause(); e ? reject(e) : resolve(); };
+    const on = m => { const k = (m - S.src) * F; if (k >= b - 0.2) return end(); draw(clamp(k, S.k0, S.n - 1)); };
+    if (useV) { const f = (t, md) => { if (done) return; on(md.mediaTime); if (!done) v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); }
+    const loop = () => { if (done) return; if (aborted) return end(new Stop()); if (v.ended) return end(); if (!useV) on(v.currentTime); requestAnimationFrame(loop); };
+    v.play().then(() => { if (begun) begun(); requestAnimationFrame(loop); }, end);
+  });
+  const clock = (len, draw) => new Promise((resolve, reject) => { const s = performance.now(), f = () => { if (aborted) return reject(new Stop()); const e = (performance.now() - s) / 1000; if (e >= len - 1e-3) return resolve(); draw(e); requestAnimationFrame(f); }; f(); });
+  v.playbackRate = 1;
+  if (plan) {
+    const { S, a, b } = plan; C.then = { S, k: a }; const scene = shot && strobeScene(shot, C.feltT, { lang, kg: take.kg }); let on = false;
+    try {
+      await playOpening(C, v, { alive: () => !aborted, draw: t => { C.draw(x, t); if (!on) { on = true; onStart(); } tick(t); } }); if (aborted) throw new Stop();
+      if (plan.cut) { g.drawImage(v, 0, 0, hold.width, hold.height); hold.on = true; C.draw(x, C.t0 - 0.01); await seekTo(v, S.src + (a + 0.5) / F); hold.on = false; }
+      await roll(S, b, k => { C.draw(x, C.timeOf(S, k)); tick(C.t0 + (k - a) / F); });
+      await clock(plan.show, e => { if (scene) scene.draw(x, e); else { C.draw(x, C.timeOf(S, b)); nameCard(x, e / 0.35); } tick(plan.T1 + e); });
+    } finally { if (scene) scene.drop(); }
+    return;
+  }
+  if (C.open) {
+    let on = false; await playOpening(C, v, { alive: () => !aborted, draw: t => { C.draw(x, t); if (!on) { on = true; onStart(); } tick(t); } }); if (aborted) throw new Stop();
+    g.drawImage(v, 0, 0, hold.width, hold.height); hold.on = true; C.draw(x, C.t0 - 0.01); const next = at(C.sets[0]); await next; hold.on = false; onStart = () => {};
+  } else { await at(C.sets[0]); }
+  C.draw(x, C.t0);
+  for (const [i, S] of C.sets.entries()) {
+    await roll(S, S.n - 1, k => { const T = C.timeOf(S, k); C.draw(x, T); tick(T); }, () => { if (!i) onStart(); });
+    g.drawImage(v, 0, 0, hold.width, hold.height); hold.on = true;
+    const last = !C.sets[i + 1], next = last ? null : at(C.sets[i + 1]), len = S.t2 - S.t1; await clock(len + (last ? TAIL : 0), e => { C.draw(x, Math.min(S.t1 + e, S.t2 - 1e-3)); if (last) nameCard(x, (e - len + 0.1) / 0.35); tick(S.t1 + e); });
+    await next; hold.on = false;
   }
 }
 
@@ -526,26 +781,26 @@ function drawReps() {
 
 // ---------- 지난 기록 화면 ----------
 let logTab = '', clearArmed = false;
-const condKey = e => `${e.ex}|${e.view}`;
+const condKey = e => `${e.ex}|${e.view}|${e.kind || ''}`;
 function drawLog() {
   const all = logAll(), keys = [...new Set(all.map(condKey))];
   if (!keys.includes(logTab)) logTab = all.length ? condKey(all[all.length - 1]) : '';
   $('logTabs').replaceChildren(...keys.map(k => {
-    const [ex, view] = k.split('|'), b = Object.assign(document.createElement('button'), { type: 'button', textContent: `${tx.exN[ex] || tx.exN.free} · ${view === 'back' ? tx.viewBack : tx.viewFront}` });
+    const [ex, side, kind] = k.split('|'), b = Object.assign(document.createElement('button'), { type: 'button', textContent: `${tx.exN[ex] || tx.exN.free} · ${kind ? tx.scoreTab : side === 'back' ? tx.viewBack : tx.viewFront}` });
     b.setAttribute('aria-pressed', String(k === logTab));
     b.addEventListener('click', () => { logTab = k; drawLog(); });
     return b;
   }));
-  const rows = all.filter(e => condKey(e) === logTab), c = $('logCv');
-  c.hidden = rows.length < 2;
-  if (rows.length >= 2) logPlot(c.getContext('2d'), c.width, c.height, rows.slice(-12));
+  const rows = all.filter(e => condKey(e) === logTab), end = rows[rows.length - 1], line = rows.filter(e => e.std === end.std && e.eng === end.eng), c = $('logCv');   // 기준이나 엔진 판이 다른 점수는 한 선에 잇지 않는다(목록에는 모두 있다)
+  c.hidden = line.length < 2;
+  if (line.length >= 2) logPlot(c.getContext('2d'), c.width, c.height, line.slice(-12).map(e => (e.kind ? { pct: e.score } : e)), end.kind ? 0 : 80);
   const fmt = new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   $('logRows').replaceChildren(...(rows.length ? rows.slice().reverse().map(e => {
     const row = document.createElement('div');
     row.className = 'log-row';
-    const what = `${tx.cardLine(e.ex, e.kg, e.n)} · ${tx.secFmt(nf(lang, e.per, 1))}${e.drum ? ` · ${tx.stepN(e.drum)}` : ''}`;
+    const what = e.kind ? [`${tx.exN[e.ex]}${e.kg ? ` ${e.kg}kg` : ''}`, tx.swings(e.n), e.load ? `${PAGE[lang].heavy} ${e.kg ? `${Math.round(e.load * e.kg)}kg` : `${nf(lang, e.load, 1)}×`}` : '', e.drum ? tx.stepN(e.drum) : ''].filter(Boolean).join(' · ') : `${tx.cardLine(e.ex, e.kg, e.n)} · ${tx.secFmt(nf(lang, e.per, 1))}${e.drum ? ` · ${tx.stepN(e.drum)}` : ''}`, val = e.kind ? e.score : e.pct;
     row.append(Object.assign(document.createElement('span'), { className: 'when', textContent: fmt.format(new Date(e.at)) }),
-      Object.assign(document.createElement('span'), { className: `pct${e.pct == null ? ' none' : e.pct >= 80 ? ' ice' : ''}`, textContent: e.pct == null ? tx.practice : `${e.pct}%` }),
+      Object.assign(document.createElement('span'), { className: `pct${val == null ? ' none' : !e.kind && val >= 80 ? ' ice' : ''}`, textContent: val == null ? tx.practice : e.kind ? tx.points(val) : `${val}%` }),
       Object.assign(document.createElement('span'), { className: 'what', textContent: what }));
     return row;
   }) : [Object.assign(document.createElement('p'), { className: 'fine', textContent: tx.logEmpty })]));
@@ -668,16 +923,17 @@ function endCard() {
     requestAnimationFrame(f);
   });
 }
-async function render() {
+async function render(kind) {
+  if (screen === 'coach' || view.C) return renderCoach(view.C && view.C.open ? kind : 'full');
   if (busy || !an || !res) return;
   busy = 'rendering'; aborted = false; hiddenStop = false;
   show('work'); workUI('render'); setBar(0); setMsg('rendering'); lock();
   videoBlob = null;
   const chunks = [];
-  let rc = null, src = null, failed = null, stopped = null;
+  let rc = null, src = null, failed = null, stopped = null, broke = null;
   try {
     const snap = painter && painter.snap;   // 기록 카드에 쓴 한 장은 이어서 들고 간다
-    painter = new Painter(cv, v.videoWidth, v.videoHeight, an, tx, res, { ex: take.ex, kg: take.kg });
+    cv.width = 1080; cv.height = 1920; ratio(); painter = new Painter(cv, v.videoWidth, v.videoHeight, an, tx, res, { ex: take.ex, kg: take.kg });
     painter.snap = snap || null;
     await seekTo(v, t0);
     painter.frame(v, t0);
@@ -698,6 +954,7 @@ async function render() {
     if (rc) {
       rc.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
       stopped = new Promise(r => { rc.onstop = r; });
+      rc.onerror = e => { broke = (e && e.error) || new Error('recorder'); aborted = true; };
       await playThrough(() => {
         rc.start(1000);
         if (mus) {
@@ -709,38 +966,84 @@ async function render() {
       await endCard();
     }
   } catch (e) { failed = e; }
+  await finishRender(rc, src, stopped, broke || failed, chunks, 'result');
+}
+async function finishRender(rc, src, stopped, failed, chunks, home, made, kind) {
   try { if (src) src.stop(); } catch (e) { /* 이미 멈춤 */ }
   if (rc) {
     try { if (rc.state !== 'inactive') rc.stop(); else if (rc.onstop) rc.onstop(); } catch (e) { if (rc.onstop) rc.onstop(); }
     await stopped;
+    if (!failed && !chunks.length) failed = new Error('empty');
   }
   busy = ''; unlock();
   const back = screen === 'work';   // 만드는 사이 처음으로 갔으면 그대로 둔다
-  if (!rc || failed) {
+  if ((!rc && !made) || failed) {
     if (failed && !(failed instanceof Stop)) { console.error(failed); dlog('render error', failed); }
     if (!back) return;
-    show('result');
-    if (!rc) { openSheet(); $('sheetMsg').textContent = tx.errNoRec; $('makeVideo').hidden = true; }
+    show(home);
+    if (!rc && !(failed instanceof Stop)) { openSheet(); $('sheetMsg').textContent = tx.errNoRec; $('makeVideo').hidden = true; }
     else if (hiddenStop) { openSheet(); $('sheetMsg').textContent = tx.errHidden; }
     else if (!(failed instanceof Stop)) { openSheet(); $('sheetMsg').textContent = tx.err(String((failed && failed.message) || failed).slice(0, 80)); }
     return;
   }
-  const type = (rc.mimeType || mimeUsed || 'video/webm').split(';')[0];
-  videoBlob = new Blob(chunks, { type });
+  const type = made ? made.type : (rc.mimeType || mimeUsed || 'video/webm').split(';')[0];
+  videoBlob = made || new Blob(chunks, { type }); if (kind) filmKind = kind;   // 새 영상이 다 된 뒤에야 앞의 것을 바꾼다
   if (outUrl) URL.revokeObjectURL(outUrl);
   outUrl = URL.createObjectURL(videoBlob);
   out.src = outUrl;
-  if (back) { show('result'); openSheet(); $('sheetMsg').textContent = /webm/.test(type) ? tx.webmNote : ''; }
+  if (back) { show(home); openSheet(); $('sheetMsg').textContent = /webm/.test(type) ? tx.webmNote : ''; }
   if (devOpts && devOpts.save) devSave();
 }
-function openSheet() {
-  $('sheet').hidden = false;
-  const has = !!videoBlob;
-  $('cardImg').hidden = has; out.hidden = !has;
-  $('makeVideo').hidden = has; $('saveVideo').hidden = !has;
-  $('saveCard').classList.toggle('primary', !has);
-  $('sheetMsg').textContent = '';
-  if (has) out.play().catch(() => {});
+async function renderCoach(kind = 'short') {
+  if (busy || !view.C) return;
+  const T = view.T; await view.pause();
+  busy = 'rendering'; aborted = false; hiddenStop = false;
+  show('work'); workUI('render'); setBar(0); setMsg('rendering'); lock();
+  const chunks = [], hold = Object.assign(document.createElement('canvas'), { width: v.videoWidth, height: v.videoHeight });
+  let rc = null, src = null, snd = null, failed = null, stopped = null, broke = null, made = null;
+  try {
+    const C = coachFilm(() => (hold.on ? hold : v)), x = cv.getContext('2d'), S0 = C.sets[0]; cv.width = C.W; cv.height = C.H; ratio();
+    const plan = kind === 'short' ? reelPlan(C, shot) : null, total = plan ? plan.dur : C.dur + TAIL;
+    // 북소리에 맞춰 찍은 한 세트면 곡을 실제로 나온 자리에 다시 얹는다
+    let song = null, mus = null;
+    if (!plan && take.drum && C.sets.length === 1) {
+      const from = S0.src + S0.k0 / S0.A.F, ms = take.drum.m0, pl = drumPlan(take.drum.n, take.drum.rep * (1 + STEP_UP * (take.drum.n - 1)));
+      const lead = from - ms - C.t0, pos = lead + pl.bar * Math.max(0, Math.ceil(-lead / pl.bar));   // 저장한 영상의 0초가 곡의 몇 초인가. 여는 장면만큼 앞당기되 마디가 맞게 민다
+      try { const buf = await renderMusic({ ...pl, bars: Math.max(1, Math.ceil((pos + C.dur + TAIL) / pl.bar)) }, pos + C.dur + TAIL + 1); if (buf) song = { buf, pos }; } catch (e) { dlog('music error', e); }
+    }
+    if (!(devOpts && devOpts.rec)) { try { made = await coachFilmed(C, x, plan, t => setBar(t / total), song); } catch (e) { dlog('film', e); console.warn(e); made = null; } if (aborted) throw new Stop(); }   // 안 되면 아래에서 화면을 녹화한다
+    if (!made && song) { const ac = ensureAudio(); if (ac && ac.createMediaStreamDestination) mus = { ac, buf: song.buf, dest: ac.createMediaStreamDestination(), offset: song.pos, delay: 0 }; }
+    // 북을 따로 맞춘 세트가 아니면 스윙이 직접 북을 친다: 가장 무거운 순간마다 한 번
+    let dest = mus && mus.dest; if (!mus && !made) { const ac = ensureAudio(); try { if (ac && ac.createMediaStreamDestination) { dest = ac.createMediaStreamDestination(); snd = drummer(ac, [dest, ac.destination], plan ? plan.beats : fullBeats(C)); } } catch (e) { dlog('sound', e); dest = snd = null; } }
+    if (!made) { rc = makeRecorder(dest && dest.stream.getAudioTracks()[0]); if (!rc && dest) { mus = snd = null; rc = makeRecorder(); } }
+    if (rc) {
+      rc.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      stopped = new Promise(r => { rc.onstop = r; });
+      rc.onerror = e => { broke = (e && e.error) || new Error('recorder'); aborted = true; };
+      await coachFrames(C, x, hold, () => { rc.start(1000); if (mus) { src = mus.ac.createBufferSource(); src.buffer = mus.buf; src.connect(mus.dest); src.connect(mus.ac.destination); src.start(mus.ac.currentTime + mus.delay, mus.offset); } }, t => { setBar(t / total); if (snd) snd.at(t); }, plan);
+    }
+  } catch (e) { failed = e; }
+  if (snd) setTimeout(() => snd.stop(), 900);
+  await finishRender(rc, src, stopped, broke || failed, chunks, 'coach', made, kind);
+  if (screen === 'coach') view.move(T);
+}
+function openSheet(which) {
+  const c8 = !!view.C; pic = !c8 ? '' : which === 'shot' ? 'shot' : videoBlob ? 'film' : shotBlob ? 'shot' : 'now';
+  if (c8) { cardBlob = null; coachPic().catch(e => dlog('pic', e)); }
+  $('sheet').hidden = false; $('sheetMsg').textContent = ''; drawSheet();
+}
+// 저장 창: 코치 화면이면 그림을 골라 가며 본다(분석 영상 · 연속 사진 · 이 장면)
+function drawSheet() {
+  const c8 = !!view.C, has = !!videoBlob, film = c8 ? pic === 'film' : has, P = PAGE[lang], tabs = [['film', has], ['shot', !!shotBlob], ['now', true]].filter(o => o[1]);
+  $('picTabs').hidden = !c8 || tabs.length < 2; $('picTabs').replaceChildren(...tabs.map(([id]) => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: P.pics[id] }); b.setAttribute('aria-pressed', String(id === pic)); b.addEventListener('click', () => { pic = id; $('sheetMsg').textContent = ''; drawSheet(); }); return b; }));
+  if (c8) { const u = pic === 'shot' ? shotUrl : cardUrl; if (u && $('cardImg').getAttribute('src') !== u) $('cardImg').src = u; $('cardImg').style.visibility = pic === 'now' && !cardBlob ? 'hidden' : ''; $('cardImg').alt = P.pics[film ? 'now' : pic]; }
+  $('cardImg').hidden = film; out.hidden = !film; $('makeVideo').hidden = has || isDemo; $('saveCsv').hidden = isDemo; $('sendApp').hidden = !!EMBED; $('sendApp').lastElementChild.textContent = tx.sendAppSub; $('saveVideo').hidden = !film;
+  // 영상은 두 가지다: 자랑하기 좋은 짧은 것, 세트를 전부 담은 것
+  const q = c8 && !isDemo && reelPlan(view.C, shot), secs = [q ? Math.round(q.dur) : 0, c8 ? Math.round(view.C.dur + TAIL) : 0], other = has && filmKind === 'full' ? 'short' : 'full', [m1, m2] = $('makeVideo').children;
+  m1.textContent = q ? P.mk(secs[0]) : tx.saveVideo; m2.textContent = q ? P.mkS : tx.saveVideoSub; $('makeFull').dataset.k = other; $('makeFull').textContent = other === 'full' ? P.mkAll(secs[1]) : P.mk(secs[0]); $('makeFull').hidden = !q || (other === 'full' && secs[1] - secs[0] < 4);
+  $('saveCardT').textContent = c8 ? P.picGo : tx.saveCard; $('saveCardS').textContent = c8 ? (pic === 'shot' ? P.shotS : tx.savePicSub) : tx.saveCardSub;
+  $('saveCard').hidden = c8 && film; $('saveCard').disabled = c8 && pic === 'now' && !cardBlob; $('saveCard').classList.toggle('primary', !film);
+  if (film) out.play().catch(e => { if (e && e.name === 'NotAllowedError') { out.muted = true; return out.play(); } }).catch(() => {}); else out.pause();
 }
 function closeSheet() { $('sheet').hidden = true; try { out.pause(); } catch (e) { /* 없음 */ } }
 const ext = type => (/mp4/.test(type || '') ? 'mp4' : 'webm');
@@ -760,23 +1063,34 @@ async function save(blob, name) {
   const a = document.createElement('a'), u = URL.createObjectURL(blob);
   a.href = u; a.download = name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 60000);
-  say('saved');
+  if (iabApp) $('sheetMsg').textContent = tx.inApp(tx.apps[iabApp]); else say('saved');   // 인스타 · 카톡 안에서는 내려받기가 조용히 막힐 수 있다
 }
-$('saveCard').addEventListener('click', () => save(cardBlob, `ai-motion-${stamp}.png`));
+$('saveCard').addEventListener('click', () => (view.C && pic === 'shot' ? save(shotBlob, `ai-motion-swing-${stamp}.jpg`) : save(cardBlob, `ai-motion-${stamp}.${view.C ? 'jpg' : 'png'}`)));
+$('ckShot').addEventListener('click', () => openSheet('shot'));
 $('saveVideo').addEventListener('click', () => save(videoBlob, `ai-motion-${stamp}.${ext(videoBlob && videoBlob.type)}`));
-$('saveCsv').addEventListener('click', () => { if (an && res) save(new Blob(['﻿' + toCSV(an, res)], { type: 'text/csv' }), `ai-motion-${stamp}.csv`); });
-$('makeVideo').addEventListener('click', () => { ensureAudio(); render(); });
+$('saveCsv').addEventListener('click', () => { if (view.C) save(new Blob(['\ufeff' + coachCSV(view.C.sets, take.kg)], { type: 'text/csv' }), `ai-motion-${stamp}.csv`); else if (an && res) save(new Blob(['﻿' + toCSV(an, res)], { type: 'text/csv' }), `ai-motion-${stamp}.csv`); });
+// 친구에게 앱 주소만 보낸다. 영상 · 사진 · 기록은 실리지 않는다. 보내기 창이 없는 기기에서는 주소를 복사한다
+async function sendApp(b) {
+  const url = location.origin + location.pathname.replace(/index\.html$/, ''), text = tx.title.replace(/\s*\n\s*/g, ' ');
+  if (navigator.share) { try { await navigator.share({ title: 'AI Motion', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); b.lastElementChild.textContent = tx.linkCopied; } catch (e) { b.lastElementChild.textContent = url; }
+}
+for (const id of ['sendApp', 'ckSend']) $(id).addEventListener('click', () => sendApp($(id)));
+const make = kind => { ensureAudio(); out.muted = false; v.play().catch(() => {}); v.pause(); render(kind); };
+$('makeVideo').addEventListener('click', () => make('short')); $('makeFull').addEventListener('click', () => make($('makeFull').dataset.k));   // 저전력 모드의 아이폰: 누른 순간에 재생 허락을 받아 둔다
 $('sheetClose').addEventListener('click', closeSheet);
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
 
 // ---------- 예시 결과(방덕의 실제 영상을 같은 계산으로 잰 값. 영상은 싣지 않는다) ----------
 async function openDemo() {
   try {
-    const my = ++gen;
-    const d = await (await fetch(new URL('../demo/demo.json', import.meta.url))).json();
-    if (stale(my) || busy) return;
-    res = d.res; an = null; take = { ...d.take, drum: null, how: 'demo' }; isDemo = true; vsText = ''; videoBlob = null;
-    show('result'); drawResult(true);
+    const my = ++gen, was = screen;
+    const d = await (await fetch(new URL('../demo/mace.json?v=10', import.meta.url))).json();
+    if (stale(my) || busy || screen !== was) return;
+    res = an = null; take = { ex: 'mace', kg: 8, cm: d.cm, view: 'back', drum: null, how: 'demo' }; isDemo = true; vsText = ''; videoBlob = null; stamp = stampNow();
+    show('coach');
+    dropShot(); if (!await view.open({ demo: true, blank: true, video: d.video, sets: d.sets.map(unpackSet) }, coachOpt()) || stale(my)) return view.close();
+    tried(); drawCoach();
   } catch (e) { dlog('demo', e); }
 }
 
@@ -825,21 +1139,24 @@ function inAppSetup() {
 
 // ---------- 단추 ----------
 let hiddenStop = false;
-function goHome() { gen++; if (busy === 'rendering') aborted = true; closeCam(); closeSheet(); if (!busy) unlock(); drumN = 0; show('home'); }
+function goHome() { gen++; oneQ = ''; if (busy === 'rendering') aborted = true; closeCam(); closeSheet(); if (!busy) unlock(); drumN = 0; show('home'); }
 function startAgain(keepDrum) {
   gen++;
-  if (!keepDrum) drumN = 0;   // 북소리 판이 오류로 끝나 「다시 하기」를 누르면 같은 단으로 다시 찍는다
+  oneQ = ''; if (!keepDrum) drumN = 0;   // 북소리 판이 오류로 끝나 「다시 하기」를 누르면 같은 단으로 다시 찍는다
   if (isDemo) { mode = 'cam'; show('setup'); } else if (mode === 'cam') openCam(); else fileIn.click();
 }
 $('goCam').addEventListener('click', () => { ensureAudio(); mode = 'cam'; drumN = 0; show('setup'); });
 $('goFile').addEventListener('click', () => { mode = 'file'; drumN = 0; show('setup'); });
 $('goDemo').addEventListener('click', openDemo);
 $('goLog').addEventListener('click', () => show('log'));
-$('kgDown').addEventListener('click', () => kgStep(-1));
-$('kgUp').addEventListener('click', () => kgStep(1));
+hold('mineDown', () => mineStep(-1)); hold('mineUp', () => mineStep(1)); hold('kgDown', () => kgStep(-1)); hold('kgUp', () => kgStep(1)); hold('cmDown', () => cmStep(-1)); hold('cmUp', () => cmStep(1));
+$('ckSave').addEventListener('click', () => openSheet());
+$('ckAgain').addEventListener('click', () => startAgain(false));
+$('ckDrum').addEventListener('click', () => { ensureAudio(); show('drum'); });
+$('ckHome').addEventListener('click', goHome);
 $('viewBack').addEventListener('click', () => { set.view = 'back'; store(KEY_SET, set); drawSetup(); });
 $('viewFront').addEventListener('click', () => { set.view = 'front'; store(KEY_SET, set); drawSetup(); });
-$('setupNext').addEventListener('click', () => { ensureAudio(); if (mode === 'cam') openCam(); else fileIn.click(); });
+$('setupNext').addEventListener('click', () => { if (isCoach(set) && set.kg.mace == null) { $('kgHint').textContent = tx.kgPick; $('kgHint').classList.add('ask'); $('kgField').scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); return; } ensureAudio(); if (mode === 'cam') openCam(); else fileIn.click(); });
 $('setupBack').addEventListener('click', goHome);
 fileIn.addEventListener('change', () => { const f = fileIn.files && fileIn.files[0]; fileIn.value = ''; if (f) useFile(f, {}); });
 $('recBtn').addEventListener('click', () => {
@@ -852,31 +1169,47 @@ $('camFlip').addEventListener('click', () => { camFacing = camFacing === 'user' 
 $('camBack').addEventListener('click', () => { closeCam(); unlock(); show(drumN ? 'drum' : 'setup'); });
 $('go').addEventListener('click', () => { ensureAudio(); run(); });
 $('cancel').addEventListener('click', () => { if (busy === 'rendering') aborted = true; else goHome(); });
-$('retry').addEventListener('click', () => startAgain(true));
+$('retry').addEventListener('click', () => (msgKey === 'errLoad' ? run() : startAgain(true)));   // 통신 때문에 멈췄으면 있던 영상을 그대로 다시 본다(찍은 영상은 저장되지 않아 다시 찍어야 하므로)
+// 앞모습으로 다시 읽기: 고른 영상이면 볼 구간을 정하게 하고, 방금 찍은 것이면 바로 읽는다
+$('toFront').addEventListener('click', () => { if (busy || !file) return; take = { ...take, view: 'front', drum: null }; useFile(file, { cam: true, t0, auto: take.how === 'cam' }); });
+$('sureBack').addEventListener('click', () => { if (busy || !file) return; take = { ...take, sure: true }; run(); });   // 뒤에서 찍은 것이 맞다: 앞뒤를 묻지 않고 다시 읽는다
 $('again').addEventListener('click', () => startAgain(false));
 $('withDrum').addEventListener('click', () => { ensureAudio(); show('drum'); });
 $('seeReps').addEventListener('click', () => show('reps'));
-$('openSave').addEventListener('click', openSheet);
+$('openSave').addEventListener('click', () => openSheet());
 $('resHome').addEventListener('click', goHome);
 $('repsBack').addEventListener('click', () => show('result'));
 $('logBack').addEventListener('click', () => show('home'));
-$('drumBack').addEventListener('click', () => { stopDrum(); show(res && res.ok ? 'result' : 'home'); });
+$('drumBack').addEventListener('click', () => { stopDrum(); show(view.C ? 'coach' : res && res.ok ? 'result' : 'home'); });
 $('drumStart').addEventListener('click', () => { ensureAudio(); stopDrum(); drumN = drumSel; mode = 'cam'; openCam(); });
 for (const b of document.querySelectorAll('.lang button')) b.addEventListener('click', () => {
   if (busy || !LANGS.includes(b.dataset.l) || b.dataset.l === lang) return;
   lang = b.dataset.l; tx = texts(lang); applyText();
   if (res && an && !isDemo && painter && painter.snap) makeCard();
+  if (view.C) videoBlob = null;   // 저장한 영상의 글은 만든 때의 말이라 다시 만들게 한다
 });
 
-inAppSetup();
+if (EMBED) {
+  document.body.classList.add('embed');
+  if (BACK) document.body.classList.add('alone');   // 창틀 없이 한 화면으로 열렸다: 시계 · 노치 자리를 스스로 비운다
+  const b = $('leave'); b.hidden = !BACK; b.addEventListener('click', () => { location.replace(BACK); });   // 이력을 더 쌓지 않는다: 돌아간 뒤 「뒤로」를 눌러도 이 화면으로 다시 오지 않게
+} else inAppSetup();
 applyText();
 show('home');
+tell('ready');
 
 // ---------- 이 컴퓨터에서 시험할 때만: ?src=시험영상&t0=&t1=&ex=&view=&auto=1&save=1&video=1 · ?screen=이름 · ?demo=1 ----------
 async function devSave() {
   const id = stamp || stampNow();
   const post = (name, body) => fetch(`/__save?name=${encodeURIComponent(name)}`, { method: 'POST', body });
   if (videoBlob) { await post(`out-${id}.${ext(videoBlob.type)}`, videoBlob); await post(`report-video-${id}.json`, JSON.stringify({ mime: mimeUsed, videoType: videoBlob.type, videoSize: videoBlob.size, log: devLog }, null, 1)); return; }
+  if (view.C) {
+    const C = view.C, sum = C.sets.map(S => ({ id: S.id, src: S.src, dur: +(S.t1 - S.t0).toFixed(2), one: S.A.one, alt: S.A.alt, avg: S.G.avg, scores: S.reps.map(r => r.score), checks: S.reps.map(r => Object.fromEntries(Object.entries(r.c).map(([q, c]) => [q, [Number.isFinite(c.v) ? +c.v.toFixed(2) : null, c.s]]))) }));
+    if (!devOpts.nopic) { await coachPic(); await post(`card-${id}.jpg`, cardBlob); }
+    await post(`report-${id}.json`, JSON.stringify({ ua: navigator.userAgent, screen, take, avg: view.average(), heavy: view.heavy(), dur: C.dur, VH: C.VH, sets: sum, log: devLog }, null, 1));
+    if (devOpts.video) renderCoach();
+    return;
+  }
   if (cardBlob) await post(`card-${id}.png`, cardBlob);
   if (an && res) await post(`data-${id}.csv`, new Blob([toCSV(an, res)], { type: 'text/csv' }));
   await post(`report-${id}.json`, JSON.stringify({ ua: navigator.userAgent, screen, msg: $('msg').textContent, cardSize: cardBlob && cardBlob.size, take, res: res && { ...res, hands: undefined }, log: devLog }, null, 1));
@@ -884,10 +1217,14 @@ async function devSave() {
 }
 if (DEV) {
   const q = new URLSearchParams(location.search), src = q.get('src');
-  devOpts = { t0: +q.get('t0') || 0, t1: +q.get('t1') || 0, auto: q.get('auto') === '1', save: q.get('save') === '1', video: q.get('video') === '1', count: +q.get('count') || 0, take: +q.get('take') || 0 };
+  devOpts = { t0: +q.get('t0') || 0, t1: +q.get('t1') || 0, auto: q.get('auto') === '1', save: q.get('save') === '1', video: q.get('video') === '1', count: +q.get('count') || 0, take: +q.get('take') || 0, nopic: q.get('nopic') === '1', rec: q.get('rec') === '1', noshot: q.get('noshot') === '1' };
+  if (+q.get('cm') && !EMBED) set.cm = +q.get('cm');
+  if (q.has('kg') && !EMBED) set.kg = { ...set.kg, mace: +q.get('kg') };
   if (EXS.includes(q.get('ex'))) set.ex = q.get('ex');
   if (q.has('view')) set.view = q.get('view') === 'front' ? 'front' : 'back';
-  window.__dev = { use: (f, o) => useFile(f, o), home: () => goHome(), screen: () => screen, busy: () => busy, res: () => res, video: () => videoBlob, card: () => cardBlob, show, log: () => devLog, openSheet };
+  window.__dev = { view, hero: stageHero, take: () => take,
+    // 읽어 둔 값으로 결과 화면만 연다(시험용)
+    coach: async (blob, sets, o = {}) => { gen++; isDemo = false; take = { ex: 'mace', kg: o.kg || 0, cm: o.cm || 170, view: 'back', how: 'file', drum: o.drum || null }; mode = 'file'; v.src = srcUrl = URL.createObjectURL(blob); await new Promise(r => { v.onloadeddata = r; v.load(); }); stamp = stampNow(); const D = { video: { w: v.videoWidth, h: v.videoHeight }, sets, whole: o.whole || 0, read: o.read || 0 }; await takeShot(D, () => true); show('coach'); const good = await view.open(D, coachOpt()); if (good) { logCoach(); drawCoach(); } return good; }, use: (f, o) => useFile(f, o), home: () => goHome(), screen: () => screen, busy: () => busy, res: () => res, video: () => videoBlob, card: () => cardBlob, show, log: () => devLog, openSheet };
   if (q.get('demo') === '1') openDemo().then(() => { if (SCREENS.includes(q.get('screen'))) show(q.get('screen')); });
   else if (src && /^[\w./-]+$/.test(src)) fetch(src).then(r => r.blob()).then(b => useFile(new File([b], src.split('/').pop(), { type: b.type || 'video/mp4' }), devOpts));
   else if (SCREENS.includes(q.get('screen'))) { if (q.get('screen') === 'cam') openCam(); else show(q.get('screen')); }

@@ -4,7 +4,7 @@
 //  · 영상을 틀어 놓고 따라가며 찾지 않고, 1/15초 자리마다 그 장면으로 옮겨서 찾는다(기기 빠르기와 상관없이 같은 장).
 //  · 장면 옮기기가 너무 느린 기기에서만 옛 방식(틀면서 찾기)으로 바꾸고, 결과에 그 사실을 남긴다.
 import { PoseLandmarker, FilesetResolver } from '../mp/vision_bundle.js';
-import { FPS } from './metrics.js?v=9';
+import { FPS } from './metrics.js?v=10';
 
 export const ENGINE = 'v7.0';
 const MODELS = ['pose_landmarker_full.task', 'pose_landmarker_lite.task'];   // 앞의 것이 없으면 뒤의 것

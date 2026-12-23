@@ -1,6 +1,9 @@
-# AI 모션 · 중심화 30초 (AI Motion)
+# AI 모션 (AI Motion)
 
-방망이(메이스벨 · 클럽벨 · 페르시안밀 · 인디언클럽)를 돌리는 모습을 30초 찍으면, 한 회 한 회가 같은 길 · 같은 박자로 이어지는지 재서 **중심화 %** 로 보여 주는 웹앱입니다.
+방망이를 돌리는 모습을 휴대폰으로 찍거나 찍어 둔 영상을 고르면, 움직임을 재서 보여 주는 웹앱입니다. 결과 화면은 둘입니다.
+
+- **뒤에서 찍은 메이스벨 → 코치 화면.** 영상 위에 관절선과 방망이 끝의 길을 그리고, 스윙마다 여덟 가지를 점검해 100점으로 매깁니다. 손에 걸리는 무게(체감 무게)와 관절 각도가 장면마다 바뀌고, 영상을 누르면 멈추면서 그 순간의 무게가 나옵니다. 멈춘 채 방망이 끝을 잡고 밀면 무게가 따라 바뀌고, 「돌려 보기」를 누르면 같은 순간을 옆 · 앞 · 위에서 봅니다.
+- **그 밖의 도구 · 앞에서 찍은 영상 → 중심화 %.** 한 회 한 회가 같은 길 · 같은 박자로 이어지는지 봅니다.
 
 - 영상은 기기 밖으로 나가지 않습니다. 영상을 받아 가는 서버가 없고, 페이지가 다른 곳으로 연결하지 못하게 막아 두었습니다(Content-Security-Policy). 기록도 그 기기(localStorage)에만 남습니다.
 - 숫자는 카메라 한 대의 영상에서 관절 자리를 찾아 어림한 값입니다. 건강이나 몸 상태를 판단하지 않습니다.
@@ -8,31 +11,73 @@
 ## 쓰는 법
 
 1. 주소를 휴대폰 브라우저(사파리 · 크롬)로 엽니다. 인스타그램 · 카카오톡 안에서 열렸다면 위에 뜨는 「브라우저로 열기」를 누르세요.
-2. 「지금 찍기」 → 도구 · 무게 · 찍는 방향을 고릅니다. 무게는 기록에만 남고 점수에는 들어가지 않습니다.
-3. 휴대폰을 세워 두고 온몸 · 발 · 밝기 · 거리 표시가 켜지는지 봅니다. 「10초 뒤 시작」을 누르고 자리로 가면 소리로 세어 주고, 30초를 찍습니다.
-4. 결과: 중심화 % · 축 · 궤적 · 리듬 막대 · 「다음엔 이것 하나」. 「한 회씩 보기」에서 가장 같은 길과 가장 벌어진 길을 겹쳐 볼 수 있습니다.
-5. 「저장」에서 기록 카드(이미지) · 분석 영상 · 숫자 표(CSV)를 받습니다. 「지난 기록」은 같은 도구 · 같은 방향끼리 이어서 보여 줍니다.
+2. 「지금 찍기」 → 도구 · 무게 · 키 · 찍는 방향을 고릅니다. 무게와 키는 점수에 들어가지 않습니다. 무게를 모르면 「모름」을 누르세요. 그러면 kg 대신 「방망이의 몇 배」로 보여 줍니다. 메이스벨을 뒤에서 찍으면 무게는 체감 무게를 kg으로, 키는 폭과 속도를 cm · m/s로 보여 주는 데 씁니다.
+3. 휴대폰을 세워 두고 온몸 · 발 · 밝기 · 거리 표시가 켜지는지 봅니다. 「10초 뒤 시작」을 누르고 자리로 가면 소리로 세어 주고, 메이스벨(뒤에서)은 15초, 나머지는 30초를 찍습니다.
+4. 결과(메이스벨): 영상을 누르면 멈추고 그 순간의 무게가 나옵니다. 아래 막대를 밀면 다른 순간으로 갑니다. 영상 바로 아래에 「다음 세트에는 이것 하나」가 있고, 그 아래로 무게 곡선 · 고칠 것 · 여덟 가지 점검 · 재는 방법이 이어집니다.
+   결과(나머지): 중심화 % · 축 · 궤적 · 리듬 막대 · 「다음엔 이것 하나」. 「한 회씩 보기」에서 가장 같은 길과 가장 벌어진 길을 겹쳐 볼 수 있습니다.
+5. 「사진 · 영상 저장」에서 연속 사진 · 지금 보는 장면 · 15초쯤 되는 분석 영상 · 숫자 표(CSV)를 받습니다. 「지난 기록」은 같은 도구 · 같은 방향끼리 이어서 보여 줍니다.
 6. 「북소리에 맞춰 도전」: 지난 기록의 내 박자에서 시작해 한 단마다 5%씩 빨라지는 북소리(1~4단)에 맞춰 찍습니다.
 
-이미 찍어 둔 영상은 「영상 고르기」로 불러와 구간(10~45초)을 정하면 됩니다.
+이미 찍어 둔 영상은 「영상 고르기」로 불러옵니다. 메이스벨(뒤에서)은 90초까지 앱이 스윙이 잘 보이는 곳을 스스로 찾고, 나머지는 구간(10~45초)을 정합니다.
 
 ### 잘 나오게 찍는 법
 
 - 머리 위 도구 자리부터 발끝까지 화면에 다 들어오게, 휴대폰은 움직이지 않게 세워 두고, 밝은 곳에서, 한 사람만
 - 뒤에서 찍으면 도구가 몸에 덜 가려집니다. 「찍는 방향」을 「뒤에서」로 고르세요.
-- 같은 동작을 쉬지 않고 이어 갑니다. 8회(한 회가 2.5초 넘는 느린 동작은 6회)부터 %가 나오고, 그보다 적으면 「연습 기록」으로 남습니다.
+- 메이스벨은 방망이가 지나가는 자리까지(좌우로 두 팔 너비쯤) 화면에 넣습니다. 세 번 넘게 이어서 스윙하면 됩니다. 휴대폰을 3m 넘게 떨어뜨려 허리 높이(1m쯤)에 세우면 돌려 보기가 덜 틀립니다.
+- 중심화 %는 같은 동작을 쉬지 않고 이어 갑니다. 8회(한 회가 2.5초 넘는 느린 동작은 6회)부터 %가 나오고, 그보다 적으면 「연습 기록」으로 남습니다.
 
-## 중심화 %는 이렇게 나옵니다
+## 코치 화면은 이렇게 나옵니다 (뒤에서 찍은 메이스벨)
+
+1. **훑기**: 초당 5장을 보며 장면이 바뀌는 곳과 머리부터 무릎까지 보이는 곳을 찾고, 두 손의 높이가 어떻게 움직이는지 적어 둡니다. 두 손이 쉬지 않고 움직이는 토막만 남기고, 길면 가장 많이 움직인 30초를 고릅니다. 장면을 옮기는 데 오래 걸리는 기기나 영상이면 20초, 12초로 줄입니다(재는 방법은 그대로).
+2. **따라가기**: 고른 토막을 1/30초마다 봅니다. 관절은 MediaPipe로 찾습니다. 방망이 끝은 배경과 다른 곳을 찾아 손에서 뻗은 길 가운데 가장 매끄럽게 이어지는 길을 고릅니다(테이프 없이, `js/track.js`).
+3. **스윙 나누기**: 방망이 끝이 어깨 위에서 떨어져 가장 낮은 곳을 초속 1m보다 빠르게 지나고 다시 어깨 위로 올라와야 한 번으로 셉니다. 늘어뜨린 채 서 있기 · 내려놓기는 세지 않습니다. 쉬는 시간은 스윙에 넣지 않습니다. 앞뒤가 잘렸거나 끝까지 안 보인 스윙은 채점하지 않습니다.
+4. **거절하기**: 몸이 다 안 보이거나, 방망이 끝을 못 따라갔거나, 온전한 스윙이 세 번이 안 되거나, 앞에서 찍은 영상이면 점수를 내지 않고 까닭을 말합니다. 앞에서 찍은 메이스벨은 그 자리에서 중심화 %로 볼 수 있습니다. 뒤에서 찍었는데 앞이라고 하면 「뒤에서 찍은 영상이 맞아요」를 눌러 그 판단을 건너뛰고 다시 읽습니다.
+
+| 점검(하나에 12.5점) | 그대로 | 절반 |
+|---|---|---|
+| 팔꿈치 높이: 방망이가 가장 낮을 때 어깨보다 위 | 5cm 이상 | -3cm 이상 |
+| 손 내리기: 그때 손이 귀보다 아래 | 3cm 이상 | -4cm 이상 |
+| 머리 시소: 머리와 방망이 끝이 반대로 움직인 정도(상관) | -0.85 이하 | -0.6 이하 |
+| 골반 제자리: 좌우로 움직인 폭 | 15cm 이하 | 22cm 이하 |
+| 폭 유지: 세트에서 가장 넓은 스윙 대비 | 90% 이상 | 80% 이상 |
+| 고른 박자: 세트의 가운데 값과 차이 | 7% 이하 | 14% 이하 |
+| 느려진 시간: 앞에서 초속 1m보다 느린 시간 | 0.35초 이하 | 0.5초 이하 |
+| 속도 유지: 세트에서 가장 빠른 스윙 대비 | 90% 이상 | 80% 이상 |
+
+- **느려진 시간**은 화면에서도 느리고, 앞뒤까지 되살린 길에서도 느릴 때만 셉니다. 방망이가 카메라 쪽으로 다가오거나 멀어지는 동안에는 화면에서만 멈춘 것처럼 보이기 때문입니다.
+- **체감 무게** = 방망이 끝이 움직이는 빠르기의 변화로 계산한, 손이 버티는 힘을 무게로 바꾼 값입니다(|가속도 - 중력| ÷ 중력 × 방망이 무게). 무게가 모두 끝에 몰려 있다고 봅니다. 등 뒤를 지날 때는 화면에서 바로 계산하고, 몸 앞에서 자루가 앞뒤로 누울 때는 되살린 길로 계산한 값을 섞습니다. 덜 확실한 순간의 숫자는 흐리게, 곡선은 점선으로 보여 줍니다. 방망이 무게를 적지 않으면 「몇 배」로 보여 줍니다.
+- **관절 각도**: 팔은 화면에 보이는 길이를 실제 팔 길이와 견주어 앞뒤 기울기를 계산합니다. 몸에 가려진 팔은 숫자를 내지 않습니다.
+- **어림**: cm · m/s는 적은 키에 맞춘 값이라 10~15%, 체감 무게는 가장 무거울 때 20~25%, 팔 각도는 15°쯤 다를 수 있습니다. 센서와 비교한 적은 없습니다.
+- **재지 못한 점검**은 빼고 나머지로 100점을 나눕니다. 폭 · 속도는 온전한 스윙이 둘 이상, 박자는 이어진 간격이 둘 이상일 때만 견줍니다.
+- **기준은 임시입니다**(`bangdeok-2026.12`): 방덕이 뒤에서 찍은 영상 한 편의 스윙 열네 번에서 잡았습니다. 처음 하는 사람 · 다른 사람의 영상이 모이면 다시 맞춥니다(`js/grade.js`의 `LIMIT`).
+- 흰 그림자는 그 영상의 관절 자리를 적은 키에 맞춘 것입니다(`js/shadow.js`, 숫자만 있고 영상은 없습니다).
+
+### 돌려 보기는 이렇게 만듭니다
+
+카메라 한 대는 앞뒤 거리를 재지 못합니다. 대신 이미 아는 사실로 앞뒤를 되살립니다(`js/solid.js`). 자루의 길이는 늘 같고, 멀리 있는 것은 작게 보이고, 등 뒤와 몸 앞을 이미 알고, 방망이는 순간 이동하지 않고, 몸을 뚫고 지나가지 않고, 머리 뒤로 넘긴 손은 머리보다 앞에 있을 수 없습니다. 장마다 앞뒤 후보 61개를 놓고 이 여섯을 가장 덜 어기며 부드럽게 이어지는 길을 고릅니다.
+
+- 답을 아는 가짜 스윙으로 견주면 방망이 끝의 앞뒤가 가운데 6cm, 열 번 가운데 아홉 번은 15cm 안에서 틀립니다. 카메라가 2.5m로 가까우면 가운데 15cm로 나빠집니다. 실제 사람 영상을 센서와 견준 적은 없습니다.
+- 그래서 앞뒤 거리를 숫자로 말하지 않습니다. 돌려 보는 화면에는 「앞뒤 거리는 추정값」이라고 적습니다.
+- 앞뒤를 믿을 만하게 되살리지 못한 스윙은 돌려 볼 수 없습니다(방덕의 스윙 14번 가운데 13번을 돌려 볼 수 있습니다).
+- 돌려 보는 화면에는 관절선 · 방망이 · 방망이 끝이 지나간 길만 그립니다. 사람 모양을 만들어 넣지 않습니다.
+
+### 연속 사진과 분석 영상
+
+- **연속 사진**: 스윙 한 번의 방망이를 영상에서 오려 한 장에 놓고, 자리마다 그 순간의 무게를 적습니다. 배경은 그 스윙 앞뒤 장면에서 방망이가 없는 자리를 모아 만듭니다. 새로 그린 것은 없습니다. 카메라가 움직여 오려 낼 수 없으면 만들지 않습니다.
+- **분석 영상**: 가장 무거운 순간 → 관절선이 한 바퀴 → 이어지는 스윙 → 연속 사진. 맨 첫 장도 연속 사진이라 올렸을 때 대표 그림으로 보입니다. 세로 1080×1920, 초당 30장, 15초쯤입니다. 한 장씩 그려 담으므로 느린 휴대폰에서도 길이와 박자가 그대로입니다(`js/mp4.js`). 그 기능이 없는 브라우저에서는 화면을 녹화합니다.
+
+## 중심화 %는 이렇게 나옵니다 (그 밖의 도구 · 앞에서 찍은 영상)
 
 | 무엇 | 어떻게 재나 | 비중 |
 |---|---|---|
 | **궤적** | 회차마다 팔이 지나간 길을 32점으로 다시 뽑아, 가운데 길(회차들의 가운데 값)에서 벗어난 거리를 길의 크기로 나눔 | 0.45 |
 | **리듬** | 회차 시작 시각이 고른 간격에서 벗어난 정도(60%) + 한 회 안에서 빨라지고 느려지는 흐름이 매번 같은가(40%) | 0.35 |
-| **축** | 골반 가운데 · 어깨 가운데가 지나간 길이 회차마다 같은가(몸통 길이 = 1). 무거운 도구는 몸이 같이 흔들리는 것이 바른 동작이라, 흔들림의 크기가 아니라 「매번 같은가」를 봄 | 0.20 |
+| **축** | 골반 가운데 · 어깨 가운데가 지나간 길이 회차마다 같은가(몸통 길이 = 1). 무거운 도구는 몸이 같이 흔들리기 마련이라, 흔들림의 크기가 아니라 「매번 같은가」를 봄 | 0.20 |
 
 - 세 값을 0~1로 바꿔 가중 기하평균을 내고 5 단위로 끊습니다. 하나라도 못 재면 %를 내지 않습니다.
 - **1회** = 같은 자리로 돌아오기까지 한 바퀴. 좌우를 번갈아 하면 좌우 한 번씩이 1회입니다(같은 쪽끼리 견주기 위해서).
-- 팔의 길은 손목을 따라가고, 뒤에서 찍어 손목이 몸에 가려지면 팔꿈치를 따라갑니다. 어느 점으로 쟀는지 결과에 적습니다. **도구 자체(방망이 머리)는 재지 못합니다.**
+- 팔의 길은 손목을 따라가고, 뒤에서 찍어 손목이 몸에 가려지면 팔꿈치를 따라갑니다. 어느 점으로 쟀는지 결과에 적습니다. **이 화면에서는 도구 자체(방망이 머리)를 재지 않습니다.**
 - 회차 경계는 되풀이가 가장 또렷한 점에서 잡습니다. 원을 그리는 동작은 돈 각도를 쌓아서, 오가는 동작은 2~3회 안쪽의 높낮이를 기준으로 셉니다. 간격이 두 배쯤 벌어진 곳은 놓친 회차로 보고 자리를 채우되, 그 회차는 점수에 넣지 않습니다.
 - 지난 기록과는 같은 도구 · 방향 · 잰 관절 · 기준끼리만 견주고, 10점 안쪽 차이는 「비슷함」으로 적습니다.
 
@@ -50,7 +95,8 @@
 ### 못 재는 것
 
 - 카메라 한 대 · 화면 안(좌우 · 위아래)만 봅니다. 앞뒤 방향의 움직임은 빠집니다.
-- 도구의 속도 · 힘, 관절이나 허리에 걸리는 힘, 근육이 내는 힘은 재지 않습니다.
+- 관절이나 허리에 걸리는 힘, 근육이 내는 힘은 재지 않습니다. 메이스벨 코치 화면의 체감 무게는 손이 버티는 힘을 어림한 값입니다.
+- 메이스벨이 아닌 도구(페르시안밀 · 인디언클럽 · 클럽벨)의 끝은 아직 따라가지 못합니다.
 - 손목만 돌리는 작은 동작(인디언클럽 손목 서클 등)은 팔이 거의 움직이지 않아 아직 잴 수 없습니다.
 - 「명상적 역량」은 재지 않습니다. 화면에도 넣지 않았습니다.
 
@@ -66,19 +112,33 @@
 - 관절 찾기: Google MediaPipe Pose Landmarker(full 모델, 못 읽으면 lite). 라이브러리와 모델을 `mp/`에 함께 넣어 바깥 서버에서 받지 않습니다.
 - 빌드 과정 없이 정적 파일만 있습니다. 내 컴퓨터에서 돌려 보려면 이 폴더에서 `python3 -m http.server 8000`을 실행하고 http://localhost:8000 을 엽니다.
 - 다른 사이트로 옮기기: 모든 경로가 상대 경로라 폴더째 하위 주소(예: `/ai-motion/`)에 올리면 그대로 돕니다. 서버가 `.wasm`을 `application/wasm`으로 보내야 합니다. 페이지의 보안 정책이 바깥 연결을 막으니, 기록을 사이트로 보내려면 정책과 코드를 함께 고쳐야 합니다.
+- 다른 앱 안에 끼워 넣기: 같은 주소(origin) 안에서 `index.html#embed=1&lang=ko&ex=mace&view=back&kg=8&cm=175`로 엽니다. 창틀(iframe)이면 결과가 나올 때마다 숫자만 `postMessage`로 알리고(`js/embed.js`), 한 화면으로 열면 `&back=/돌아갈/길/`로 「닫기」가 생깁니다. 영상 · 그림은 보내지 않습니다.
+- 새 판을 낼 때는 파일을 부르는 자리의 판 번호(`?v=10`)를 모두 같은 새 번호로 바꿉니다. 하나라도 다르면 옛 파일과 섞여 화면이 안 열릴 수 있습니다.
+- 링크를 보낼 때 뜨는 그림(`demo/og.jpg`)은 온 주소로 적혀 있습니다. 다른 곳에 올리면 `index.html`의 `og:url` · `og:image`를 그 주소로 바꿉니다.
 
 | 파일 | 하는 일 |
 |---|---|
 | `index.html` · `style.css` | 화면 |
 | `js/app.js` | 흐름: 고르기 → 찍기(또는 영상 고르기) → 읽기 → 결과 → 저장 · 기록 · 북소리 |
+| `js/read.js` · `js/track.js` | 코치: 훑기 → 잴 곳 고르기 → 관절과 방망이 끝을 장마다 찾기 |
+| `js/swing.js` · `js/grade.js` | 코치: 스윙 나누기 · 속도 · 체감 무게 · 관절 각도 · 여덟 가지 점수 |
+| `js/solid.js` | 코치: 앞뒤 자리 되살리기 · 몸 앞쪽의 무게 |
+| `js/coach.js` · `js/badges.js` · `js/shadow.js` | 코치: 화면 그림 · 번호표 자리 · 흰 그림자 |
+| `js/orbit.js` | 코치: 관절선과 방망이를 돌려 보기 |
+| `js/player.js` · `js/coachview.js` · `js/pack.js` | 코치: 재생과 멈춤 · 단추와 리포트 · 숫자 표와 예시 데이터 |
+| `js/fixpic.js` | 코치: 「다음 세트에는 이것 하나」의 그림(고칠 스윙과 목표를 영상 위에) |
+| `js/strobe.js` · `js/reel.js` · `js/mp4.js` | 코치: 연속 사진 · 15초 영상의 짜임과 소리 · 영상 파일로 담기 |
+| `js/hero.js` · `js/watch.js` | 첫 화면의 방망이 · 기다리는 화면 |
+| `js/words.js` | 코치 화면의 글(한국어 · English · Español) |
 | `js/extract.js` | 영상에서 관절 찾기(같은 영상이면 같은 결과) |
 | `js/metrics.js` | 다듬기: 빈 장 메우기 · 왼쪽/오른쪽 바로잡기(뒤에서 찍었을 때) · 몸통 길이 |
 | `js/center.js` | 회차 세기 · 축 · 궤적 · 리듬 · 중심화 % · 「다음엔 이것 하나」 · CSV |
 | `js/draw.js` | 그림: 「호」 · 뼈대와 팔의 길 · 분석 영상 · 기록 카드 · 한 회씩 보기 · 지난 기록 |
 | `js/music.js` | 북소리 합성(Web Audio) |
 | `js/i18n.js` | 한국어 · English · Español |
-| `demo/demo.json` | 예시 결과(방덕의 실제 영상을 같은 계산으로 잰 값, 영상은 없음) |
-| `mp/` · `fonts/` | MediaPipe 라이브러리 · 모델, 숫자용 글꼴(Barlow Condensed) |
+| `js/embed.js` | 다른 앱 안에 끼워 넣을 때의 문(`#embed=1`) |
+| `demo/mace.json` · `demo/hero.webp` · `demo/og.jpg` | 예시 결과(방덕의 실제 영상을 같은 계산으로 잰 값, 영상은 없음) · 첫 화면 그림 · 링크 미리보기 그림 |
+| `mp/` · `fonts/` | MediaPipe 라이브러리 · 모델, 글꼴(Barlow Condensed, 화면에 쓰는 글자만 뽑은 Pretendard) |
 
 ## 만든 곳
 
@@ -86,26 +146,44 @@
 
 ## 라이선스
 
-이 저장소의 코드는 Apache License 2.0을 따릅니다(`LICENSE`). 함께 넣은 MediaPipe 라이브러리와 모델은 Apache License 2.0, 글꼴 Barlow Condensed는 SIL Open Font License 1.1입니다(`NOTICE`, `fonts/OFL.txt`).
+이 저장소의 코드는 Apache License 2.0을 따릅니다(`LICENSE`). 함께 넣은 MediaPipe 라이브러리와 모델은 Apache License 2.0, 글꼴 Barlow Condensed와 Pretendard는 SIL Open Font License 1.1입니다(`NOTICE`, `fonts/OFL.txt`).
 
 ---
 
 ## English
 
-Film 30 seconds of club, mace or meel swings and the app shows a **centering %**: how alike your reps are in path, rhythm and body-center movement. Everything runs on your own device; the video is never uploaded (no server, and the page's Content-Security-Policy blocks outside connections). History stays in the browser's local storage.
+Film club, mace or meel swings, or choose a video you already have. There are two result screens.
+
+- **Mace filmed from behind → coach screen.** Joint lines and the path of the mace head are drawn over your video, and every swing is checked on eight points for a score out of 100. The felt weight in your hands and the joint angles change frame by frame; tap the video to stop it and see the weight at that moment. While it is stopped you can grab the mace and move it, or turn the same moment around and look from the side, the front or above.
+- **Other tools or front view → centering %**: how alike your reps are in path, rhythm and body-center movement.
+
+Everything runs on your own device; the video is never uploaded (no server, and the page's Content-Security-Policy blocks outside connections). History stays in the browser's local storage.
+
+### Coach screen
+
+- The app scans up to 90 s, keeps the parts where the body is visible from head to knees and both hands keep moving, picks up to about 30 s with the most movement, and reads it at 30 frames per second. The mace head is followed without tape (background difference plus the smoothest path from the hands). On slow phones or slow-to-seek files it reads 20 or 12 s instead.
+- If the body or the mace head cannot be followed, or the video was filmed from the front, no score is given and the screen says why. A front-view mace video can be checked as centering % instead. If the app takes a rear view for a front view, tap “It was filmed from behind” and it reads the video again. At least three full swings are needed.
+- Eight checks, 12.5 points each: elbow height, hand drop, head against the mace, hips in place, and evenness of arc, tempo, slowed time in front and speed within the set (`LIMIT` in `js/grade.js`). Swings cut off at either end are not scored. A check that could not be measured is left out and the rest share the 100 points.
+- Felt weight = |acceleration - gravity| / gravity × mace weight, as if all the weight were at the end. Behind the back it is worked out straight from the picture; in front, where the handle points toward or away from the camera, a value from the rebuilt path is mixed in. Less certain moments are dimmed. Without a mace weight it is shown as a multiple.
+- Estimates: cm and m/s can be off by 10–15%, the felt weight by 20–25% at the heaviest moment, arm angles by about 15°. None of it has been compared with a sensor.
+- The limits (`bangdeok-2026.12`) are starting values from fourteen swings by Bangdeok in one video.
+- **Turning view:** one camera cannot measure depth, so it is rebuilt from what is already known: the handle never changes length, far things look smaller, the mace does not jump or pass through the body, and a hand behind the head cannot be in front of it. On made-up swings with known answers the mace head is off by 6 cm front to back in the middle case and within 15 cm nine times out of ten; with the camera only 2.5 m away the middle case is 15 cm. It has not been compared with a sensor on real people, so the app never states depth as a number and marks it as estimated.
+- **One-swing photo and film:** the maces in the photo are cut from your own video, nothing is generated. If the camera moved, the same picture is drawn from the rebuilt body and says so. The film (1080×1920, 30 fps, about 15 s) is drawn frame by frame, so slow phones keep the right length.
+
+### Centering %
 
 - **Path (0.45):** each rep's arm path is resampled to 32 points and compared with the median path of all reps.
 - **Rhythm (0.35):** how evenly rep starts are spaced (60%) and how alike the speed profile inside each rep is (40%).
 - **Axis (0.20):** whether the hip and shoulder centers follow the same path every rep (sameness, not size: heavy tools are meant to move the body).
 - The three are combined as a weighted geometric mean and rounded to 5. A % needs 8 reps (6 when one rep takes over 2.5 s); fewer is saved as a practice record.
 - One rep = one full cycle back to the same place; when you alternate sides, left plus right is one rep.
-- The arm path follows the wrist, or the elbow when the wrist is hidden (filmed from behind). **The tool itself is not tracked.**
+- The arm path follows the wrist, or the elbow when the wrist is hidden (filmed from behind). **The tool itself is not tracked on this screen.**
 - The reference values are provisional (`himuzip-2026.12a`), fitted to five clips of Bangdeok filmed from behind; those clips currently score 70–90%.
 - Same video, same result: a fresh pose estimator per run and frame-by-frame seeking at 1/15 s. Verified on Chrome for Mac (six clips, two runs each, identical joint data); not yet verified on phones.
-- Not measured: front–back movement, tool speed or force, joint or back loads. This is not a health, injury or posture assessment.
+- Not measured: front–back movement, joint or back loads. Only a mace filmed from behind has its head followed. This is not a health, injury or posture assessment.
 
 **Drum mode:** the app synthesizes a drum-only track from your own tempo (stage 1) and speeds it up by 5% per stage. Two low beats are one rep.
 
 **Run locally:** `python3 -m http.server 8000` in this folder, then open http://localhost:8000.
 
-**License:** Apache License 2.0 (`LICENSE`). MediaPipe library and models: Apache License 2.0; Barlow Condensed: SIL OFL 1.1 (`NOTICE`, `fonts/OFL.txt`).
+**License:** Apache License 2.0 (`LICENSE`). MediaPipe library and models: Apache License 2.0; Barlow Condensed and Pretendard: SIL OFL 1.1 (`NOTICE`, `fonts/OFL.txt`).

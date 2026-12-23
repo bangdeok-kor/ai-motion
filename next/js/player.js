@@ -1,6 +1,6 @@
 // player.js — 코치 화면을 튼다. 여는 장면 → 세트를 차례로 돌리고, 멈추면 그 장에 그림과 숫자를 딱 맞추고, 시간을 옮긴다. 돌려 보기(몸을 밀어서 돌리기)도 여기서 돈다.
 // 시각은 모두 코치 화면의 시각 T(초)다. 영상 시각과는 세트마다 S.src로 이어진다. 영상이 없으면(예시) 시계로 돈다.
-import { seekTo } from './extract.js?v=9';
+import { seekTo } from './extract.js?v=10';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), raf = f => requestAnimationFrame(f), now = () => performance.now(), ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,17 +28,13 @@ export async function playOpening(C, v, { from = 0, blank = false, alive, draw }
 // on.state('play' | 'pause' | 'wait' | 'off' | 'open' | 'turn' | 'hold') · on.time(T). turn = 돌려 보기가 흐르는 중, hold = 돌려 보기에서 순간을 멈춘 채
 export function makePlayer(v, cv, on = {}) {
   const x = cv.getContext('2d', { alpha: false }), useV = typeof v.requestVideoFrameCallback === 'function';
-  let C = null, T = 0, mode = 'off', slow = false, stopAt = null, run = 0, still = 0, want = null, moving = false, blank = false, back = false, tu = null, fine = 0.72, late = 0, crisp = 0, out = false;
+  let C = null, T = 0, mode = 'off', slow = false, stopAt = null, run = 0, still = 0, want = null, moving = false, blank = false, back = false, tu = null, out = false;
   const say = m => { mode = m; if (on.state) on.state(m === 'card' ? 'play' : m); };
   const tell = t => { if (on.time) on.time(t); };
   const paint = () => { if (C) { C.draw(x, T, still); tell(T); } };
   const src = t => { const { S, k } = C.where(t); return S.src + (k + 0.5) / S.A.F; };
   const snap = t => { t = clamp(t, C.t0, C.dur - 1e-3); const { S, k, end } = C.where(t); return end > 0 ? t : C.timeOf(S, Math.round(k)); };
-  // 입체 그림이 느리면 그림을 덜 곱게 그려서라도 움직임을 지킨다
-  const tune = d => { if (d > 0.04) { if (++late > 5 && fine > 0.34) { fine *= 0.82; late = 0; } } else late = Math.max(0, late - 0.4); C.fine = fine; };
 
-  // 예시의 몸은 멈춘 채 옮기고 나면 잠깐 뒤에 한 번 더 곱게 그린다
-  const sharpen = () => { clearTimeout(crisp); if (!blank) return; const my = run; crisp = setTimeout(() => { if (C && !tu && mode === 'pause' && my === run && still === 1) { C.fine = Math.min(1, fine * 2); paint(); C.fine = fine; } }, 160); };
 
   // 저전력 모드의 아이폰은 누른 그 순간에 부른 재생만 허락한다. 장면을 옮긴 뒤에 틀면 늦으니, 누른 순간에 한 번 틀었다 멈춰 허락을 받아 둔다
   const prime = () => { if (!blank && C) { v.play().catch(() => {}); v.pause(); } };
@@ -58,8 +54,8 @@ export function makePlayer(v, cv, on = {}) {
     if (my === run) follow(si, my);
   }
   async function open(my) {
-    say('open'); v.pause(); C.fine = fine; let s = now();
-    if (await playOpening(C, v, { from: T, blank, alive: () => my === run && !!C, draw: t => { T = t; const n = now(); tune((n - s) / 1000); s = n; paint(); } }) && my === run) start(C.t0);
+    say('open'); v.pause();
+    if (await playOpening(C, v, { from: T, blank, alive: () => my === run && !!C, draw: t => { T = t; paint(); } }) && my === run) start(C.t0);
   }
   // 한 장 나아간다. 참 = 이 세트가 끝났거나 멈췄다
   function step(si, k, my) {
@@ -75,7 +71,7 @@ export function makePlayer(v, cv, on = {}) {
   }
   function clock(si, my) {
     let s = now(), k = C.where(T).k; const F = C.sets[si].A.F;
-    const f = () => { if (my !== run) return; const t = now(); if (t - s < 400) k += (t - s) / 1000 * F * (slow ? 0.4 : 1); tune((t - s) / 1000); s = t; if (!step(si, k, my)) raf(f); }; raf(f);
+    const f = () => { if (my !== run) return; const t = now(); if (t - s < 400) k += (t - s) / 1000 * F * (slow ? 0.4 : 1); s = t; if (!step(si, k, my)) raf(f); }; raf(f);
   }
   function card(si, my) {
     say('card'); const s = now() - Math.max(0, T - C.sets[si].t1) * 1000;
@@ -85,7 +81,7 @@ export function makePlayer(v, cv, on = {}) {
     if (!C || mode === 'off' || mode === 'pause') return;
     const my = ++run; tu = null; v.pause(); stopAt = null; back = false; T = snap(T); say('pause'); tell(T);
     if (!blank && C.where(T).end <= 0) { await seekTo(v, src(T)); if (my !== run) return; }   // 그림과 숫자를 같은 장으로
-    const s = now(), len = calm() ? 0 : 220, f = () => { if (my !== run) return; still = len ? clamp((now() - s) / len, 0.01, 1) : 1; if (blank && still >= 1) C.fine = Math.min(1, fine * 2); paint(); C.fine = fine; if (still < 1) raf(f); }; f();
+    const s = now(), len = calm() ? 0 : 220, f = () => { if (my !== run) return; still = len ? clamp((now() - s) / len, 0.01, 1) : 1; paint(); if (still < 1) raf(f); }; f();
   }
   // 멈춘 채 옮긴다. 숫자는 곧바로, 그림은 영상이 따라오는 대로
   async function move(t, grab = false) {   // grab = 방망이를 잡고 있다(무게가 손가락 위에 뜬다)
@@ -96,7 +92,7 @@ export function makePlayer(v, cv, on = {}) {
     if (moving) return;
     moving = true;
     while (want != null && mode === 'pause' && C) { const w = want; want = null; if (!blank) await seekTo(v, src(w)); if (mode !== 'pause' || !C) break; T = w; C.draw(x, T, still); if (want == null) tell(T); }
-    moving = false; sharpen();
+    moving = false;
   }
   // 한 장 앞 · 뒤. 세트의 끝에서는 옆 세트로 넘어간다
   function nudge(d) {
@@ -108,24 +104,22 @@ export function makePlayer(v, cv, on = {}) {
   }
 
   // ── 돌려 보기 ──────────────────────────────────────────
-  // 순간이 멈춘 채 영상이 걷히고 몸이 서서 옆으로 돈 다음, 느리게 흐른다. 밀면 돌고, 누르면 그 순간에서 멈춘다
+  // 순간이 멈춘 채 영상이 걷히고 관절선만 남아 옆으로 돈 다음, 느리게 흐른다. 밀면 돌고, 누르면 그 순간에서 멈춘다
   const SIDE = [[0, 0.12], [-Math.PI / 2, 0.12], [Math.PI, 0.12], [0, 1.32]], SPEED = 0.45;
   async function turn(side = 1) {
     if (!C || !C.canTurn) return; if (tu) return go(side);
     const t = (mode === 'pause' ? C.turnTime : C.turnHeavy)(Math.max(want ?? T, C.t0)); if (t < 0) return; const my = ++run; v.pause(); stopAt = null; still = 0; want = null; back = false; T = t;
     tu = { u: 0, c: 0, yaw: 0, pitch: 0, dip: 0, hold: false, side, span: C.turnSpan(T), from: 0, ang: null, out: 0 }; say('turn');
     if (!blank) { await seekTo(v, src(T)); if (my !== run) return; }
-    C.fine = fine; tu.from = now(); go(side, 1.25); let s = now(); const len = calm() ? 0.01 : 1;
+    tu.from = now(); go(side, 1.25); let s = now(); const len = calm() ? 0.01 : 1;
     const f = () => {
-      if (my !== run || !tu) return; const n = now(); if (out && !tu.out) { tu.from += n - s; if (tu.ang) tu.ang.s += n - s; s = n; return raf(f); } const d = Math.min(0.1, (n - s) / 1000), e = (n - tu.from) / 1000 / len; tune((n - s) / 1000); s = n;
+      if (my !== run || !tu) return; const n = now(); if (out && !tu.out) { tu.from += n - s; if (tu.ang) tu.ang.s += n - s; s = n; return raf(f); } const d = Math.min(0.1, (n - s) / 1000), e = (n - tu.from) / 1000 / len; s = n;
       if (tu.out) {   // 영상으로 돌아간다: 돌린 것을 풀고, 제자리로 옮기고, 영상이 그 장에 와 있으면 걷는다. 다 걷힌 장까지 그리고 넘긴다(반쯤 흐린 장이 재생을 기다리며 남지 않게)
         const q = (n - tu.out) / 1000 / len; tu.c = tu.c0 * (1 - ease((q - 0.15) / 0.75)); if (q > 0.85 && tu.there) tu.u = Math.max(0, tu.u - d / 0.3 / len); if (tu.u <= 0) { const { then } = tu; tu.ang = null; C.drawTurn(x, T, { ...tu, yaw: 0, pitch: 0, c: 0, dip: 0, held: false }); tu = null; return then ? then() : start(T); }
       } else { tu.u = ease(e / 0.4); tu.c = ease((e - 0.15) / 1); }
       if (tu.ang) { const a = tu.ang, q = ease((n - a.s) / 1000 / a.len / len); tu.yaw = a.a[0] + (a.b[0] - a.a[0]) * q; tu.pitch = a.a[1] + (a.b[1] - a.a[1]) * q; if (q >= 1) tu.ang = null; }
       if (!tu.hold && !tu.out && e > 1.3) { const [a, b] = tu.span; T += d * SPEED * (slow ? 0.5 : 1); if (T >= b) T = a; tu.dip = Math.max(1 - (T - a) / 0.12, 1 - (b - T) / 0.12, 0) * (b - a > 0.6 ? 1 : 0); } else tu.dip = Math.max(0, tu.dip - d * 6);
-      // 멈춰 있으면 다시 그리지 않는다. 다만 멈춘 뒤 잠깐 가만있으면 한 번 더, 더 곱게 그린다
-      const key = [T, tu.yaw, tu.pitch, tu.u, tu.c, tu.dip, tu.hold].join(), same = key === tu.key && C === tu.C, sharp = same && tu.hold && !tu.sharp && n - tu.at > 160;
-      if (!same || sharp) { if (!same) { tu.key = key; tu.C = C; tu.at = n; } tu.sharp = sharp; if (sharp) C.fine = Math.min(1, fine * 2); C.drawTurn(x, T, { ...tu, held: tu.hold }); C.fine = fine; tell(T); } raf(f);
+      const key = [T, tu.yaw, tu.pitch, tu.u, tu.c, tu.dip, tu.hold].join(); if (key !== tu.key || C !== tu.C) { tu.key = key; tu.C = C; C.drawTurn(x, T, { ...tu, held: tu.hold }); tell(T); } raf(f);   // 멈춰 있으면 다시 그리지 않는다
     }; f();
   }
   // 정한 쪽으로 가까운 길로 돈다
@@ -144,9 +138,9 @@ export function makePlayer(v, cv, on = {}) {
 
   return {
     load(c, o = {}) {
-      const same = C && mode !== 'off' && Math.abs(c.dur - C.dur) < 1e-6 && !o.fresh; C = c; C.fine = fine; blank = !!o.blank;
+      const same = C && mode !== 'off' && Math.abs(c.dur - C.dur) < 1e-6 && !o.fresh; C = c; blank = !!o.blank;
       if (cv.width !== c.W || cv.height !== c.H) { cv.width = c.W; cv.height = c.H; }
-      if (!same) { mode = 'off'; still = 0; T = 0; start(0); } else if (mode === 'pause' || mode === 'wait') { paint(); sharpen(); }
+      if (!same) { mode = 'off'; still = 0; T = 0; start(0); } else if (mode === 'pause' || mode === 'wait') paint();
     },
     see(b) { out = !b; rest(); }, start, prime, pause, move, nudge, turn, go, spin, hold, flat, get turning() { return tu; }, get T() { return want ?? T; }, get mode() { return mode === 'card' ? 'play' : mode; },
     toggle() { if (tu) hold(); else if (mode === 'open') { prime(); start(C.t0); } else if (mode === 'play' || mode === 'card') pause(); else { prime(); start(T); } },

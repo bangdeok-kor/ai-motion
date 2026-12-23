@@ -4,13 +4,16 @@
 //  · 영상을 틀어 놓고 따라가며 찾지 않고, 1/15초 자리마다 그 장면으로 옮겨서 찾는다(기기 빠르기와 상관없이 같은 장).
 //  · 장면 옮기기가 너무 느린 기기에서만 옛 방식(틀면서 찾기)으로 바꾸고, 결과에 그 사실을 남긴다.
 import { PoseLandmarker, FilesetResolver } from '../mp/vision_bundle.js';
-import { FPS } from './metrics.js';
+import { FPS } from './metrics.js?v=10';
 
 export const ENGINE = 'v7.0';
 const MODELS = ['pose_landmarker_full.task', 'pose_landmarker_lite.task'];   // 앞의 것이 없으면 뒤의 것
 const base = new URL('../mp/', import.meta.url);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export class Stop extends Error {}
+// 이 기기에서 분석을 켤 수 있는가 · 쓸 자료를 지금까지 몇 % 받았나(모르면 0). 한 파일판에서는 묶는 도구(tools/onefile.py)가 이 두 줄을 바꿔 끼운다
+export const able = () => typeof WebAssembly === 'object';
+export const arrived = () => 0;
 
 let filesetP = null, modelP = null;
 function loadModel() {
@@ -22,7 +25,7 @@ function loadModel() {
           if (r.ok) return { name, bytes: new Uint8Array(await r.arrayBuffer()) };
         } catch (e) { /* 다음 모델 */ }
       }
-      throw new Error('model');
+      throw new Error('download');   // 통신이 끊겨 못 받았다. 다음에 다시 받는다
     })();
     modelP.catch(() => { modelP = null; });
   }
@@ -33,9 +36,14 @@ export function warm() {
   if (!filesetP) { filesetP = FilesetResolver.forVisionTasks(new URL('wasm', base).href); filesetP.catch(() => { filesetP = null; }); }
   return Promise.all([filesetP, loadModel()]);
 }
+// 자료를 기다리는 사이 그만두면 바로 손을 뗀다. 안 그러면 다음 영상이 앞 영상의 기다림이 끝나기를 또 기다린다
+const orStop = (p, stopped) => new Promise((ok, no) => {
+  const id = stopped ? setInterval(() => { if (stopped()) { clearInterval(id); no(new Stop()); } }, 200) : 0;
+  p.then(x => { clearInterval(id); ok(x); }, e => { clearInterval(id); no(e); });
+});
 // 새 자세 추정기. { pose, model, delegate }
-export async function newPose(log = () => {}) {
-  const [fs, m] = await warm();
+export async function newPose(log = () => {}, stopped = null) {
+  const [fs, m] = await orStop(warm(), stopped);
   const opt = d => ({ baseOptions: { modelAssetBuffer: m.bytes, delegate: d }, runningMode: 'VIDEO', numPoses: 1 });
   try { const pose = await PoseLandmarker.createFromOptions(fs, opt('GPU')); return { pose, model: m.name, delegate: 'GPU' }; }
   catch (e) { log('pose GPU failed → CPU', e); return { pose: await PoseLandmarker.createFromOptions(fs, opt('CPU')), model: m.name, delegate: 'CPU' }; }
@@ -47,6 +55,12 @@ export const toP = r => {
   return lm ? lm.map(q => [q.x, q.y, q.x < 0 || q.x > 1 || q.y < 0 || q.y > 1 ? 0 : (q.visibility == null ? 1 : q.visibility)]) : null;
 };
 
+// 관절의 3차원 어림(m, 골반 가운데 = 0). 앞뒤는 모델이 짐작한 값이라 각도에만 쓴다
+export const toW = r => {
+  const lm = r && r.worldLandmarks && r.worldLandmarks[0];
+  return lm ? lm.map(q => [q.x, q.y, q.z]) : null;
+};
+
 export function seekTo(v, t) {
   return new Promise(res => {
     let done = false;
@@ -56,7 +70,7 @@ export function seekTo(v, t) {
     v.currentTime = clamp(t, 0, Math.max(0, v.duration - 0.02));
   });
 }
-const shown = () => new Promise(r => {
+export const shown = () => new Promise(r => {
   if (!document.hidden) return r();
   const on = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', on); r(); } };
   document.addEventListener('visibilitychange', on);
@@ -144,7 +158,7 @@ async function byPlay(v, pose, t0, t1, h) {
 // 영상 v의 [t0, t1]에서 관절을 찾는다 → { raw: [{t, p}], mode, model, delegate, engine }
 export async function extract(v, t0, t1, h = {}) {
   const log = h.log || (() => {});
-  let made = await newPose(log);
+  let made = await newPose(log, h.stopped);
   try {
     let out;
     try { out = await bySeek(v, made.pose, t0, t1, h); }
@@ -152,7 +166,7 @@ export async function extract(v, t0, t1, h = {}) {
       if (!(e instanceof SlowSeek) || typeof v.requestVideoFrameCallback !== 'function') throw e;
       log('seek too slow → play', e.message);
       try { made.pose.close(); } catch (e2) { /* 이미 닫힘 */ }
-      made = await newPose(log);
+      made = await newPose(log, h.stopped);
       out = await byPlay(v, made.pose, t0, t1, h);
     }
     log(`extract ${out.mode} ${out.raw.length} frames · seek ${out.seekMs.toFixed(1)} ms · detect ${out.detMs.toFixed(1)} ms · ${made.model} ${made.delegate}`);

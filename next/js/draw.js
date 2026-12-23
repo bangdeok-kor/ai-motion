@@ -1,11 +1,11 @@
 // draw.js — 분석 영상 위 그림 · 끝 카드 · 공유 카드 · 「호」 그림. 영상은 늘 1080×1920(릴스 · 스토리 세로 화면).
 // 기조(2026-12-19 「호」): 먹색 바탕, 뼈색 가는 선, 모래색 점과 자취. 얼음빛은 80%를 넘었을 때만.
 // 빨간 펜은 고칠 한 곳에만, 영상 전체에서 한 번.
-import { FPS, VIS, quantile } from './metrics.js?v=9';
-import { REF } from './center.js?v=9';
+import { FPS, VIS, quantile } from './metrics.js?v=10';
+import { REF } from './center.js?v=10';
 
 export const OW = 1080, OH = 1920, END_S = 4.2, CARD_W = 1080, CARD_H = 1350;
-export const COL = { ink: '#1A1917', ink2: '#232220', line: '#36342F', bone: '#ECE7DD', soft: '#CFC9BD', mute: '#9B958A', sand: '#C9A36B', ice: '#9FD0E6', pen: '#E2573D' };
+export const COL = { ink: '#0D1118', ink2: '#161C26', line: '#2A313D', bone: '#F5F2EB', soft: '#C3C5C8', mute: '#9A9FA6', sand: '#63CDF6', ice: '#8FE26C', pen: '#FF5B6B' };
 const KR = '"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", -apple-system, BlinkMacSystemFont, Roboto, "Segoe UI", sans-serif';
 const NUM = `"Barlow Condensed", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", ${KR}`;
 const kr = (w, px) => `${w} ${Math.round(px)}px ${KR}`, num = (w, px) => `${w} ${Math.round(px)}px ${NUM}`;
@@ -126,7 +126,7 @@ export function hero(g, cx, cy, S, d, q = 1) {
   const col = d.pct != null && d.pct >= 80 ? COL.ice : COL.sand, r = 52 * S, R = 176 * S;
   g.save();
   g.lineCap = 'round';
-  g.strokeStyle = '#33312D'; g.lineWidth = 1 * S; g.beginPath(); g.arc(cx, cy, r + 14 * S, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = '#2A313D'; g.lineWidth = 1 * S; g.beginPath(); g.arc(cx, cy, r + 14 * S, 0, Math.PI * 2); g.stroke();
   g.lineWidth = 2 * S; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
   const frac = (d.pct == null ? (d.frac || 0) : d.pct / 100) * ease(q);
   if (frac > 0) { g.strokeStyle = col; g.lineWidth = 2.5 * S; g.beginPath(); g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); g.stroke(); }
@@ -363,7 +363,7 @@ export class Painter {
     bars.forEach(([k, name], i) => {
       const s = res.comp[k].s, yy = y + i * 64, a = clamp((e - 0.9 - i * 0.15) / 0.6, 0, 1);
       T(g, name, SAFE.x0, yy + 10, kr(500, 32), COL.bone);
-      g.fillStyle = '#3A3834'; g.fillRect(SAFE.x0 + 130, yy - 2, 600, 3);
+      g.fillStyle = '#2A313D'; g.fillRect(SAFE.x0 + 130, yy - 2, 600, 3);
       if (fin(s)) { g.fillStyle = k === low ? COL.pen : s >= 0.8 ? COL.ice : COL.sand; rr(g, SAFE.x0 + 130, yy - 4, Math.max(6, 600 * s * ease(a)), 7, 3.5); g.fill(); }
       T(g, fin(s) ? String(Math.round(s * 100)) : '–', SAFE.x1, yy + 12, num(300, 40), COL.soft, 'right');
     });
@@ -375,7 +375,7 @@ export class Painter {
     g.font = kr(500, 38);
     wrap(g, tx.fixText(res.fix), SAFE.x1 - SAFE.x0).slice(0, 3).forEach((ln, i) => T(g, ln, SAFE.x0, y + 112 + i * 54, kr(500, 38), COL.bone));
     g.restore();
-    T(g, `${tx.credit}  ·  ${tx.brand}`, OW / 2, OH - 368, kr(400, 22), '#6F6A61', 'center');
+    T(g, `${tx.credit}  ·  ${tx.brand}`, OW / 2, OH - 368, kr(400, 22), '#7C828B', 'center');
   }
 
   // 공유 카드(1080×1350): 실제 영상은 밝게 위에, 숫자는 아래 먹색 띠에
@@ -400,7 +400,7 @@ export class Painter {
     g.font = num(300, 88); const w2 = g.measureText(small).width;
     T(g, res.pct == null ? tx.practice : tx.center, 96 + w + w2 + 26, y0 + 350, kr(500, 40), COL.mute);
     T(g, tx.cardLine(m.ex, m.kg, res.n), 90, y0 + 420, kr(500, 38), COL.soft, 'left', CARD_W - 180);
-    T(g, `${tx.brand}  ·  ${tx.credit}`, 90, y0 + 486, kr(400, 26), '#6F6A61', 'left', CARD_W - 180);
+    T(g, `${tx.brand}  ·  ${tx.credit}`, 90, y0 + 486, kr(400, 26), '#7C828B', 'left', CARD_W - 180);
   }
 }
 

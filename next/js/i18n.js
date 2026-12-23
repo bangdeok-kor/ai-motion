@@ -1,6 +1,6 @@
 // i18n.js — 화면 글(한국어 · English · Español)
 // 글 규칙: 잰 것만 말한다. 건강 · 부상 · 능력을 판단하는 말, 「정확히 측정」 같은 말은 쓰지 않는다.
-import { ASK } from './embed.js?v=9';
+import { ASK } from './embed.js?v=10';
 
 export const LANGS = ['ko', 'en', 'es'];
 

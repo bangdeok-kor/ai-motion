@@ -1,8 +1,8 @@
 // solid.js — 뒤에서 찍은 영상 하나로 몸과 방망이의 앞뒤 자리를 되살린다. 옆 · 위에서 돌려 보는 그림에만 쓰고, 여기서 나온 거리를 숫자로 말하지 않는다.
 // 쓰는 사실 여섯: 자루의 길이는 늘 같다 · 멀수록 작게 보인다 · 등 뒤에 있을 때와 몸 앞에 있을 때를 안다(단계) · 방망이는 순간 이동하지 않는다 · 몸을 뚫고 지나가지 않는다 · 머리 뒤로 넘긴 손은 머리보다 앞에 있을 수 없다.
 // 좌표(m): x 화면 오른쪽 · y 아래 · z 카메라에서 먼 쪽(몸 앞). 가운데는 두 발 사이, y = 0은 발목 높이.
-import { fit } from './swing.js?v=9';
-import { phaseAt } from './grade.js?v=9';
+import { fit } from './swing.js?v=10';
+import { phaseAt } from './grade.js?v=10';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), med = a => { a = a.filter(Number.isFinite).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : NaN; };
 const pc = (a, u) => { a = a.filter(Number.isFinite).sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(u * a.length))] : NaN; };
 const JN = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
@@ -66,7 +66,7 @@ export function solid(A, q) {
   const wide = fit(ball, null, Math.max(1, Math.round(0.36 * A.F)), A.F), soft = A.ratio ? ball.map((_, k) => { let s = 0; for (let i = -4; i <= 4; i++) s += clamp((0.94 - A.ratio[clamp(k + i, 0, A.n - 1)]) / 0.1, 0, 1); return s / 9; }) : ball.map(() => 0), path = ball.map((_, k) => near[k].p.map((v, i) => v + (wide[k].p[i] - v) * soft[k]));
   // 손이 자루를 쥐게 고쳐 그릴 때 쓰는 값: 팔 길이(세트 가운데 값), 두 손으로 쥘 때 방망이 끝에 가까운 손
   const far3 = (a, b) => med(P.map(p => Math.hypot(...p[a].map((v, i) => v - p[b][i])))), bone = Object.fromEntries([[11, 13, 15], [12, 14, 16]].map(([s, e, w]) => [w, [far3(s, e), far3(e, w)]])), top = med(P.map((p, k) => { const u = ball[k].map((v, i) => (v - grip[k][i]) / L); return u.reduce((s, v, i) => s + v * (p[15][i] - p[16][i]), 0); })) > 0 ? 15 : 16;
-  return { D, L, P, grip, haft: haftOf(A).map((p, k) => lift(p, q.zg[k])), ball: path, head, face, load, speed: near.map(o => Math.hypot(...o.v)), good, bone, top, who: A.who, wear: q.wear || null, eye: (0.5 - y0) * sc, pivot: [0, (y(11, 12) + y(23, 24)) / 2, (back + front) / 2], floor: med(P.map(p => Math.max(p[27][1], p[28][1]))) + 0.06, cx };
+  return { D, L, P, grip, haft: haftOf(A).map((p, k) => lift(p, q.zg[k])), ball: path, head, face, load, speed: near.map(o => Math.hypot(...o.v)), good, bone, top, who: A.who, eye: (0.5 - y0) * sc, pivot: [0, (y(11, 12) + y(23, 24)) / 2, (back + front) / 2], floor: med(P.map(p => Math.max(p[27][1], p[28][1]))) + 0.06, cx };
 }
 // 자루를 그리기 시작하는 자리. 셈에 쓰는 손(A.grip)은 추적기가 고른 한쪽 손목일 때가 많아, 두 손으로 쥐면 그린 선이 진짜 자루 옆으로 8cm쯤 비낀다.
 // 그릴 때만 두 손목이 다 보이는 장에서 그 가운데(거기서 방망이 쪽으로 손바닥만큼)로 옮긴다. 숫자는 바뀌지 않는다

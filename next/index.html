@@ -2,12 +2,12 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- 이 페이지는 같은 곳에 올린 파일만 읽는다. 영상을 바깥으로 보낼 길이 없다. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'self' blob: data:;  worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#1A1917">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0D1118">
 <title>AI 모션 · 메이스벨 스윙 분석 · AI Motion</title>
 <meta name="description" content="뒤에서 찍은 메이스벨 영상을 넣으면 스윙마다 점수, 체감 무게, 관절 각도를 보여 줘요. 영상은 기기 밖으로 나가지 않아요. Macebell swing scores, felt weight and joint angles from your own video, on your own device.">
 <!-- 링크를 보낼 때 뜨는 글과 그림. 그림은 바깥에서 읽어 가므로 온 주소로 적는다(다른 곳에 올리면 이 두 주소를 바꾼다) -->
@@ -20,37 +20,35 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <!-- 앱을 이루는 파일들을 차례로 찾지 않고 한꺼번에 받는다 -->
-<link rel="modulepreload" href="js/app.js?v=9">
-<link rel="modulepreload" href="js/metrics.js?v=9">
-<link rel="modulepreload" href="js/extract.js?v=9">
-<link rel="modulepreload" href="js/center.js?v=9">
-<link rel="modulepreload" href="js/draw.js?v=9">
-<link rel="modulepreload" href="js/music.js?v=9">
-<link rel="modulepreload" href="js/reel.js?v=9">
-<link rel="modulepreload" href="js/strobe.js?v=9">
-<link rel="modulepreload" href="js/fixpic.js?v=9">
-<link rel="modulepreload" href="js/words.js?v=9">
-<link rel="modulepreload" href="js/grade.js?v=9">
-<link rel="modulepreload" href="js/orbit.js?v=9">
-<link rel="modulepreload" href="js/figure.js?v=9">
-<link rel="modulepreload" href="js/mp4.js?v=9">
-<link rel="modulepreload" href="js/i18n.js?v=9">
-<link rel="modulepreload" href="js/read.js?v=9">
-<link rel="modulepreload" href="js/track.js?v=9">
-<link rel="modulepreload" href="js/swing.js?v=9">
-<link rel="modulepreload" href="js/coach.js?v=9">
-<link rel="modulepreload" href="js/badges.js?v=9">
-<link rel="modulepreload" href="js/shadow.js?v=9">
-<link rel="modulepreload" href="js/solid.js?v=9">
-<link rel="modulepreload" href="js/coachview.js?v=9">
-<link rel="modulepreload" href="js/player.js?v=9">
-<link rel="modulepreload" href="js/hero.js?v=9">
-<link rel="modulepreload" href="js/pack.js?v=9">
-<link rel="modulepreload" href="js/watch.js?v=9">
-<link rel="modulepreload" href="js/wear.js?v=9">
-<link rel="modulepreload" href="js/embed.js?v=9">
+<link rel="modulepreload" href="js/app.js?v=10">
+<link rel="modulepreload" href="js/metrics.js?v=10">
+<link rel="modulepreload" href="js/extract.js?v=10">
+<link rel="modulepreload" href="js/center.js?v=10">
+<link rel="modulepreload" href="js/draw.js?v=10">
+<link rel="modulepreload" href="js/music.js?v=10">
+<link rel="modulepreload" href="js/reel.js?v=10">
+<link rel="modulepreload" href="js/strobe.js?v=10">
+<link rel="modulepreload" href="js/fixpic.js?v=10">
+<link rel="modulepreload" href="js/words.js?v=10">
+<link rel="modulepreload" href="js/grade.js?v=10">
+<link rel="modulepreload" href="js/orbit.js?v=10">
+<link rel="modulepreload" href="js/mp4.js?v=10">
+<link rel="modulepreload" href="js/i18n.js?v=10">
+<link rel="modulepreload" href="js/read.js?v=10">
+<link rel="modulepreload" href="js/track.js?v=10">
+<link rel="modulepreload" href="js/swing.js?v=10">
+<link rel="modulepreload" href="js/coach.js?v=10">
+<link rel="modulepreload" href="js/badges.js?v=10">
+<link rel="modulepreload" href="js/shadow.js?v=10">
+<link rel="modulepreload" href="js/solid.js?v=10">
+<link rel="modulepreload" href="js/coachview.js?v=10">
+<link rel="modulepreload" href="js/player.js?v=10">
+<link rel="modulepreload" href="js/hero.js?v=10">
+<link rel="modulepreload" href="js/pack.js?v=10">
+<link rel="modulepreload" href="js/watch.js?v=10">
+<link rel="modulepreload" href="js/embed.js?v=10">
 </head>
 <body>
 <video id="v" playsinline muted preload="auto" tabindex="-1" aria-hidden="true"></video>
@@ -78,7 +76,7 @@
 
   <section id="home">
     <div id="hero" class="hero">
-      <img class="hero-pic" src="demo/hero.webp?v=9" alt="" aria-hidden="true">
+      <img class="hero-pic" src="demo/hero.webp?v=10" alt="" aria-hidden="true">
       <canvas aria-hidden="true"></canvas>
       <div class="mine">
         <p class="mine-cap pre" data-t="mineCap"></p>
@@ -287,6 +285,6 @@
 </footer>
 
 <noscript><p class="fine">JavaScript가 필요해요 · JavaScript is required.</p></noscript>
-<script type="module" src="js/app.js?v=9"></script>
+<script type="module" src="js/app.js?v=10"></script>
 </body>
 </html>
