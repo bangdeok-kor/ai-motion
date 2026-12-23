@@ -117,18 +117,44 @@ function click(ctx, t, hi, out) {
   tek(ctx, t, hi ? 1 : 0.7, out, true);
   if (hi) zang(ctx, t, 0.8, out);
 }
-const PLAY = { D: doum, T: tek, P: pa, G: (ctx, t, v, out) => tek(ctx, t, v, out, true) };
-
-// ctx 위에 곡을 예약한다. when = 카운트(네 박) 시작 시각. 곡 시작 = when + 네 박
-// opts.count: 카운트 소리 · opts.tail: 곡 뒤로 이어 둘 마디(끝 화면용, 점점 작아짐)
-export function schedule(ctx, dest, plan, when, opts = {}) {
-  const { count = true, tail = 0, ex = 'none' } = opts;
+// 바람: 방망이가 떨어지며 가르는 소리. 0.5초 뒤가 가장 세다
+function wind(ctx, t, v, out) {
+  const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noise(ctx); n.loop = true; f.type = 'bandpass'; f.Q.value = 1.1;
+  f.frequency.setValueAtTime(240, t); f.frequency.exponentialRampToValueAtTime(1700, t + 0.5); f.frequency.exponentialRampToValueAtTime(420, t + 0.95);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.55 * v), t + 0.48); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+  n.connect(f); f.connect(g); g.connect(out); n.start(t); n.stop(t + 1);
+}
+const PLAY = { D: doum, T: tek, P: pa, G: (ctx, t, v, out) => tek(ctx, t, v, out, true), Z: zang, W: wind };
+// 소리가 모이는 길: 세기를 고르고 방 울림을 조금 섞는다
+function mix(ctx, dests) {
   const out = ctx.createGain(); out.gain.value = 0.85;
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -12; comp.ratio.value = 3;
   const wet = ctx.createConvolver(); wet.buffer = room(ctx);
   const wg = ctx.createGain(); wg.gain.value = 0.16;
-  out.connect(comp); out.connect(wet); wet.connect(wg); wg.connect(comp); comp.connect(dest);
+  out.connect(comp); out.connect(wet); wet.connect(wg); wg.connect(comp); for (const d of dests) comp.connect(d);
+  return { out, end: comp };
+}
+// 저장하는 영상의 소리. events = [{ t 초, w 소리, v 세기 }]. at(T) = 영상이 T초까지 왔다. 그 시각에 닿기 직전에 예약하니 그림이 늦어지면 소리도 함께 늦어진다
+export function drummer(ctx, dests, events) {
+  const m = mix(ctx, dests), E = [...events].sort((a, b) => a.t - b.t); let i = 0;
+  return { at(T) { while (i < E.length && E[i].t <= T + 0.1) { const e = E[i++]; if (e.t > T - 0.1) PLAY[e.w](ctx, ctx.currentTime + Math.max(0.004, e.t - T), e.v, m.out); } }, stop() { try { m.end.disconnect(); } catch (e) { /* 이미 끊김 */ } } };
+}
+
+// 위와 같은 소리를 한 번에 버퍼로 뽑는다(한 장씩 그려 담는 영상용). 너무 크면 조금 낮춘다
+export async function renderBeats(events, seconds, sr = 48000) {
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, ctx = new OAC(2, Math.ceil(sr * seconds), sr), m = mix(ctx, [ctx.destination]);
+  for (const e of events) if (e.t < seconds) PLAY[e.w](ctx, Math.max(0.004, e.t), e.v, m.out);
+  const b = await ctx.startRendering(); let top = 0; for (let c = 0; c < b.numberOfChannels; c++) for (const v of b.getChannelData(c)) top = Math.max(top, Math.abs(v));
+  if (top > 0.92) for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= 0.92 / top; }
+  return b;
+}
+
+// ctx 위에 곡을 예약한다. when = 카운트(네 박) 시작 시각. 곡 시작 = when + 네 박
+// opts.count: 카운트 소리 · opts.tail: 곡 뒤로 이어 둘 마디(끝 화면용, 점점 작아짐)
+export function schedule(ctx, dest, plan, when, opts = {}) {
+  const { count = true, tail = 0, ex = 'none' } = opts;
+  const { out } = mix(ctx, [dest]);
   const B = plan.beat, s16 = B / 4;
   if (count) for (let i = 0; i < 4; i++) click(ctx, when + i * B, i === 3, out);
   const start = when + (count ? 4 * B : 0), total = plan.bars + tail;

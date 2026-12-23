@@ -1,9 +1,9 @@
 // read.js — 메이스벨 영상 한 편을 받아 스스로 읽는다: 훑기(장면이 바뀌는 곳 · 온몸이 보이는 곳) → 잴 곳 고르기 → 장마다 관절과 방망이 끝 찾기.
 // 같은 영상이면 같은 결과가 나오게 영상을 틀어 놓고 따라가지 않고, 1/30초 자리마다 그 장면으로 옮겨서 본다.
-import { newPose, toP, toW, seekTo, shown, Stop } from './extract.js?v=8';
-import { sideFlips, swapSides } from './metrics.js?v=8';
-import { W0, NA, NR, S1, NG, toLin, background, foreground, pack, unpack, integral, emit, viterbi, velOf, refine, radius } from './track.js?v=8';
-import { swings } from './swing.js?v=8';
+import { newPose, toP, toW, seekTo, shown, Stop } from './extract.js?v=9';
+import { sideFlips, swapSides } from './metrics.js?v=9';
+import { W0, NA, NR, S1, NG, toLin, background, foreground, pack, unpack, integral, emit, viterbi, velOf, refine, radius } from './track.js?v=9';
+import { swings } from './swing.js?v=9';
 
 export const RATE = 30;                // 1초에 30장씩 잰다
 export const MAX_SCAN = 90, MAX_READ = 30;   // 훑는 길이 · 장마다 재는 길이의 한도(초)

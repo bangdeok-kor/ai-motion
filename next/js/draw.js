@@ -1,8 +1,8 @@
 // draw.js — 분석 영상 위 그림 · 끝 카드 · 공유 카드 · 「호」 그림. 영상은 늘 1080×1920(릴스 · 스토리 세로 화면).
 // 기조(2026-12-19 「호」): 먹색 바탕, 뼈색 가는 선, 모래색 점과 자취. 얼음빛은 80%를 넘었을 때만.
 // 빨간 펜은 고칠 한 곳에만, 영상 전체에서 한 번.
-import { FPS, VIS, quantile } from './metrics.js?v=8';
-import { REF } from './center.js?v=8';
+import { FPS, VIS, quantile } from './metrics.js?v=9';
+import { REF } from './center.js?v=9';
 
 export const OW = 1080, OH = 1920, END_S = 4.2, CARD_W = 1080, CARD_H = 1350;
 export const COL = { ink: '#1A1917', ink2: '#232220', line: '#36342F', bone: '#ECE7DD', soft: '#CFC9BD', mute: '#9B958A', sand: '#C9A36B', ice: '#9FD0E6', pen: '#E2573D' };
