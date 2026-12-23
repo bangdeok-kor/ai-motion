@@ -286,7 +286,8 @@ body.coach-on .top { padding-top: max(2px, env(safe-area-inset-top)); }
 #report .s { font-size: 15px; line-height: 1.55; color: var(--mute); margin-top: 8px; }
 #report .drum { color: var(--sand); font-weight: 600; }
 .nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 18px; margin: 24px 0 0; }
-.nums b { display: block; font-size: 58px; line-height: 0.95; font-weight: 700; }
+.nums b { display: block; font-size: 58px; line-height: 0.95; font-weight: 700; white-space: nowrap; }
+@media (max-width: 350px) { .nums b { font-size: 50px; } }
 .nums em { font: 600 17px/1 "AIM KR", sans-serif; color: var(--soft); margin-right: 5px; }
 .nums u { font-size: 0.5em; font-weight: 600; text-decoration: none; margin-left: 0.12em; color: var(--soft); }
 .nums span { display: block; font-size: 15px; line-height: 1.4; color: var(--mute); margin-top: 6px; }
@@ -344,7 +345,7 @@ body.coach-on .top { padding-top: max(2px, env(safe-area-inset-top)); }
   .film-col { position: sticky; top: 12px; }
   .film-box { margin: 0; border-radius: 12px; overflow: clip; }
   #report section:first-child { padding-top: 6px; }
-  .nums { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .nums { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr); }
 }
 
 /* 한 회씩 보기 · 지난 기록 */
