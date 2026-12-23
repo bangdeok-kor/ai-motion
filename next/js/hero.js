@@ -15,7 +15,8 @@ export function makeHero(box, url, calm, ready = () => {}) {
     if (state) return; state = 1;
     try {
       const d = await (await fetch(url)).json(), sets = d.sets.map(o => { const { A, Q } = unpackSet(o); if (!Q) return null; const G = gradeSet(A, Q), f = feel(A, Q, G.reps), L = G.reps.filter(r => r.turn && r.full && r.loadOk); for (const r of L) { r.hi = r.k; for (let i = r.a; i < Math.min(r.b, A.n); i++) if (f.guess[i] < 0.5 && f.felt[i] > f.felt[r.hi]) r.hi = i; } return L.length ? { A, Q, ...f, L, top: Math.max(...L.map(r => f.felt[r.hi])) } : null; }).filter(Boolean);
-      S = sets.reduce((a, o) => (!a || o.top > a.top ? o : a), null); if (!S) throw new Error('none'); k = S.L[0].hi; peak = S.top; state = 2; ready();   // 가장 무거웠던 스윙이 든 세트. 예시 결과와 영상에 나오는 수와 같다 size(); box.classList.add('on'); go();
+      // 가장 무거웠던 스윙이 든 세트. 예시 결과와 영상에 나오는 수와 같다
+      S = sets.reduce((a, o) => (!a || o.top > a.top ? o : a), null); if (!S) throw new Error('none'); k = S.L[0].hi; peak = S.top; state = 2; ready(); size(); box.classList.add('on'); go();
     } catch (e) { state = 3; console.warn('hero', e); }
   }
   // 몸과 방망이가 어느 쪽에서 봐도 자리 안에 들어오는 눈금
@@ -26,7 +27,7 @@ export function makeHero(box, url, calm, ready = () => {}) {
   // 그림(hero.webp)과 같은 자리에 선다: 왼쪽을 비운 나머지 칸에 몸이 다 들어오는 크기로 가운데
   function draw(dip = 0, only = null) {
     const w = cv.width, h = cv.height, m = w / (box.clientWidth || w), l = LEFT * w, [a, b, c, d] = ext, px = only || Math.min((w - l - 20 * m) / (b - a), (h - 8 * m) / (d - c)), view = only ? { u0: -px * a, v0: -px * c, px } : { u0: (w + l) / 2 - px * (a + b) / 2, v0: h / 2 - px * (c + d) / 2, px }, r = S.L.find(o => k < o.b) || S.L[S.L.length - 1];
-    x.clearRect(0, 0, w, h); x.save(); x.globalAlpha = 1 - dip; const o = drawOrbit(x, S.Q, k, { rect: [0, 0, w, h], view, cam: { yaw, pitch: PITCH, dist: FAR }, u: 1, q, from: r.a, to: Math.min(r.b, S.A.n - 1), felt: S.felt, guess: S.guess, R: S.A.R * S.A.sc });
+    x.clearRect(0, 0, w, h); x.save(); x.globalAlpha = 1 - dip; const o = drawOrbit(x, S.Q, k, { rect: [0, 0, w, h], view, cam: { yaw, pitch: PITCH, dist: FAR }, u: 1, q, from: r.a, to: Math.min(r.b, S.A.n - 1), felt: S.felt, guess: S.guess, R: S.A.R * S.A.sc, fade: 6 });
     // 방망이 끝의 무게
     const i = clamp(Math.floor(k), 0, S.A.n - 2), f = lerp(S.felt[i], S.felt[i + 1], k - i); if (Number.isFinite(f)) {
       const U = 3.4 * px, R = Math.max(o.r, 0.036 * U), [X, Y] = o.ball, z = Math.max(R * 1.25, 0.062 * U), n = String(Math.round(f * kg)); x.beginPath(); x.arc(X, Y, R * (0.72 + 0.36 * clamp(f, 0, 5)), 0, 7); x.fillStyle = 'rgba(255,255,255,.12)'; x.fill(); x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = U / 330; x.stroke();

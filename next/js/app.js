@@ -233,9 +233,9 @@ function logCoach() {
   if (isDemo) return;
   const C = view.C, a = logAll(), top = view.heavy(), score = view.average();
   const e = { at: Date.now(), kind: 'coach', ex: take.ex, kg: take.kg, cm: take.cm, view: take.view, score, n: C.total, per: +view.tempo().toFixed(2), sets: C.sets.map(S => `${S.A.one ? 1 : 2}${S.A.alt ? 'a' : 'o'}`).join('+'), load: top ? +top.v.toFixed(3) : null, drum: take.drum ? take.drum.n : 0, std: STD8, eng: ENG8, how: take.how, one: view.one(), miss: view.miss() };
-  const last = a.slice().reverse().find(x => x.kind === 'coach' && x.miss && x.ex === e.ex && x.std === e.std && x.eng === e.eng), w = last && last.one; oneWas = w && last.miss[w] > 0 && e.miss[w] != null ? { q: w, a: last.miss[w], b: e.miss[w] } : null;
+  const last = a.slice().reverse().find(x => x.kind === 'coach' && x.miss && x.ex === e.ex && x.std === e.std && x.eng === e.eng), w = last && last.one; oneWas = w && last.miss[w] > 0 && e.miss[w] != null ? { q: w, a: last.miss[w], an: last.n, b: e.miss[w], bn: e.n } : null;
   const prev = a.slice().reverse().find(x => x.kind === 'coach' && x.ex === e.ex && x.sets === e.sets && !!x.drum === !!e.drum && x.std === e.std && x.eng === e.eng), d = prev ? score - prev.score : 0;
-  vsText = !prev ? 'first' : Math.abs(d) < NOISE8 ? 'same' : d > 0 ? `up:${d}` : `down:${-d}`;
+  vsText = !prev ? (a.some(x => x.kind === 'coach') ? 'first' : '') : Math.abs(d) < NOISE8 ? 'same' : d > 0 ? `up:${d}` : `down:${-d}`;
   a.push(e); store(KEY_LOG, a.slice(-200)); tellCoach(e);
 }
 function logKg(k) { const a = logAll(), e = a[a.length - 1]; if (e && e.kind === 'coach') { e.kg = k; store(KEY_LOG, a); tellCoach(e); } }
@@ -604,12 +604,12 @@ async function scanCoach(my) {
 const deep = o => { try { return solid(o.A, depths(o.A, o.J && o.J.wld, { tall: v.videoHeight > v.videoWidth, H: (take.cm || set.cm) / 100 })); } catch (e) { dlog('depth', e); return null; } };
 const coachOpt = () => {
   const P = PAGE[lang], D = view.D;
-  return { lang, kg: take.kg, cm: take.cm || set.cm, tipOff: !!set.seen, demo: isDemo, vs: isDemo ? '' : vsLine(), was: isDemo || !oneWas ? '' : P.was(FILM[lang].check[oneWas.q], P.missed(oneWas.a), P.missed(oneWas.b), !oneWas.b), drum: take.drum && !isDemo ? (drumPass ? P.drumOk(take.drum.n) : P.drumNo) : '', part: D && !D.demo && D.whole - D.read > 3 ? P.part(Math.round(D.whole), Math.round(D.read)) : '' };
+  return { lang, kg: take.kg, cm: take.cm || set.cm, tipOff: !!set.seen, demo: isDemo, vs: isDemo ? '' : vsLine(), was: isDemo || !oneWas ? '' : P.was(FILM[lang].check[oneWas.q], oneWas.a, oneWas.an, oneWas.b, oneWas.bn), drum: take.drum && !isDemo ? (drumPass ? P.drumOk(take.drum.n) : P.drumNo) : '', part: D && !D.demo && D.whole - D.read > 3 ? P.part(Math.round(D.whole), Math.round(D.read)) : '' };
 };
 const tried = () => { if (!set.tried) { set.tried = 1; store(KEY_SET, set); } };
 function drawCoach() {
   const P = PAGE[lang];
-  $('ckDemo').hidden = !isDemo; $('ckDemo').textContent = tx.demoKg(take.kg || 8); $('ckSave').textContent = P.saveL; $('ckAgain').textContent = isDemo ? tx.goCam : mode === 'cam' ? P.again : P.other;
+  $('ckDemo').hidden = !isDemo; $('ckDemo').textContent = tx.demoKg(take.kg || 8); $('ckSend').hidden = !isDemo || !!EMBED; $('ckSend').lastElementChild.textContent = tx.sendAppSub; $('ckSave').textContent = P.saveL; $('ckAgain').textContent = isDemo ? tx.goCam : mode === 'cam' ? P.again : P.other;
   $('ckSave').parentElement.hidden = false; $('ckSave').hidden = isDemo; $('ckAgain').classList.toggle('primary', isDemo);
   $('ckDrum').textContent = P.drum; $('ckDrum').hidden = isDemo; $('ckHome').textContent = P.home;
   drawShot().catch(e => dlog('shot', e)); if (view.C) view.set(coachOpt());
@@ -664,7 +664,8 @@ async function coachPic() {
 // 한 장씩 그려 담는다(mp4.js). 기기가 느려도 길이와 박자가 그대로다. 못 하는 기기면 null을 주고, 그러면 아래 coachFrames가 화면을 녹화한다. plan이 있으면 짧은 영상, 없으면 세트 전부
 async function coachFilmed(C, x, plan, tick, song) {
   const cfg = await canFilm(C.W, C.H, 30, plan ? 1e7 : 8e6); if (!cfg) return null; const O = C.open, dur = plan ? plan.dur : C.dur + TAIL, scene = plan && shot && strobeScene(shot, C.feltT, { lang, kg: take.kg }), alive = () => !aborted; C.then = plan ? { S: plan.S, k: plan.a } : null;
-  let at = null, slow = 0, was = 0; const need = async (S, k) => { const q = S.src + (k + 0.5) / S.A.F; if (at !== q) { at = q; await seekTo(v, q); } }; C.fine = (devOpts && devOpts.fine) || 1;
+  let at = null, slow = 0, was = 0; const need = async (S, k) => { const q = S.src + (k + 0.5) / S.A.F; while (at !== q && !aborted) { await shown(); await seekTo(v, q); if (!document.hidden && !v.seeking) at = q; } };   // 화면을 끄거나 다른 앱에 갔다 왔을 때, 기기가 느려 아직 옮기는 중일 때는 그 장을 다시 찾는다(옛 장이 담기지 않게)
+  C.fine = (devOpts && devOpts.fine) || 1;
   try {
     const sound = song ? await cutSong(song, dur) : await renderBeats(plan ? plan.beats : fullBeats(C), dur);
     return await makeFilm(cv, cfg, { dur, sound, alive, tick, draw: async t => {
@@ -1031,7 +1032,7 @@ function drawSheet() {
   const c8 = !!view.C, has = !!videoBlob, film = c8 ? pic === 'film' : has, P = PAGE[lang], tabs = [['film', has], ['shot', !!shotBlob], ['now', true]].filter(o => o[1]);
   $('picTabs').hidden = !c8 || tabs.length < 2; $('picTabs').replaceChildren(...tabs.map(([id]) => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: P.pics[id] }); b.setAttribute('aria-pressed', String(id === pic)); b.addEventListener('click', () => { pic = id; $('sheetMsg').textContent = ''; drawSheet(); }); return b; }));
   if (c8) { const u = pic === 'shot' ? shotUrl : cardUrl; if (u && $('cardImg').getAttribute('src') !== u) $('cardImg').src = u; $('cardImg').style.visibility = pic === 'now' && !cardBlob ? 'hidden' : ''; $('cardImg').alt = P.pics[film ? 'now' : pic]; }
-  $('cardImg').hidden = film; out.hidden = !film; $('makeVideo').hidden = has || isDemo; $('saveCsv').hidden = isDemo; $('saveVideo').hidden = !film;
+  $('cardImg').hidden = film; out.hidden = !film; $('makeVideo').hidden = has || isDemo; $('saveCsv').hidden = isDemo; $('sendApp').hidden = !!EMBED; $('sendApp').lastElementChild.textContent = tx.sendAppSub; $('saveVideo').hidden = !film;
   // 영상은 두 가지다: 자랑하기 좋은 짧은 것, 세트를 전부 담은 것
   const q = c8 && !isDemo && reelPlan(view.C, shot), secs = [q ? Math.round(q.dur) : 0, c8 ? Math.round(view.C.dur + TAIL) : 0], other = has && filmKind === 'full' ? 'short' : 'full', [m1, m2] = $('makeVideo').children;
   m1.textContent = q ? P.mk(secs[0]) : tx.saveVideo; m2.textContent = q ? P.mkS : tx.saveVideoSub; $('makeFull').dataset.k = other; $('makeFull').textContent = other === 'full' ? P.mkAll(secs[1]) : P.mk(secs[0]); $('makeFull').hidden = !q || (other === 'full' && secs[1] - secs[0] < 4);
@@ -1063,6 +1064,13 @@ $('saveCard').addEventListener('click', () => (view.C && pic === 'shot' ? save(s
 $('ckShot').addEventListener('click', () => openSheet('shot'));
 $('saveVideo').addEventListener('click', () => save(videoBlob, `ai-motion-${stamp}.${ext(videoBlob && videoBlob.type)}`));
 $('saveCsv').addEventListener('click', () => { if (view.C) save(new Blob(['\ufeff' + coachCSV(view.C.sets, take.kg)], { type: 'text/csv' }), `ai-motion-${stamp}.csv`); else if (an && res) save(new Blob(['﻿' + toCSV(an, res)], { type: 'text/csv' }), `ai-motion-${stamp}.csv`); });
+// 친구에게 앱 주소만 보낸다. 영상 · 사진 · 기록은 실리지 않는다. 보내기 창이 없는 기기에서는 주소를 복사한다
+async function sendApp(b) {
+  const url = location.origin + location.pathname.replace(/index\.html$/, ''), text = tx.title.replace(/\s*\n\s*/g, ' ');
+  if (navigator.share) { try { await navigator.share({ title: 'AI Motion', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); b.lastElementChild.textContent = tx.linkCopied; } catch (e) { b.lastElementChild.textContent = url; }
+}
+for (const id of ['sendApp', 'ckSend']) $(id).addEventListener('click', () => sendApp($(id)));
 const make = kind => { ensureAudio(); out.muted = false; v.play().catch(() => {}); v.pause(); render(kind); };
 $('makeVideo').addEventListener('click', () => make('short')); $('makeFull').addEventListener('click', () => make($('makeFull').dataset.k));   // 저전력 모드의 아이폰: 누른 순간에 재생 허락을 받아 둔다
 $('sheetClose').addEventListener('click', closeSheet);

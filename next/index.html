@@ -100,14 +100,6 @@
     <h2 data-t="setupTitle"></h2>
     <div id="exList" class="chips" role="radiogroup"></div>
     <p id="exHint" class="fine left"></p>
-    <div class="field">
-      <span class="lab" data-t="viewLabel"></span>
-      <div class="seg">
-        <button id="viewBack" type="button" data-t="viewBack"></button>
-        <button id="viewFront" type="button" data-t="viewFront"></button>
-      </div>
-      <small data-t="viewHint"></small>
-    </div>
     <div class="field" id="kgField">
       <span id="kgLab" class="lab"></span>
       <div id="kgChips" class="chips" role="radiogroup" hidden></div>
@@ -127,7 +119,15 @@
       </div>
       <small data-t="cmHint"></small>
     </div>
-    <button id="setupNext" class="btn primary" type="button" data-t="next"></button>
+    <div class="field">
+      <span class="lab" data-t="viewLabel"></span>
+      <div class="seg">
+        <button id="viewBack" type="button" data-t="viewBack"></button>
+        <button id="viewFront" type="button" data-t="viewFront"></button>
+      </div>
+      <small data-t="viewHint"></small>
+    </div>
+    <div class="next-bar"><button id="setupNext" class="btn primary" type="button" data-t="next"></button></div>
     <div class="links"><button id="setupBack" class="link" type="button" data-t="back"></button></div>
   </section>
 
@@ -197,6 +197,7 @@
       <div id="ckSets" class="sets"></div>
       <button id="ckShot" class="shot-card" type="button" hidden><span class="shot-pic"><img id="shotImg" alt=""><canvas id="shotCv" hidden></canvas></span><b></b><small></small></button>
       <div class="acts"><button id="ckSave" class="btn primary" type="button"></button><button id="ckAgain" class="btn" type="button"></button></div>
+      <button id="ckSend" class="btn send" type="button" hidden><span data-t="sendApp"></span><small></small></button>
     </div>
     <div class="report-col">
       <div id="report"></div>
@@ -270,9 +271,9 @@
     <button id="saveCard" class="btn primary" type="button"><span id="saveCardT"></span><small id="saveCardS"></small></button>
     <button id="makeVideo" class="btn" type="button"><span data-t="saveVideo"></span><small data-t="saveVideoSub"></small></button>
     <button id="saveVideo" class="btn primary" type="button" data-t="saveVideoFile" hidden></button>
-    <button id="saveCsv" class="btn" type="button"><span data-t="saveCsv"></span><small data-t="saveCsvSub"></small></button>
+    <button id="sendApp" class="btn" type="button"><span data-t="sendApp"></span><small></small></button>
     <p id="sheetMsg" class="fine" role="status" aria-live="polite"></p>
-    <div class="links"><button id="makeFull" class="link" type="button" hidden></button><button id="sheetClose" class="link" type="button" data-t="close"></button></div>
+    <div class="links"><button id="makeFull" class="link" type="button" hidden></button><button id="saveCsv" class="link" type="button" data-t="saveCsv"></button><button id="sheetClose" class="link" type="button" data-t="close"></button></div>
   </div>
 </div>
 

@@ -45,7 +45,8 @@ export function makePlayer(v, cv, on = {}) {
   // o.stop: 여기까지 틀고 멈춘다
   async function start(t, o = {}) {
     if (!C) return;
-    const my = ++run; tu = null; T = ((t % C.dur) + C.dur) % C.dur; stopAt = o.stop ?? null; still = 0; want = null; back = false;
+    // 범위 안이면 그대로 쓴다. 나머지셈을 거치면 아주 조금 작아질 때가 있어(셋 중 하나꼴), 세트의 처음이 앞 세트의 끝이 되고 거기서 끝없이 돌았다
+    const my = ++run; tu = null; T = t >= 0 && t < C.dur ? t : ((t % C.dur) + C.dur) % C.dur; stopAt = o.stop ?? null; still = 0; want = null; back = false;
     if (T < C.t0 - 1e-6) { if (calm()) T = C.t0; else return open(my); }
     say('play');
     const { si, end } = C.where(T);

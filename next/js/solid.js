@@ -66,7 +66,18 @@ export function solid(A, q) {
   const wide = fit(ball, null, Math.max(1, Math.round(0.36 * A.F)), A.F), soft = A.ratio ? ball.map((_, k) => { let s = 0; for (let i = -4; i <= 4; i++) s += clamp((0.94 - A.ratio[clamp(k + i, 0, A.n - 1)]) / 0.1, 0, 1); return s / 9; }) : ball.map(() => 0), path = ball.map((_, k) => near[k].p.map((v, i) => v + (wide[k].p[i] - v) * soft[k]));
   // 손이 자루를 쥐게 고쳐 그릴 때 쓰는 값: 팔 길이(세트 가운데 값), 두 손으로 쥘 때 방망이 끝에 가까운 손
   const far3 = (a, b) => med(P.map(p => Math.hypot(...p[a].map((v, i) => v - p[b][i])))), bone = Object.fromEntries([[11, 13, 15], [12, 14, 16]].map(([s, e, w]) => [w, [far3(s, e), far3(e, w)]])), top = med(P.map((p, k) => { const u = ball[k].map((v, i) => (v - grip[k][i]) / L); return u.reduce((s, v, i) => s + v * (p[15][i] - p[16][i]), 0); })) > 0 ? 15 : 16;
-  return { D, L, P, grip, ball: path, head, face, load, speed: near.map(o => Math.hypot(...o.v)), good, bone, top, who: A.who, wear: q.wear || null, eye: (0.5 - y0) * sc, pivot: [0, (y(11, 12) + y(23, 24)) / 2, (back + front) / 2], floor: med(P.map(p => Math.max(p[27][1], p[28][1]))) + 0.06, cx };
+  return { D, L, P, grip, haft: haftOf(A).map((p, k) => lift(p, q.zg[k])), ball: path, head, face, load, speed: near.map(o => Math.hypot(...o.v)), good, bone, top, who: A.who, wear: q.wear || null, eye: (0.5 - y0) * sc, pivot: [0, (y(11, 12) + y(23, 24)) / 2, (back + front) / 2], floor: med(P.map(p => Math.max(p[27][1], p[28][1]))) + 0.06, cx };
+}
+// 자루를 그리기 시작하는 자리. 셈에 쓰는 손(A.grip)은 추적기가 고른 한쪽 손목일 때가 많아, 두 손으로 쥐면 그린 선이 진짜 자루 옆으로 8cm쯤 비낀다.
+// 그릴 때만 두 손목이 다 보이는 장에서 그 가운데(거기서 방망이 쪽으로 손바닥만큼)로 옮긴다. 숫자는 바뀌지 않는다
+export function haftOf(A) {
+  if (A.haft || A.one) return (A.haft ||= A.grip);
+  const off = A.grip.map((g, k) => {
+    const P = A.P[k], a = A.arm ? Math.min(A.arm[15][k], A.arm[16][k]) : 1, u = clamp((a - 0.3) / 0.4, 0, 1); if (u <= 0) return [0, 0];
+    const m = [0, 1].map(d => (P[15][d] + P[16][d]) / 2), d = Math.hypot(A.ball[k][0] - m[0], A.ball[k][1] - m[1]) || 1, w = Math.min(0.5, 0.08 / A.sc / d); return m.map((v, i) => (v + (A.ball[k][i] - v) * w - g[i]) * u);
+  });
+  // 손목 하나가 가려졌다 나타날 때 선이 튀지 않게 앞뒤 네 장을 섞는다
+  return (A.haft = A.grip.map((g, k) => { let x = 0, y = 0, n = 0; for (let j = Math.max(0, k - 4); j <= Math.min(off.length - 1, k + 4); j++) { const f = 5 - Math.abs(j - k); x += f * off[j][0]; y += f * off[j][1]; n += f; } return [g[0] + x / n, g[1] + y / n]; }));
 }
 // 체감 무게(배)와 어림에 기댄 몫. 길을 놓친 스윙은 말하지 않는다(NaN). 자루가 화면과 나란하면(등 뒤를 지날 때) 화면에서 바로 셈하고,
 // 앞뒤로 누워 짧게 보일수록(몸 앞) 앞뒤까지 되살린 길로 셈한다. guess(0~1)가 크면 숫자를 흐리게 쓴다. r.turn = 앞뒤까지 되살려 돌려 볼 수 있는 스윙
