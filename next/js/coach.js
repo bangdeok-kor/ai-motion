@@ -58,10 +58,10 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
     });
   }
   // ── 시간표: 여는 장면 → 세트마다 스윙과 평균 카드 ──
-  // 여는 장면: 방망이가 떨어지는 마지막 0.5초를 원래 속도로 보고 가장 무거운 순간에 멈춘다. 영상이 걷히고 몸이 서서 한 바퀴 돈 다음, 다음 스윙의 가장 무거운 순간에서 영상과 다시 겹친다
+  // 여는 장면: 방망이가 떨어지는 마지막 0.5초를 원래 속도로 보고 가장 무거운 순간에 멈춘다. 영상이 걷히고 몸이 서서, 멈춘 그대로 옆모습까지 보인다. 그다음 원래 속도로 휘둘러 다음 스윙의 가장 무거운 순간에서 영상과 다시 겹친다
   const OP = open ? (() => {
     let o = null; for (const S of sets) S.reps.forEach((r, i) => { if (r.hi < 0) return; const q = S.reps[i + 1], pair = r.turn && q && q.turn && q.hi >= 0 && q.a === r.b, c = S.felt[r.hi] + (pair ? 20 : r.turn ? 10 : 0); if (!o || c > o.c) o = { c, S, r, k1: r.hi, k2: pair ? q.hi : r.hi, turn: r.turn }; });
-    return o && { ...o, drop: 0.5, len: o.turn ? 7.6 : 2.6 };
+    if (!o) return null; const len = o.turn ? 7.6 : 2.6; return { ...o, drop: 0.5, len, hit: len - 1.65, go: Math.max(2.9, len - 1.65 - (o.k2 - o.k1) / o.S.A.F) };   // go = 멈췄던 몸이 다시 휘두르기 시작하는 때 · hit = 그 스윙의 가장 무거운 순간에 닿아 멈추는 때
   })() : null, t00 = OP ? OP.len : 0;
   let dur = t00; for (const S of sets) { S.t0 = dur; S.t1 = dur + (S.n - S.k0) / S.A.F; S.t2 = S.t1 + hold; dur = S.t2; }
 
@@ -89,6 +89,12 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
 
   // ── 영상 쪽 ─────────────────────────────────────────────
   const armA = (A, j, k) => (A.arm[j] ? clamp((at(A.arm[j], k) - 0.38) * 3.3) : j > 26 ? 0.55 : 1);
+  // 적힌 팔꿈치 각도와 화면에 보이는 각도가 벌어진 정도(0~1). 팔이 카메라 쪽으로 접혀 앞뒤 어림이 많이 든 값이다
+  const elbow2 = (A, q, i) => { const [s, e, w] = (q === 'elL' ? [11, 13, 15] : [12, 14, 16]).map(j => A.P[i][j]), d = Math.abs(Math.atan2(s[1] - e[1], s[0] - e[0]) - Math.atan2(w[1] - e[1], w[0] - e[0])) * 180 / Math.PI; return clamp((Math.abs((d > 180 ? 360 - d : d) - A.ang[q][i]) - 13) / 8); };
+  // 앞뒤 sec초를 가까운 쪽에 무게를 두고 고른다. 값이 없는 곳은 앞의 값
+  const smooth = (v, w) => { let was = v.find(Number.isFinite) || 0; return v.map((_, i) => { let s = 0, n = 0; for (let j = Math.max(0, i - w); j <= Math.min(v.length - 1, i + w); j++) if (Number.isFinite(v[j])) { const f = 1 - Math.abs(j - i) / (w + 1); s += v[j] * f; n += f; } return n ? (was = s / n) : was; }); };
+  for (const S of sets) S.vague = Object.fromEntries(['elL', 'elR'].map(q => { const v = Array.from({ length: S.A.n }, (_, i) => (Number.isFinite(S.A.ang[q][i]) ? elbow2(S.A, q, i) : NaN)); return [q, [smooth(v, Math.round(0.4 * S.A.F)), smooth(v, Math.round(0.12 * S.A.F))]]; }));
+  const vagueAt = (S, q, k) => (S.vague[q] ? at(S.vague[q][held ? 1 : 0], k) : 0);   // 달리는 동안은 천천히 흐려지고 밝아지게, 멈추면 그 순간의 값으로
   const angAt = (A, q, k) => { const i = clamp(Math.round(k), 0, A.n - 1); return A.ang[q][i]; };
   const body = (x, S, k, r, mark) => {
     const A = S.A, p = {}, col = { head: tone(r, ['head'], k), hips: tone(r, ['hips'], k), arm: tone(r, ['elbow', 'hands'], k) };
@@ -184,39 +190,41 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
     const next = end > 0 ? S.G.fix[0]?.q : null; if (next === 'pause') { x.save(); x.lineJoin = x.lineCap = 'round'; x.strokeStyle = C.warn; x.lineWidth = 8; x.globalAlpha = end; for (const o of S.reps) if (o.c.pause.s < 2) { x.beginPath(); for (let i = o.c.pause.from; i <= Math.min(o.c.pause.k, S.n - 1); i++) { const q = pr(A.ball[i]); i === o.c.pause.from ? x.moveTo(...q) : x.lineTo(...q); } x.stroke(); } x.restore(); }
     const p = body(x, S, k, end > 0 ? null : r, next), gr = pr(at(A.grip, k)), R = A.R * U * S.s + 7, f = end > 0 ? NaN : at(S.felt, k);
     if (end <= 0) {   // 관절 각도: 팔꿈치 둘과 몸통 기울기
-      for (const [e, s, w, q] of [[13, 11, 15, 'elL'], [14, 12, 16, 'elR']]) { const v = angAt(A, q, still2(k)), q2 = (a => (a > 180 ? 360 - a : a))(Math.abs(Math.atan2(p[s][1] - p[e][1], p[s][0] - p[e][0]) - Math.atan2(p[w][1] - p[e][1], p[w][0] - p[e][0])) * 180 / Math.PI), al = clamp((at(A.arm[e], k) - 0.5) * 5) * clamp((34 - Math.abs(q2 - v)) / 12); if (!Number.isFinite(v) || al < 0.05) continue; wedge(x, p[e], p[s], p[w], 34, al); }
+      for (const [e, s, w, q] of [[13, 11, 15, 'elL'], [14, 12, 16, 'elR']]) { const v = angAt(A, q, still2(k)), al = clamp((at(A.arm[e], k) - 0.5) * 5) * (1 - vagueAt(S, q, k)); if (!Number.isFinite(v) || al < 0.05) continue; wedge(x, p[e], p[s], p[w], 34, al); }
       const h = pr(at(A.hip, k)), s = pr(at(A.sho, k)), l = Math.hypot(s[0] - h[0], s[1] - h[1]); x.save(); x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 3; x.setLineDash([10, 9]); x.beginPath(); x.moveTo(...h); x.lineTo(...s); x.stroke(); x.restore(); wedge(x, h, [h[0], h[1] - l], s, 0.56 * l);
     }
     { const d = Math.hypot(bp[0] - gr[0], bp[1] - gr[1]) || 1, e = [bp[0] - (bp[0] - gr[0]) / d * R, bp[1] - (bp[1] - gr[1]) / d * R], ld = clamp(Number.isFinite(f) ? f : 0, 0, 4.5); x.save(); x.lineCap = 'round';
       if (Number.isFinite(f)) { const hr = R * (0.72 + 0.42 * clamp(f, 0, 5)); x.beginPath(); x.arc(...bp, hr, 0, 7); x.fillStyle = 'rgba(255,255,255,.2)'; x.fill(); x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 2.5; x.stroke(); }   // 무거워질수록 커지는 원
       for (const [w, c] of [[9.5, 'rgba(0,0,0,.45)'], [4, hot]]) { x.strokeStyle = c; x.lineWidth = w + 1.5 * ld; x.beginPath(); if (d > R) { x.moveTo(...gr); x.lineTo(...e); } x.stroke(); x.lineWidth = w; x.beginPath(); x.arc(...bp, R, 0, 7); x.stroke(); }
-      { const q = at(A.pull, k), m = Math.hypot(...q) || 1, u = [q[0] / m, q[1] / m], line = (u[0] * (bp[0] - gr[0]) + u[1] * (bp[1] - gr[1])) / d; if (still > 0 && Number.isFinite(f) && at(S.guess, k) < 0.5 && line > 0.94) { const a = [gr[0] + u[0] * 6, gr[1] + u[1] * 6], L = (26 + 58 * clamp(f, 0, 4.6)) * ease(still), b = [a[0] + u[0] * L, a[1] + u[1] * L]; for (const [w, c, z] of [[21, 'rgba(8,12,18,.7)', 30], [11, '#fff', 23]]) { x.strokeStyle = c; x.fillStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); x.beginPath(); x.moveTo(b[0] + u[0] * z * 1.3, b[1] + u[1] * z * 1.3); x.lineTo(b[0] - u[1] * z * 0.85, b[1] + u[0] * z * 0.85); x.lineTo(b[0] + u[1] * z * 0.85, b[1] - u[0] * z * 0.85); x.closePath(); x.fill(); } } }   // 멈췄을 때: 방망이가 손을 당기는 쪽과 세기(손에서 시작, 길수록 무겁다)
       if (Number.isFinite(f)) { x.beginPath(); x.arc(...bp, R - 3, 0, 7); x.fillStyle = 'rgba(8,12,18,.42)'; x.fill(); const [a, b] = feltT(at(S.felt, still2(k))), z = Math.max(R, 46), one = b === '×', w = a.length > 2 ? 0.86 : 1.04; x.globalAlpha *= 1 - 0.42 * at(S.guess, k); digits(x, a, bp[0] - (one ? z * 0.14 : 0), bp[1] + z * (one ? 0.33 : 0.2), z * (one ? 0.92 : w), 700, '#fff', 'center', 6); font(x, b, z * (one ? 0.8 : 0.5), 700); x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = 'rgba(8,12,18,.85)'; const u = one ? [bp[0] + z * 0.56, bp[1] + z * 0.33] : [bp[0], bp[1] + z * 0.68]; x.strokeText(b, ...u); x.fillStyle = '#fff'; x.fillText(b, ...u); }
       x.restore(); }
     if (end <= 0) {
       // 자 셋: 방망이 끝 · 머리 · 골반이 지금까지 오간 폭
       let b0 = 9, b1 = -9, h0 = 9, h1 = -9, q0 = 9, q1 = -9; for (let i = r.a; i <= Math.max(r.a, Math.min(Math.floor(k), A.n - 1)); i++) { b0 = Math.min(b0, A.ball[i][0]); b1 = Math.max(b1, A.ball[i][0]); h0 = Math.min(h0, A.head[i][0]); h1 = Math.max(h1, A.head[i][0]); q0 = Math.min(q0, A.hip[i][0]); q1 = Math.max(q1, A.hip[i][0]); }
       const el = elbowOf(S, k), i0 = clamp(Math.floor(k), S.k0, S.n - 1) - S.k0, i1 = Math.min(S.spot.length - 1, i0 + 1), u = clamp(k - S.k0 - i0);
+      const chev = ui && still > 0.5 ? (() => { const i = clamp(Math.round(k), S.k0 + 1, S.n - 2), a = pr(A.ball[i - 1]), b = pr(A.ball[i + 1]), l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = l > 3 ? [(b[0] - a[0]) / l, (b[1] - a[1]) / l] : [1, 0], d0 = R * (0.72 + 0.42 * clamp(Number.isFinite(f) ? f : 1, 0, 5)) + 20; return [-1, 1].map(s => ({ s, u, q: [bp[0] + s * u[0] * d0, bp[1] + s * u[1] * d0] })); })() : [];
       if (!r.gap) {
+      x.save(); x.beginPath(); x.rect(0, YV, W, VH); if (Number.isFinite(f)) { x.moveTo(bp[0] + R + 3, bp[1]); x.arc(...bp, R + 3, 0, 2 * Math.PI); } x.clip('evenodd');   // 눈금선은 방망이 끝의 무게 숫자를 지나가지 않는다
       const yb = S.rule, X = v => pr([v, 0])[0], wcm = (b1 - b0) * cm, tw = tone(r, ['width'], k), cw = tw === C.good || tw === C.bone ? C.mace : tw; bar(x, X(b0), X(b1), yb, cw);
       // 좁았던 스윙은 가장 넓은 스윙까지 모자란 만큼을 점선으로 잇는다
       if (cw !== C.mace) { const o = S.reps.reduce((a, q) => (q.c.width.v > a.c.width.v ? q : a)), xs = A.ball.slice(o.a, o.b).map(v => v[0]), w0 = X(Math.min(...xs)), w1 = X(Math.max(...xs)); x.save(); x.strokeStyle = cw; x.lineWidth = 4; x.setLineDash([9, 9]); for (const [u, v] of [[w0, X(b0)], [X(b1), w1]]) if (v - u > 12) { x.beginPath(); x.moveTo(u, yb); x.lineTo(v, yb); x.stroke(); } x.restore(); const L = X(b0) - w0 >= w1 - X(b1); edge(x, '−' + n0(S.G.med.wide - r.c.width.v) + ' cm', clamp(L ? (w0 + X(b0)) / 2 : (X(b1) + w1) / 2, 60, W - 60), yb - 18, 36, 'center', cw, 700); }
       const hp = pr(at(A.hip, k)), yh = yb - 54, ch = tone(r, ['head'], k), cp = tone(r, ['hips'], k), ca = tone(r, ['elbow'], k), cb = tone(r, ['hands'], k); bar(x, X(h0), X(h1), yh, ch); bar(x, X(q0), X(q1), hp[1] + 34, cp);
       for (const [v, y, c] of [[clamp(at(A.ball, k)[0], b0, b1), yb, cw], [clamp(at(A.head, k)[0], h0, h1), yh, ch]]) { x.beginPath(); x.arc(X(v), y, 10, 0, 7); x.fillStyle = '#0b0b0b'; x.fill(); x.beginPath(); x.arc(X(v), y, 7.5, 0, 7); x.fillStyle = c; x.fill(); }
-      const clear = (X0, Y0, w) => clamp((Math.hypot(Math.max(0, Math.abs(bp[0] - X0) - w / 2), Math.max(0, Math.abs(bp[1] - Y0) - 22)) - R) / 26);
-      if (wcm > 25) { const w = 98, m = (X(b0) + X(b1)) / 2; x.save(); x.globalAlpha = clear(m, yb, w); x.fillStyle = 'rgba(8,10,14,.82)'; rr(x, m - w / 2, yb - 23, w, 46, 10); x.fill(); digits(x, n0(wcm) + ' cm', m, yb + 12, 34, 600, C.bone, 'center'); x.restore(); }
+      x.restore();
+      const far = (p, X0, Y0, w) => Math.hypot(Math.max(0, Math.abs(p[0] - X0) - w / 2), Math.max(0, Math.abs(p[1] - Y0) - 22)), clear = (X0, Y0, w) => Math.min(clamp((far(bp, X0, Y0, w) - R) / 26), ...chev.map(o => clamp((far(o.q, X0, Y0, w) - 18) / 8)));
+      if (wcm > 25) { const w = 98, m = (X(b0) + X(b1)) / 2; x.save(); x.globalAlpha = clear(m, yb, w) * (seen(r, 'width', k) ? 1 : 1 - still); x.fillStyle = 'rgba(8,10,14,.82)'; rr(x, m - w / 2, yb - 23, w, 46, 10); x.fill(); digits(x, n0(wcm) + ' cm', m, yb + 12, 34, 600, C.bone, 'center'); x.restore(); }
       { const v = (h1 - h0) * cm; if (v > 25) { const m = (X(h0) + X(h1)) / 2; x.save(); x.globalAlpha = clear(m, yh, 84); x.fillStyle = 'rgba(8,10,14,.82)'; rr(x, m - 42, yh - 19, 84, 38, 9); x.fill(); digits(x, n0(v) + ' cm', m, yh + 10, 28, 600, ch, 'center'); x.restore(); } x.save(); x.globalAlpha = clear(X(h1) + 26, yh, 30); x.beginPath(); x.arc(X(h1) + 26, yh, 15, 0, 7); x.fillStyle = ch; x.fill(); txt(x, '3', X(h1) + 26, yh + 8, 23, 700, '#0b0b0b', 'center'); x.restore(); }
       // 번호표: 세트마다 미리 정한 자리(badges.js)
       const sp = q => [0, 1].map(d => lerp(S.spot[i0][q][d], S.spot[i1][q][d], u)), put = (i, from, col) => { if (!S.spot[i0][i] || !S.spot[i1][i]) return; const q = sp(i); badge(x, i, from, [q[0] - from[0], q[1] - from[1]], col); };
       put(3, sp('crown'), ch); put(4, [X(q1), hp[1] + 34], cp); if (armA(A, el, k) > 0.4) put(1, p[el], ca); put(2, gr, cb);
       }
       // 각도 숫자는 맨 위에
-      for (const [e, q, w] of [[13, 'elL', 'L'], [14, 'elR', 'R']]) { const v = angAt(A, q, still2(k)), al = clamp((at(A.arm[e], k) - 0.5) * 5), a = S.spot[i0][w], b = S.spot[i1][w] || a; if (!a || !Number.isFinite(v) || al < 0.05) continue; x.save(); x.globalAlpha = al; digits(x, n0(v) + '°', lerp(a[0], b[0], u) + 4, lerp(a[1], b[1], u) + 13, 38, 700, '#fff', 'center', 7); x.restore(); }
+      for (const [e, q, w] of [[13, 'elL', 'L'], [14, 'elR', 'R']]) { const v = angAt(A, q, still2(k)), al = clamp((at(A.arm[e], k) - 0.5) * 5), a = S.spot[i0][w], b = S.spot[i1][w] || a; if (!a || !Number.isFinite(v) || al < 0.05) continue; x.save(); x.globalAlpha = al * (1 - 0.42 * vagueAt(S, q, k)); digits(x, n0(v) + '°', lerp(a[0], b[0], u) + 4, lerp(a[1], b[1], u) + 13, 38, 700, '#fff', 'center', 7); x.restore(); }
       { const v = angAt(A, 'trunk', still2(k)), p = trunkAt(A, k); if (Number.isFinite(v)) digits(x, n0(Math.abs(v)) + '°', p[0], p[1] + 13, 38, 700, '#fff', 'center', 7); }
       if (stopTo > 0) { const m = pr(A.ball[stopTo]), d = pr(A.ball[r.a])[0] > m[0] ? 1 : -1; const hi = m[1] < YV + 110; edge(x, d_(n2(r.c.pause.v)) + ' s', m[0] + 16 * d, m[1] + (hi ? 46 : -14), 34, d > 0 ? 'left' : 'right'); }
-      if (r.ghost) { const dc = Math.hypot(Math.max(0, W - mx - 250 - bp[0]), YV + 32 - bp[1]); x.save(); x.globalAlpha = clamp((dc - 66) / 40); edge(x, T.ghost, W - mx, YV + 42, 29, 'right'); x.restore(); }
+      if (r.ghost) { font(x, T.ghost, 29, 600); const dc = Math.hypot(Math.max(0, W - mx - x.measureText(T.ghost).width - bp[0]), YV + 32 - bp[1]); x.save(); x.globalAlpha = clamp((dc - 66) / 40); edge(x, T.ghost, W - mx, YV + 42, 29, 'right'); x.restore(); }
       // 잡으라는 표시: 방망이 끝에서 길을 따라 앞뒤로 갈매기 하나씩
-      if (ui && still > 0.5) { const i = clamp(Math.round(k), S.k0 + 1, S.n - 2), a = pr(A.ball[i - 1]), b = pr(A.ball[i + 1]), l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = l > 3 ? [(b[0] - a[0]) / l, (b[1] - a[1]) / l] : [1, 0], d0 = R * (0.72 + 0.42 * clamp(Number.isFinite(f) ? f : 1, 0, 5)) + 20; x.save(); x.lineCap = x.lineJoin = 'round'; for (const [w, c] of [[13, 'rgba(8,12,18,.7)'], [6, '#fff']]) for (const s of [-1, 1]) { const q = [bp[0] + s * u[0] * d0, bp[1] + s * u[1] * d0]; x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(q[0] - u[1] * 17, q[1] + u[0] * 17); x.lineTo(q[0] + s * u[0] * 15, q[1] + s * u[1] * 15); x.lineTo(q[0] + u[1] * 17, q[1] - u[0] * 17); x.stroke(); } x.restore(); }
+      if (chev.length) { x.save(); x.lineCap = x.lineJoin = 'round'; for (const [w, col] of [[13, 'rgba(8,12,18,.7)'], [6, '#fff']]) for (const { s, u, q } of chev) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(q[0] - u[1] * 17, q[1] + u[0] * 17); x.lineTo(q[0] + s * u[0] * 15, q[1] + s * u[1] * 15); x.lineTo(q[0] + u[1] * 17, q[1] - u[0] * 17); x.stroke(); } x.restore(); }
       if (still > 0 && Number.isFinite(f)) grab ? bubble(x, S, k, f, bp, R) : plate(x, S, k, f, bp, gr, still, p);
     }
     x.restore();
@@ -235,15 +243,15 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
     // 점수는 스윙이 끝날 때 나온다. 다음 스윙을 하는 동안에는 방금 끝난 점수가 흐리게 남는다
     const last = end > 0 || off ? null : fin ? f : shown.filter(o => landed(o, k)).pop(), age9 = last ? (k - last.land) / A.F : 0, pop = last && !fin ? clamp(1 - age9 / 0.35) : 0, big = end > 0 ? String(G.avg) : last ? String(last.score) : '–';
     txt(x, '/100', Rr, y + 112, 36, 500, C.soft, 'right'); if (last) txt(x, T.nth(shown.indexOf(last) + 1), Rr, y + 72, 28, 600, C.soft, 'right', 84);
-    x.save(); x.globalAlpha *= end > 0 || fin ? 1 : last ? lerp(1, 0.6, ease((age9 - 0.9) / 0.4)) : 0.34; digits(x, big, Rr - 72 - (last ? 16 : 0), y + 112, 148 * (1 + 0.1 * pop * pop), 700, pop > 0 && last.score < 100 ? C.warn : C.bone, 'right'); x.restore();
+    x.save(); x.globalAlpha *= end > 0 || fin ? 1 : last ? lerp(1, 0.6, ease((age9 - 0.9) / 0.4)) : 0.5; digits(x, big, Rr - 72 - (last ? 16 : 0), y + 112, big === '–' ? 52 : 148 * (1 + 0.1 * pop * pop), 700, pop > 0 && last.score < 100 ? C.warn : C.bone, 'right'); x.restore();
     if (!off) { const bw = 232, g8 = 4, w8 = (bw - 7 * g8) / 8; CHECKS.forEach((q, i) => { const s8 = end > 0 ? (G.fix.some(o => o.q === q) ? 1 : 2) : seen(f, q, k) ? f.c[q].s : -1; x.fillStyle = s8 >= 0 ? TONE[s8] : 'rgba(255,255,255,.17)'; rr(x, Rr - bw + i * (w8 + g8), y + 124, w8, 9, 2.5); x.fill(); }); }
     if (sets.length > 1) txt(x, T.set(si + 1, sets.length), Rx, y + 74, 30, 500, C.soft); txt(x, end > 0 ? T.avg : off ? T.cut : T.of(idx + 1, shown.length), Rx, y + 112, 34, 600, C.bone, 'left', 220);
     if (end <= 0 && !off) txt(x, T.done(CHECKS.filter(q => seen(f, q, k)).length), Rx, y + 150, 28, 500, C.soft);
     // 단계
     const ph = end > 0 ? -1 : S.ph[ki], cw = (Lw - 3 * 8) / 4; T.phase.forEach((v, i) => { const on = i === ph, X = Lx + i * (cw + 8); x.fillStyle = on ? C.mace : 'rgba(255,255,255,.1)'; rr(x, X, y + 160, cw, 50, 6); x.fill(); txt(x, v, X + cw / 2, y + 195, 30, 600, on ? '#08131A' : C.soft, 'center', cw - 10); });
     // 체감 무게(왼쪽 큰 숫자)와 속도
-    const heavy = S.reps.filter(o => o.hi >= 0).reduce((a, o) => Math.max(a, S.felt[o.hi]), 0), fv = end > 0 ? heavy || NaN : at(S.felt, still2(k)), [fa, fb] = Number.isFinite(fv) ? feltT(fv) : ['–', ''], v = end > 0 ? G.med.speed : Math.max(0, at(G.sp, k)), vel = at(A.vel, k), Sx = Lx + 206;
-    txt(x, T.felt, Lx, y + 246, 30, 600, C.bone, 'left', 196); { const g9 = end > 0 || !Number.isFinite(fv) ? 0 : at(S.guess, k), wa = Number.isFinite(fv) ? txt(x, T.about, Lx, y + 334, 32, 600, C.soft) + 7 : 0; x.save(); x.globalAlpha *= 1 - 0.42 * g9; x.font = `700 108px ${BC}`; const n0 = [...fa].reduce((a, c) => a + (/\d/.test(c) ? x.measureText('0').width * 1.02 : x.measureText(c).width), 0); font(x, fb || 'kg', fb === '×' ? 72 : 34, 600); const s0 = Math.min(1, (198 - wa) / (n0 + 6 + x.measureText(fb).width)), dw = digits(x, fa, Lx - 2 + wa, y + 334, Math.round(108 * s0), 700, C.bone); txt(x, fb, Lx + wa + dw + (fb === '×' ? 2 : 6), y + 334, Math.round((fb === '×' ? 72 : 34) * s0), 600, C.soft); x.restore(); } if (Number.isFinite(fv)) txt(x, end > 0 ? T.top : feltLine(fv), Lx, y + 364, 27, 500, C.soft, 'left', 196);
+    const heavy = S.reps.filter(o => o.hi >= 0).reduce((a, o) => Math.max(a, S.felt[o.hi]), 0), fv = end > 0 ? heavy || NaN : at(S.felt, still2(k)), [fa, fb] = Number.isFinite(fv) ? feltT(fv) : ['–', ''], v = end > 0 ? G.med.speed : Math.max(0, at(G.sp, k)), vel = at(A.vel, k), Sx = Lx + (KO ? 206 : 212);
+    txt(x, T.felt, Lx, y + 246, 30, 600, C.bone, 'left', 196); { const g9 = end > 0 || !Number.isFinite(fv) ? 0 : at(S.guess, k), wa = Number.isFinite(fv) ? txt(x, T.about, Lx, y + 334, 32, 600, C.soft) + 7 : 0; x.save(); x.globalAlpha *= 1 - 0.42 * g9; x.font = `700 108px ${BC}`; const n0 = [...fa].reduce((a, c) => a + (/\d/.test(c) ? x.measureText('0').width * 1.02 : x.measureText(c).width), 0); font(x, fb || 'kg', fb === '×' ? 72 : 34, 600); const s0 = Math.min(1, ((KO ? 198 : 186) - wa) / (n0 + 6 + x.measureText(fb).width)), dw = digits(x, fa, Lx - 2 + wa, y + 334, Math.round(108 * s0), 700, C.bone); txt(x, fb, Lx + wa + dw + (fb === '×' ? 2 : 6), y + 334, Math.round((fb === '×' ? 72 : 34) * s0), 600, C.soft); x.restore(); } if (Number.isFinite(fv)) txt(x, end > 0 ? T.top : feltLine(fv), Lx, y + 364, 27, 500, C.soft, 'left', 196);
     txt(x, T.now, Sx, y + 246, 28, 500, C.soft, 'left', Lw - 206); { const dw = digits(x, d_(n1(v)), Sx - 1, y + 310, 66, 700, C.bone); txt(x, 'm/s', Sx + dw + 7, y + 310, 30, 500, C.soft); if (end <= 0) { x.save(); x.translate(Sx + dw + 72, y + 288); x.rotate(v > 0.5 ? Math.atan2(vel[1], vel[0]) : 0); x.fillStyle = C.mace; x.beginPath(); x.moveTo(20, 0); x.lineTo(-14, -13); x.lineTo(-6, 0); x.lineTo(-14, 13); x.closePath(); x.fill(); x.restore(); } }
     txt(x, end > 0 ? T.max : T.move[ph], Sx, y + 350, 30, 600, C.mace, 'left', Lw - 206);
     // 그래프 둘: 방망이 끝 높이 · 체감 무게. 스윙이 많으면 옆 점검표와 같은 다섯 번만 보인다
@@ -275,7 +283,7 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
         x.fillStyle = 'rgba(255,255,255,.075)'; rr(x, X0, Y, w5, hh, 6); x.fill(); txt(x, name, X0 + 10, Y + 27, 26, 500, C.soft, 'left', w5 - 20);
         const say = q => { const v = angAt(A, q, kq); return Number.isFinite(v) ? n0(Math.abs(v)) + '°' : '–'; }, tri = (X, s) => { x.beginPath(); x.moveTo(X + 9 * s, Y + 51); x.lineTo(X - 7 * s, Y + 42); x.lineTo(X - 7 * s, Y + 60); x.closePath(); x.fillStyle = C.mace; x.fill(); }, half = j => X0 + 10 + j * (w5 - 10) / 2, key = (j, xx) => { x.fillStyle = j ? 'rgba(245,242,235,.5)' : C.mace; rr(x, xx, Y + 42, 5, 21, 2); x.fill(); return 12; };   // key = 아래 선의 색 = 그 관절
         if (end > 0) { const [lo, hi] = S.span[i]; if (qs.length === 1) { const mx5 = X0 + w5 / 2; tri(X0 + 15, -1); digits(x, n0(Math.max(0, -lo)) + '°', X0 + 26, Y + 62, 30, 700, C.bone); digits(x, n0(Math.max(0, hi)) + '°', X0 + w5 - 26, Y + 62, 30, 700, C.bone, 'right'); tri(X0 + w5 - 15, 1); x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(mx5 - 1, Y + 42, 2, 18); } else if (a0 < 0) qs.forEach((q, j) => digits(x, n0(S.tilt[j]) + '°', half(j) + key(j, half(j)), Y + 63, 31, 700, C.bone)); else digits(x, Number.isFinite(lo) ? `${n0(lo)}–${n0(hi)}°` : '–', X0 + 10, Y + 63, 34, 700, C.bone); }
-        else if (qs.length > 1) qs.forEach((q, j) => { const xx = half(j), tw = a0 < 0 ? key(j, xx) : txt(x, [T.L, T.R][j], xx, Y + 62, 27, 600, j ? C.soft : C.mace) + 3; digits(x, say(q), xx + tw, Y + 63, 31, 700, C.bone); });
+        else if (qs.length > 1) qs.forEach((q, j) => { const xx = half(j), tw = a0 < 0 ? key(j, xx) : txt(x, [T.L, T.R][j], xx, Y + 62, T.L.length > 1 ? 20 : 27, 600, j ? C.soft : C.mace) + 3; x.save(); x.globalAlpha *= 1 - 0.42 * vagueAt(S, q, kq); digits(x, say(q), xx + tw, Y + 63, 31, 700, C.bone); x.restore(); });
         else { const v = angAt(A, qs[0], kq), dw = digits(x, say(qs[0]), X0 + 10, Y + 63, 35, 700, C.bone); if (Number.isFinite(v) && Math.abs(v) >= 1) { tri(X0 + 10 + dw + 24, v > 0 ? 1 : -1); } }
         x.save(); rr(x, X0 + 8, Y + 71, w5 - 16, 25, 3); x.clip(); const span = end > 0 ? S.n - S.k0 : 2 * A.F, YY = v => Y + 94 - 21 * clamp((v - a0) / (a1 - a0)); if (a0 < 0) { x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(X0 + 8, YY(0) - 1, w5 - 16, 2); }
         qs.slice().reverse().forEach(q => { const j = qs.indexOf(q); x.beginPath(); let on = false; for (let m = Math.max(S.k0, Math.floor(kq) - span); m <= kq; m++) { const v = A.ang[q][m]; if (!Number.isFinite(v)) { on = false; continue; } const xx = X0 + 8 + (w5 - 22) * (1 - (kq - m) / span); on ? x.lineTo(xx, YY(v)) : x.moveTo(xx, YY(v)); on = true; } x.strokeStyle = j ? 'rgba(245,242,235,.42)' : C.mace; x.lineWidth = 3; x.lineJoin = 'round'; x.stroke(); }); x.restore(); x.restore(); }); }
@@ -286,24 +294,22 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
   };
   // 큰 점수 · 스윙 번호 · 한 줄이 가리키는 스윙: 점수를 잃고 끝난 스윙은 0.9초 더 보여 주고, 다음 스윙이 점수를 잃으면 바로 넘어간다
   const faceAt = (S, k, r) => { const q = r.gap ? null : S.reps[S.reps.indexOf(r) - 1]; return q && q.score < 100 && k - q.b < 0.9 * S.A.F && !liveLost(r, k) ? q : r; };
-  // 아직 판정 전이면 지금까지의 값, 판정이 났으면 굳은 값
+  // 판정이 났으면 굳은 값. 아직이면 cm로 재는 넷은 지금까지의 값, 나머지(폭 · 박자 · 느려진 시간 · 속도)는 「…」: 도는 중간의 폭 55%는 나쁜 성적처럼 읽힌다
   const live = (S, r, q, k) => {
     k = J(r, k);
     const c = r.c[q], A = S.A, cm = A.sc * 100, ki = clamp(Math.floor(k), 0, A.n - 1); if (k >= c.k) return c.s == null ? null : valueOf(q, c);
-    const sp = X => { let a = 9, b = -9; for (let i = r.a; i <= ki; i++) { a = Math.min(a, X[i][0]); b = Math.max(b, X[i][0]); } return Math.max(0, b - a) * cm; }, m = S.G.med;
+    const sp = X => { let a = 9, b = -9; for (let i = r.a; i <= ki; i++) { a = Math.min(a, X[i][0]); b = Math.max(b, X[i][0]); } return Math.max(0, b - a) * cm; };
     if (q === 'elbow') { const v = (A.one ? [13 + Math.max(0, A.who[ki])] : [13, 14]).filter(e => armA(A, e, k) > 0.4).map(e => (A.P[ki][e - 2][1] - A.P[ki][e][1]) * cm); return v.length ? valueOf(q, { v: Math.min(...v) }) : null; }
     if (q === 'hands') { const v = (A.grip[ki][1] - A.ear[ki][1]) * cm; return v >= 40 ? T.waist : v >= 15 ? T.chest : valueOf(q, { v }); }
     if (q === 'head' || q === 'hips') return n0(sp(q === 'head' ? A.head : A.hip)) + ' cm';
-    if (q === 'width') return n0(sp(A.ball) / m.wide * 100) + '%'; if (q === 'speed') return n0(Math.max(0, ...S.G.sp.slice(r.a, ki + 1)) / m.speed * 100) + '%';
-    if (q === 'tempo' && c.from < r.a) return '…';
-    return d_(k >= c.from ? n2((Math.floor(k) - c.from + (q === 'pause' ? 1 : 0)) / A.F) : n2(0)) + ' s';   // 박자 · 흐름: 지금까지 흐른 시간
+    return '…';
   };
   const worst = r => CHECKS.filter(q => r.c[q].s != null && r.c[q].s < 2).sort((a, b) => r.c[a].s - r.c[b].s)[0];
   const tipAt = (S, k, r, end) => {
     if (end > 0) { const f = S.G.fix[0]; return f ? { t: T.fix[f.q], s: 1 } : { t: T.setclean, s: 2 }; } if (r.gap) return { t: r.missed ? T.missed : T.rest, s: null };
     const lost = o => CHECKS.filter(q => seen(o, q, k) && o.c[q].s < 2), say = (o, L, q) => { const n = S.reps.indexOf(o) + 1, c = o.c; return L.includes('width') && L.includes('speed') ? { t: T.tip.both(n, c, S.G.med), s: Math.min(c.width.s, c.speed.s) } : { t: T.tip[q](n, c[q], S.G.med), s: c[q].s }; };
     const L = lost(r); if (L.length) return say(r, L, L.sort((a, b) => r.c[b].k - r.c[a].k)[0]);   // 방금 잃은 것
-    const f = faceAt(S, k, r); if (f !== r) return say(f, lost(f), worst(f)); const last = S.reps.filter(o => o.b - 1 <= k).pop(); return last && last.score === 100 ? { t: T.clean(S.reps.indexOf(last) + 1, last.c), s: 2 } : { t: T.cue, s: null };
+    const f = faceAt(S, k, r); if (f !== r) return say(f, lost(f), worst(f)); const last = S.reps.filter(o => landed(o, k)).pop(); return last && last.score === 100 ? { t: T.clean(S.reps.indexOf(last) + 1, last.c), s: 2 } : { t: T.cue, s: null };
   };
 
   // ── 입체로 세운 몸 ─────────────────────────────────────
@@ -340,7 +346,7 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
   };
   // 그 아랫줄: 지금 손에 걸리는 무게. 숫자가 흐릴 때는 왜 흐린지 말한다. 두 글은 겹치지 않게, 흐려진 순간에 갈아 끼운다
   const underline = (x, g, Y, al) => { x.save(); x.globalAlpha = al * (0.35 + 0.65 * ease(Math.abs(g - 0.5) / 0.08)); txt(x, g > 0.5 ? T.unsure : T.feltNow, mx, Y, 34, 500, C.soft, 'left', W * 0.56); x.restore(); };
-  // 여는 장면. 시각은 모두 초: 0~0.5 떨어진다 · 0.5 멈추고 북 · 1.9 몸이 선다 · 2.35 영상이 걷힌다 · 2.6 돈다 · 끝 1.65초 전 영상이 돌아온다
+  // 여는 장면. 시각은 모두 초: 0~0.5 떨어진다 · 0.5 멈추고 북 · 1.9 몸이 선다 · 2.35 영상이 걷힌다 · 2.6 카메라가 돈다 · OP.go 휘두르기 시작 · 끝 1.65초 전 멈추고 영상이 돌아온다
   const spin = t => { const L = t00, z = clamp((t - 2.6) / (L - 4.35)); return { u: ease((t - 1.9) / 0.45) * (1 - ease((t - (L - 1.2)) / 0.45)), veil: ease((t - 2.35) / 0.5) * (1 - ease((t - (L - 1.65)) / 0.45)), c: ease((t - 2.5) / 1.1) * (1 - ease((t - (L - 2.8)) / 1.15)), yaw: -2 * Math.PI * ease(z), pitch: 0.34 * Math.sin(Math.PI * z) }; };
   const opening = (x, t) => {
     const { S, V, r, k1, turn, drop: D } = OP, L = t00, early = !turn || t < L / 2, G = early ? V : S, { k } = where(t), rk = early && t < 2.6 ? r : repAt(S, k), im = getImg(S, clamp(Math.round(k), 0, S.n - 1)); cur = G;
@@ -355,8 +361,8 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
     if (!down && hit > 0) { const b = pr(S.A.ball[k1]), R = S.A.R * U * G.s; x.globalAlpha = 0.85 * hit; x.strokeStyle = '#fff'; x.lineWidth = 3 + 7 * hit; x.beginPath(); x.arc(...b, R * (1.4 + 2.6 * ease(1 - hit)), 0, 7); x.stroke(); }   // 가장 무거운 순간: 한 번 번진다
     x.restore();
     // 큰 숫자: 떨어지는 동안 그 장의 무게가 그대로 올라가 가장 무거운 순간에 멈춘다. 몸이 도는 동안에는 작아져 자리를 비운다
-    const gone = 1 - ease((t - (L - 0.8)) / 0.3), lit = turn ? ease((t - 2.45) / 0.35) * (1 - ease((t - (L - 1.3)) / 0.3)) : 0, first = turn ? 1 - ease((t - 2) / 0.35) : 1, z = turn ? 1 - 0.4 * ease((t - 2.3) / 0.6) : 1, now = at(S.felt, still2(k)), g0 = turn && t > 2.4 ? at(S.guess, k) : 0;
-    x.save(); x.globalAlpha = gone; const Y = headline(x, now, '', 1 - 0.42 * g0, z * (down ? 1 : 1 + 0.07 * hit * hit)); if (first > 0.01) { x.globalAlpha = gone * first; txt(x, kg ? T.openKg(d_(String(kg))) : T.open, mx, top + 74, 42, 600, C.bone, 'left', W - 2 * mx); if (down) txt(x, T.feltNow, mx, top + 350, 34, 500, C.soft); else { x.globalAlpha *= ease((t - D) / 0.16); txt(x, feltLine(f0), mx, top + 358, 52, 600, C.bone, 'left', W - 2 * mx); } }
+    const gone = 1 - ease((t - (L - 0.8)) / 0.3), lit = turn ? ease((t - 2.45) / 0.35) * (1 - ease((t - (L - 1.3)) / 0.3)) : 0, first = turn ? 1 - ease((t - 2) / 0.35) : 1, z = turn ? 1 - 0.4 * ease((t - 2.3) / 0.6) : 1, now = at(S.felt, still2(k)), g0 = down || (turn && t > 2.4) ? at(S.guess, k) : 0;
+    x.save(); x.globalAlpha = gone; const Y = headline(x, now, '', 1 - 0.42 * g0, z * (down ? 1 : 1 + 0.07 * hit * hit)); if (first > 0.01) { x.globalAlpha = gone * first; txt(x, (down ? T.drop : T.open)(kg ? d_(String(kg)) : ''), mx, top + 74, 42, 600, C.bone, 'left', W - 2 * mx); if (down) txt(x, T.feltNow, mx, top + 350, 34, 500, C.soft); else { x.globalAlpha *= ease((t - D) / 0.16); txt(x, feltLine(f0), mx, top + 358, 52, 600, C.bone, 'left', W - 2 * mx); } }
     if (lit > 0.01) { x.globalAlpha = gone * lit; txt(x, T.built, mx, top + 74, 42, 600, C.bone, 'left', W - 2 * mx); underline(x, g0, Y + 52, gone * lit); txt(x, T.guess, W - mx, top + 350, 28, 500, C.soft, 'right', W * 0.42); dial(x, W - mx - 74, top + 222, 66, yaw, pitch, gone * lit); } x.restore();
     const p = ease((t - (L - 0.5)) / 0.4); if (p > 0 && hasPanel) { const { S: F, k: f1 } = out.then || { S: sets[0], k: sets[0].k0 }, m = board(F, sets.indexOf(F), f1, repAt(F, f1), 0); x.save(); x.globalAlpha = p; x.drawImage(m, 0, 0); x.restore(); }
   };
@@ -368,7 +374,7 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
 
   // ── 한 장 ─────────────────────────────────────────────
   const where = t => {
-    if (OP && t < t00) return { S: OP.S, si: sets.indexOf(OP.S), k: t < OP.drop ? Math.max(OP.S.k0, OP.k1 - (OP.drop - Math.max(0, t)) * OP.S.A.F) : OP.turn ? lerp(OP.k1, OP.k2, ease((t - 2.5) / (t00 - 4.15))) : OP.k1, end: 0, open: true };
+    if (OP && t < t00) return { S: OP.S, si: sets.indexOf(OP.S), k: t < OP.drop ? Math.max(OP.S.k0, OP.k1 - (OP.drop - Math.max(0, t)) * OP.S.A.F) : OP.k2 > OP.k1 ? lerp(OP.k1, OP.k2, clamp((t - OP.go) / (t00 - 1.65 - OP.go))) : OP.k1, end: 0, open: true };
     t = clamp(t, t00, dur - 1e-6); const si = sets.findIndex(S => t < S.t2), S = sets[si], end = t >= S.t1 ? ease((t - S.t1) / 0.25) || 0.001 : 0, k = end > 0 ? S.n - 1 : Math.min(S.n - 1, Math.round((S.k0 + (t - S.t0) * S.A.F) * 1e6) / 1e6); return { S, si, k, end };
   };
   const clean = x => { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; };

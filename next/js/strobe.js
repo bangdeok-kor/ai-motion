@@ -7,7 +7,7 @@ import { drawOrbit } from './orbit.js?v=9';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, u) => a + (b - a) * u, W = 1080, H = 1920, MX = 110;
 const BC = '"Barlow Condensed","Avenir Next Condensed","Roboto Condensed",sans-serif', PT = '"AIM KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
 // 인스타 피드(4:5)에서 잘리지 않는 곳은 y 285~1635, 릴스에서 아이디와 캡션이 덮지 않는 곳은 1560까지다. 글과 숫자는 둘 다에 드는 자리에 둔다. BOX = 몸과 방망이가 들어가는 칸
-const BOX = [34, 545, W - 68, 960], Y1 = 344, Y2 = 520, Y3 = 1486, Y4 = 1526, Y5 = 1562;
+const BOX = [34, 545, W - 68, 960], Y1 = 344, Y2 = 520, Y3 = 1478, Y4 = 1512, Y5 = 1562;
 const canvas = (w = W, h = H) => Object.assign(document.createElement('canvas'), { width: w, height: h }), ctx = (c, read) => c.getContext('2d', read ? { willReadFrequently: true } : undefined);
 
 // 담을 스윙: 앞뒤가 온전하고 무게를 셈한 스윙 가운데 가장 무거운 것
@@ -43,10 +43,10 @@ async function cutting(video, v, { S, r }, { seek, alive, look, make }) {
   const fade = (d, a, b, L, F) => { const q = d ? m.createLinearGradient(0, 0, 0, L) : m.createLinearGradient(0, 0, L, 0), st = (u, o) => q.addColorStop(clamp(u / L), `rgba(0,0,0,${o})`); if (a > 0) { st(0, 0); st(a + 2, 0); st(a + F, 1); } else st(0, 1); if (b < L) { st(b - F, 1); st(b - 2, 0); st(L, 0); } else st(L, 1); return q; };
   m.fillStyle = fade(1, oy, oy + h, H, 110); m.fillRect(0, 0, W, H); if (w < W) { m.globalCompositeOperation = 'destination-in'; m.fillStyle = fade(0, ox, ox + w, W, 60); m.fillRect(0, 0, W, H); m.globalCompositeOperation = 'source-over'; } lay(); within(mask); g.drawImage(layer, 0, 0); pb.drawImage(photo, 0, 0); const base = make(); ctx(base).drawImage(photo, 0, 0);   // base = 방망이를 하나씩 찍는 장면(reel.js)의 바탕
   // 오려 내기: 방망이 머리 둘레와 자루 띠. 손 쪽은 서서히 사라져 다른 장의 손과 팔이 남지 않는다
-  const cut = k => {
+  const cut = (k, wide = 2.24) => {
     const a = pr(A.grip[k]), b = pr(A.ball[k]), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], half = 0.034 / A.sc * U * s, vel = A.vel[k], blur = Math.min(0.8 * R, Math.hypot(vel[0], vel[1]) * U * s / 110), e = Math.atan2(vel[1], vel[0]);
     m.clearRect(0, 0, W, H); m.save(); m.shadowColor = '#000'; m.shadowBlur = 0.3 * R; m.lineCap = 'round'; const q = m.createLinearGradient(...a, ...b); q.addColorStop(0.36, 'rgba(0,0,0,0)'); q.addColorStop(0.66, '#000'); m.strokeStyle = q; m.lineWidth = 2 * half; m.beginPath(); m.moveTo(...a); m.lineTo(b[0] - u[0] * R * 0.8, b[1] - u[1] * R * 0.8); m.stroke();
-    m.strokeStyle = '#000'; m.lineWidth = 2.24 * R; m.beginPath(); m.moveTo(b[0] - Math.cos(e) * blur, b[1] - Math.sin(e) * blur); m.lineTo(b[0] + Math.cos(e) * blur + 0.1, b[1] + Math.sin(e) * blur); m.stroke(); m.restore(); within(mask);
+    m.strokeStyle = '#000'; m.lineWidth = wide * R; m.beginPath(); m.moveTo(b[0] - Math.cos(e) * blur, b[1] - Math.sin(e) * blur); m.lineTo(b[0] + Math.cos(e) * blur + 0.1, b[1] + Math.sin(e) * blur); m.stroke(); m.restore(); within(mask);
   };
   // 배경이 맞나: 방망이 머리 바로 바깥 고리에서 두 장의 색을 견준다. 카메라가 움직였으면 크게 어긋난다
   const ring = (x, k) => { const b = pr(A.ball[k]); return Array.from({ length: 20 }, (_, i) => { const a = i / 20 * 6.2832, X = Math.round(b[0] + Math.cos(a) * 1.62 * R), Y = Math.round(b[1] + Math.sin(a) * 1.62 * R); return X > 0 && Y > 0 && X < W - 1 && Y < H - 1 ? [...x.getImageData(X, Y, 1, 1).data].slice(0, 3) : null; }); }, lum = c => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
@@ -54,7 +54,8 @@ async function cutting(video, v, { S, r }, { seek, alive, look, make }) {
   const layers = {}, hold = (k, op) => { const a = pr(A.grip[k]), b = pr(A.ball[k]), z = 2.3 * R, X = Math.max(0, Math.floor(Math.min(a[0], b[0]) - z)), Y = Math.max(0, Math.floor(Math.min(a[1], b[1]) - z)), c = make(Math.max(1, Math.min(W, Math.ceil(Math.max(a[0], b[0]) + z)) - X), Math.max(1, Math.min(H, Math.ceil(Math.max(a[1], b[1]) + z)) - Y)); ctx(c).drawImage(layer, -X, -Y); layers[k] = { c, X, Y, op }; };
   // 가장 무거운 방망이는 등 뒤, 어두운 옷 앞에 있어 묻히기 쉽다. 오려 낸 그 자리의 어두운 곳만 두 배쯤 밝힌다(모양은 영상 그대로)
   const lift = () => { const a = pr(A.grip[k1]), b = pr(A.ball[k1]), z = 2.3 * R, X = Math.max(0, Math.floor(Math.min(a[0], b[0]) - z)), Y = Math.max(0, Math.floor(Math.min(a[1], b[1]) - z)), w = Math.min(W, Math.ceil(Math.max(a[0], b[0]) + z)) - X, h = Math.min(H, Math.ceil(Math.max(a[1], b[1]) + z)) - Y; if (w < 2 || h < 2) return; const D = l.getImageData(X, Y, w, h), d = D.data, up = Uint8ClampedArray.from({ length: 256 }, (_, i) => (i < 120 ? i + 0.95 * i * (1 - i / 120) : i)); for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { d[i] = up[d[i]]; d[i + 1] = up[d[i + 1]]; d[i + 2] = up[d[i + 2]]; } l.putImageData(D, X, Y); };
-  const kept = [k1]; let dropped = 0; lay(); cut(k1); lift(); hold(k1, 'source-over'); ctx(top).drawImage(layer, 0, 0);   // 가장 무거운 방망이는 마지막에 맨 위로
+  const light = () => { const b = pr(A.ball[k1]), z = 1.32 * R + 6, q = l.createRadialGradient(...b, 0.8 * R, ...b, z); q.addColorStop(0, 'rgba(120,214,250,.7)'); q.addColorStop(1, 'rgba(99,205,246,.34)'); l.globalCompositeOperation = 'destination-over'; l.fillStyle = q; l.beginPath(); l.arc(...b, z, 0, 7); l.fill(); l.globalCompositeOperation = 'source-over'; };   // 고리 안을 채우는 빛
+  const kept = [k1]; let dropped = 0; lay(); cut(k1, 2); lift(); light(); hold(k1, 'source-over'); ctx(top).drawImage(layer, 0, 0);   // 가장 무거운 방망이는 마지막에 맨 위로
   for (const k of ks.slice(1).sort((a, b) => Math.abs(b - k1) - Math.abs(a - k1))) {
     await seek(S, k); if (!alive()) return null; look(S, k); lay(); const p = ring(l, k), q = ring(pb, k), e = p.map((c, i) => (c && q[i] ? Math.abs(c[0] - q[i][0]) + Math.abs(c[1] - q[i][1]) + Math.abs(c[2] - q[i][2]) : -1)).filter(z => z >= 0).sort((a, b) => a - b), off = e[Math.floor(e.length * 0.6)];
     if (window.__strobe) window.__strobe.push([k - k1, e.length, off]); if (e.length > 8 && off > 84) { dropped++; continue; }
@@ -83,11 +84,11 @@ export function studio({ S, r }, video) {
 }
 
 // 사진 바로 위에 얹는 것: 위아래를 누르는 막 · 방망이 끝의 길 · 방망이마다의 무게. upto = 여기까지 찍힌 방망이만
-export function over(g, { S, r, pr, R, kept }, say, upto = kept.length, dim = true) {
+export function over(g, { S, r, pr, R, kept, built }, say, upto = kept.length, dim = true) {
   const A = S.A, f = k => S.felt[clamp(k, 0, A.n - 1)], on = kept.slice(0, upto);
-  const veil = (y, h, stops) => { const q = g.createLinearGradient(0, y, 0, y + h); for (const [u, a] of stops) q.addColorStop(u, `rgba(9,12,18,${a})`); g.fillStyle = q; g.fillRect(0, y, W, h); }; if (dim) { veil(0, 680, [[0, 0.94], [0.66, 0.72], [1, 0]]); veil(1330, H - 1330, [[0, 0], [0.2, 0.8], [0.5, 0.94], [1, 0.97]]); }
+  const veil = (y, h, stops) => { const q = g.createLinearGradient(0, y, 0, y + h); for (const [u, a] of stops) q.addColorStop(u, `rgba(9,12,18,${a})`); g.fillStyle = q; g.fillRect(0, y, W, h); }, hot = pr(A.ball[r.hi]), lit = upto === kept.length || on.includes(r.hi); if (dim) { veil(0, 680, [[0, 0.94], [0.66, 0.72], [1, 0]]); g.save(); if (lit) { g.beginPath(); g.rect(0, 0, W, H); g.arc(...hot, 1.32 * R + 6, 0, 7); g.clip('evenodd'); } veil(1330, H - 1330, built ? [[0, 0], [0.1, 0.5], [0.2, 0.93], [1, 0.97]] : [[0, 0], [0.2, 0.8], [0.5, 0.94], [1, 0.97]]); g.restore(); }
   // 방망이 끝의 길: 무거울수록 굵고 파랗다. 장과 장 사이는 둥글게 잇고, 가장 무거운 방망이의 고리 안은 비워 방망이가 보이게 한다
-  const heavy = pr(A.ball[r.hi]), ring = 1.32 * R + 6, way = []; for (let k = kept[0], e = on[on.length - 1] ?? 0; k < e; k++) { const p = [k - 1, k, k + 1, k + 2].map(i => pr(A.ball[clamp(i, 0, A.n - 1)])); for (let j = 0; j < 4; j++) { const t = j / 4, t2 = t * t, t3 = t2 * t; way.push([[0, 1].map(d => 0.5 * (2 * p[1][d] + (p[2][d] - p[0][d]) * t + (2 * p[0][d] - 5 * p[1][d] + 4 * p[2][d] - p[3][d]) * t2 + (3 * p[1][d] - p[0][d] - 3 * p[2][d] + p[3][d]) * t3)), clamp((Number.isFinite(f(k)) && Number.isFinite(f(k + 1)) ? lerp(f(k), f(k + 1), t) - 1 : 0) / 3)]); } if (k === e - 1) way.push([p[2], way[way.length - 1][1]]); }
+  const heavy = hot, ring = 1.32 * R + 6, way = []; for (let k = kept[0], e = on[on.length - 1] ?? 0; k < e; k++) { const p = [k - 1, k, k + 1, k + 2].map(i => pr(A.ball[clamp(i, 0, A.n - 1)])); for (let j = 0; j < 4; j++) { const t = j / 4, t2 = t * t, t3 = t2 * t; way.push([[0, 1].map(d => 0.5 * (2 * p[1][d] + (p[2][d] - p[0][d]) * t + (2 * p[0][d] - 5 * p[1][d] + 4 * p[2][d] - p[3][d]) * t2 + (3 * p[1][d] - p[0][d] - 3 * p[2][d] + p[3][d]) * t3)), clamp((Number.isFinite(f(k)) && Number.isFinite(f(k + 1)) ? lerp(f(k), f(k + 1), t) - 1 : 0) / 3)]); } if (k === e - 1) way.push([p[2], way[way.length - 1][1]]); }
   g.save(); g.beginPath(); g.rect(0, 0, W, H); g.arc(...heavy, ring, 0, 7); g.clip('evenodd'); g.lineCap = g.lineJoin = 'round'; for (const pass of [0, 1]) for (let i = 0; i + 1 < way.length; i++) { const z = way[i][1]; g.globalAlpha = pass ? 1 : 0.3; g.strokeStyle = pass ? `rgb(${Math.round(lerp(245, 99, z))},${Math.round(lerp(242, 205, z))},${Math.round(lerp(235, 246, z))})` : '#000'; g.lineWidth = lerp(2.5, 11, z) + (pass ? 0 : 5); g.beginPath(); g.moveTo(...way[i][0]); g.lineTo(...way[i + 1][0]); g.stroke(); } g.restore();
   // 방망이 머리마다 그 순간의 무게. 덜 확실한 자리에는 숫자를 쓰지 않는다
   const said = []; for (const k of [r.hi, ...kept.filter(k => k !== r.hi).sort((a, b) => f(b) - f(a))]) {
@@ -103,7 +104,7 @@ export function poster(shot, say, { lang = 'ko', kg = 0 } = {}) {
   const [n, un] = say(f(r.hi)), one = un === '×', x = f(r.hi).toFixed(1); txt(kg ? T.strobe(loc(String(kg))) : T.strobe0, MX, Y1, 46, 600, 1, 'left', W - 2 * MX); txt('AI MOTION', W - MX, 400, 50, 700, 0.8, 'right'); txt('@persianmeel', W - MX, 448, 46, 500, 0.8, 'right');
   { let X = MX; if (!one) X += txt(T.about, X, Y2, 58, 600, 0.72) + 16; X += num(n, X - 5, Y2, 220); X += txt(un, X + (one ? 0 : 8), Y2, one ? 150 : 84, 700) + 34; txt(kg ? T.ofKg(loc(x), kg) : T.strobe1, X, Y2, 54, 600, 1, 'left', W - MX - X); }
   // 아래: 이 스윙 점수 · 가장 빠를 때 · 스윙 한 번에 걸린 시간
-  const cw = (W - 2 * MX) / 3; [[String(r.score), '/100', T.scoreL], [loc(Math.max(...S.G.sp.slice(r.a, r.b)).toFixed(1)), 'm/s', T.max], [loc(((Math.min(r.b, S.n) - r.a) / A.F).toFixed(2)), KO ? '초' : 's', T.lap]].forEach(([a, u, t], i) => { const X = MX + i * cw, w = num(a, X - 2, Y3, 88); txt(u, X + w + 6, Y3, 38, 500, 0.8); txt(t, X, Y4, 31, 500, 0.8, 'left', cw - 16); });
+  const cw = (W - 2 * MX) / 3; [[String(r.score), '/100', T.scoreL], [loc(Math.max(...S.G.sp.slice(r.a, r.b)).toFixed(1)), 'm/s', T.max], [loc(((Math.min(r.b, S.n) - r.a) / A.F).toFixed(2)), KO ? '초' : 's', T.lap]].forEach(([a, u, t], i) => { const X = MX + i * cw, w = num(a, X - 2, Y3, 76); txt(u, X + w + 6, Y3, 38, 500, 0.8); txt(t, X, Y4, 31, 500, 0.8, 'left', cw - 16); });
   txt(T.strobeN(un), MX, Y5, 28, 500, 0.62, 'left', W - 2 * MX);
   return out;
 }

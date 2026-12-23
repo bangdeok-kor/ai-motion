@@ -6,8 +6,8 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = u => { u 
 
 // 가장 무거운 순간 하나: 떨어지는 바람 뒤에 북
 const beat = (t, v = 1) => [{ t: t - 0.5, w: 'W', v: 0.5 * v }, { t, w: 'D', v }, { t, w: 'T', v: 0.28 * v }];
-// 여는 장면의 소리. 방망이가 떨어지는 바람 뒤에 가장 무거운 순간의 북, 몸이 도는 동안은 작게 걷다가, 영상과 다시 겹치는 순간 크게 친다
-const openBeats = C => { const L = C.t0, O = C.open; if (!O) return []; const d = O.drop; return [{ t: 0, w: 'W', v: 0.8 }, { t: d, w: 'D', v: 1 }, { t: d, w: 'T', v: 0.6 }, { t: d, w: 'P', v: 0.3 }, ...(O.turn ? [{ t: 1.9, w: 'W', v: 0.6 }, ...[2.9, 3.7, 4.5, 5.3, 6.1].map((t, i) => ({ t, w: i % 2 ? 'G' : 'P', v: 0.2 + 0.05 * i }))] : []), ...beat(L)]; };
+// 여는 장면의 소리. 방망이가 떨어지는 바람 뒤에 가장 무거운 순간의 북, 몸이 도는 동안은 작게 걷다가, 되살린 몸이 다음 스윙의 가장 무거운 순간에 닿을 때 크게 친다
+const openBeats = C => { const L = C.t0, O = C.open; if (!O) return []; const d = O.drop; return [{ t: 0, w: 'W', v: 0.8 }, { t: d, w: 'D', v: 1 }, { t: d, w: 'T', v: 0.6 }, { t: d, w: 'P', v: 0.3 }, ...(O.turn ? [{ t: 1.9, w: 'W', v: 0.6 }, ...[2.9, 3.7, 4.5, 5.3].map((t, i) => ({ t, w: i % 2 ? 'G' : 'P', v: 0.2 + 0.05 * i })), ...beat(O.hit)] : []), ...beat(L, O.turn ? 0.6 : 1)]; };
 
 // 끝 카드: 연속 사진 없이 끝나는 영상의 마지막 1초. 화면을 어둡게 하고 이름만 남긴다
 export const TAIL = 0.9;
@@ -40,6 +40,7 @@ export function strobeScene(shot, say, o) {
       if (f > 0) { x.globalAlpha = f; x.drawImage(done, 0, 0); x.globalAlpha = 1; }
       if (t < 0.22) { x.fillStyle = `rgba(255,255,255,${0.55 * (1 - ease(t / 0.22))})`; x.fillRect(0, 0, W, H); }   // 찰칵
     },
+    still(x) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.drawImage(done, 0, 0); },   // 다 만든 사진 한 장
     drop() { for (const c of [stage, done]) c.width = c.height = 1; },
   };
 }

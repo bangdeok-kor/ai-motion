@@ -54,7 +54,7 @@ export async function scan(v, t0, t1, h = {}) {
       const b = await grab(v), a1 = performance.now(); move.push(a1 - a0);
       T.push(t); G.push(gray(b)); P.push(k % 2 ? null : toP(made.pose.detectForVideo(lift(b), Math.round((k + 1) * 1000 / S)))); if (k % 2 === 0) look.push(performance.now() - a1);
       if (k === 11 && med(move) > 1200) throw new Slow('seek ' + Math.round(med(move)));
-      if (h.onFrame) h.onFrame(b, P[k % 2 ? k - 1 : k]);
+      if (h.onFrame && k % 2 === 0) h.onFrame(b, P[k]);   // 자세를 본 장만 보인다. 사이 장에 앞 장의 관절을 얹으면 0.2초 어긋나 보인다
       free(b);
       if (h.say) h.say(k / n);
     }

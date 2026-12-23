@@ -12,7 +12,7 @@
 <meta name="description" content="뒤에서 찍은 메이스벨 영상을 넣으면 스윙마다 점수, 체감 무게, 관절 각도를 보여 줘요. 영상은 기기 밖으로 나가지 않아요. Macebell swing scores, felt weight and joint angles from your own video, on your own device.">
 <!-- 링크를 보낼 때 뜨는 글과 그림. 그림은 바깥에서 읽어 가므로 온 주소로 적는다(다른 곳에 올리면 이 두 주소를 바꾼다) -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="내 메이스벨, 등 뒤에서 몇 kg가 될까요?">
+<meta property="og:title" content="내 메이스벨, 등 뒤에서 몇 kg이 될까요?">
 <meta property="og:description" content="뒤에서 15초만 찍으면 스윙마다 무게, 점수, 관절 각도가 나옵니다. 영상은 이 기기 밖으로 나가지 않아요.">
 <meta property="og:url" content="https://bangdeok-kor.github.io/ai-motion/next/">
 <meta property="og:image" content="https://bangdeok-kor.github.io/ai-motion/next/demo/og.jpg">
@@ -30,6 +30,7 @@
 <link rel="modulepreload" href="js/music.js?v=9">
 <link rel="modulepreload" href="js/reel.js?v=9">
 <link rel="modulepreload" href="js/strobe.js?v=9">
+<link rel="modulepreload" href="js/fixpic.js?v=9">
 <link rel="modulepreload" href="js/words.js?v=9">
 <link rel="modulepreload" href="js/grade.js?v=9">
 <link rel="modulepreload" href="js/orbit.js?v=9">
@@ -87,8 +88,10 @@
     </div>
     <h1 id="homeTitle" class="pre"></h1>
     <p class="lead" data-t="lead"></p>
-    <div class="pair"><button id="goCam" class="btn primary" type="button" data-t="goCam"></button><button id="goFile" class="btn" type="button" data-t="goFile"></button></div>
-    <button id="goDemo" class="btn" type="button" data-t="goDemo"></button>
+    <div id="homeGo" class="start">
+      <div class="pair"><button id="goCam" class="btn primary" type="button" data-t="goCam"></button><button id="goFile" class="btn" type="button" data-t="goFile"></button></div>
+      <button id="goDemo" class="btn" type="button" data-t="goDemo"></button>
+    </div>
     <p class="privacy" data-t="privacy"></p>
     <div class="links"><button id="goLog" class="link" type="button" data-t="goLog" hidden></button></div>
   </section>
@@ -192,7 +195,7 @@
       <div id="ckKg" class="kg-row"></div>
       <div id="ckOne" class="one"></div>
       <div id="ckSets" class="sets"></div>
-      <button id="ckShot" class="shot-card" type="button" hidden><img id="shotImg" alt=""><span><b></b><small></small></span></button>
+      <button id="ckShot" class="shot-card" type="button" hidden><span class="shot-pic"><img id="shotImg" alt=""><canvas id="shotCv" hidden></canvas></span><b></b><small></small></button>
       <div class="acts"><button id="ckSave" class="btn primary" type="button"></button><button id="ckAgain" class="btn" type="button"></button></div>
     </div>
     <div class="report-col">

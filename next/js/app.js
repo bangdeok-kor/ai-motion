@@ -21,7 +21,8 @@ import { watcher } from './watch.js?v=9';
 import { wearer } from './wear.js?v=9';
 import { coachCSV, unpackSet } from './pack.js?v=9';
 import { PAGE, FILM } from './words.js?v=9';
-import { CHECKS } from './grade.js?v=9';
+import { CHECKS, toFix } from './grade.js?v=9';
+import { fixPlan, grab } from './fixpic.js?v=9';
 import { EMBED, BACK, preset, tell } from './embed.js?v=9';
 
 const TAKE_S = 30, COUNT_S = 10, LEN = { min: 10, def: 30, max: 45 };          // 중심화 %: 찍는 길이 · 분석 구간(초)
@@ -131,6 +132,8 @@ function show(name) {
 }
 function renderScreen() {
   $('goLog').hidden = !logAll().length;
+  // 처음 온 사람은 찍을 준비가 안 되어 있다: 결과를 한 번 볼 때까지는 예시를 맨 위에 흰 단추로 둔다
+  { const first = !set.tried && !set.seen && !logAll().length, w = $('homeGo'), d = $('goDemo'); if (first !== (w.firstElementChild === d)) first ? w.prepend(d) : w.append(d); d.classList.toggle('primary', first); $('goCam').classList.toggle('primary', !first); }
   if (screen === 'setup') drawSetup();
   else if (screen === 'cam') drawCamText();
   else if (screen === 'coach') drawCoach();
@@ -248,7 +251,7 @@ const lum = Object.assign(document.createElement('canvas'), { width: 16, height:
 function drawCamText() {
   for (const s of $('chk').children) s.textContent = tx.chk[s.dataset.k];
   $('recBtn').textContent = camState === 'idle' ? tx.recStart : camState === 'count' ? tx.cancel : tx.recStop;
-  $('camNote').textContent = drumN ? tx.drumNote : oneQ && isCoach(set) ? `${PAGE[lang].oneL}: ${PAGE[lang].fix[oneQ][0]}` : isCoach(set) ? tx.recNote8 : tx.recNote;
+  $('camNote').textContent = drumN ? tx.drumNote : oneQ && isCoach(set) ? `${PAGE[lang].oneL('')}: ${PAGE[lang].fix[oneQ][0]}` : isCoach(set) ? tx.recNote8 : tx.recNote;
   $('camBeats').hidden = !(drumN && camState === 'rec');
   $('camFlip').hidden = camState !== 'idle';
   $('chk').hidden = camState === 'rec' || camState === 'stop';   // 찍는 동안은 검사를 멈추니 표시도 내린다
@@ -588,7 +591,7 @@ async function scanCoach(my) {
     busy = ''; show('coach');
     if (!await view.open(data, coachOpt())) return fail('errCut');
     if (stale(my)) { view.close(); return; }
-    unlock(); drumCoach(); logCoach(); drawCoach();
+    unlock(); tried(); drumCoach(); logCoach(); drawCoach();
     if (devOpts && devOpts.save) devSave();
   } catch (e) {
     console.error(e); dlog('scan error', e);
@@ -603,9 +606,10 @@ const coachOpt = () => {
   const P = PAGE[lang], D = view.D;
   return { lang, kg: take.kg, cm: take.cm || set.cm, tipOff: !!set.seen, demo: isDemo, vs: isDemo ? '' : vsLine(), was: isDemo || !oneWas ? '' : P.was(FILM[lang].check[oneWas.q], P.missed(oneWas.a), P.missed(oneWas.b), !oneWas.b), drum: take.drum && !isDemo ? (drumPass ? P.drumOk(take.drum.n) : P.drumNo) : '', part: D && !D.demo && D.whole - D.read > 3 ? P.part(Math.round(D.whole), Math.round(D.read)) : '' };
 };
+const tried = () => { if (!set.tried) { set.tried = 1; store(KEY_SET, set); } };
 function drawCoach() {
   const P = PAGE[lang];
-  $('ckDemo').hidden = !isDemo; $('ckDemo').textContent = tx.demoKg(take.kg || 8); $('ckSave').textContent = P.save; $('ckAgain').textContent = isDemo ? tx.goCam : mode === 'cam' ? P.again : P.other;
+  $('ckDemo').hidden = !isDemo; $('ckDemo').textContent = tx.demoKg(take.kg || 8); $('ckSave').textContent = P.saveL; $('ckAgain').textContent = isDemo ? tx.goCam : mode === 'cam' ? P.again : P.other;
   $('ckSave').parentElement.hidden = false; $('ckSave').hidden = isDemo; $('ckAgain').classList.toggle('primary', isDemo);
   $('ckDrum').textContent = P.drum; $('ckDrum').hidden = isDemo; $('ckHome').textContent = P.home;
   drawShot().catch(e => dlog('shot', e)); if (view.C) view.set(coachOpt());
@@ -621,13 +625,23 @@ const FILM8 = { W: 1080, top: 240, tall: 1920, mx: 110, foot: 360 };
 const coachFilm = (img, fin = false) => makeCoach(view.D.video, view.D.sets, img, { lang, kg: take.kg, cm: take.cm || set.cm, ...FILM8, open: true, fin });
 // 연속 사진: 결과를 열기 전, 영상 요소가 놀고 있을 때 한 번 만든다. 못 만들면(카메라가 움직임 · 온전한 스윙 없음) 조용히 없는 대로 간다
 async function takeShot(data, alive) {
-  dropShot(); if (devOpts && devOpts.noshot) return; let best = null;
-  try { const C = makeCoach(data.video, data.sets, () => v, { lang, kg: take.kg, cm: take.cm || set.cm }); best = C.empty ? null : pickSwing(C); if (best) { const w = wearer(data.video); shot = await cutout(data.video, v, best, { seek: async (S, k) => { for (let i = 0; i < 3; i++) { await shown(); await seekTo(v, S.src + (k + 0.5) / S.A.F); if (!v.seeking && !document.hidden) return; } throw new Error('seek'); }, alive, look: (S, k) => w.add(v, S.A, k) }); const c = w.done(); dlog('wear', c); for (const S of data.sets) if (S.Q) S.Q.wear = c; } } catch (e) { dlog('shot', e); shot = null; }
+  dropShot(); if (devOpts && devOpts.noshot) return; let best = null; const go = async (S, k) => { for (let i = 0; i < 3; i++) { await shown(); await seekTo(v, S.src + (k + 0.5) / S.A.F); if (!v.seeking && !document.hidden) return; } throw new Error('seek'); };
+  try { const C = makeCoach(data.video, data.sets, () => v, { lang, kg: take.kg, cm: take.cm || set.cm }), fix = C.empty ? null : toFix(C.sets).pick[0]; best = C.empty ? null : pickSwing(C);
+    if (fix) try { const p = fixPlan(fix, data.video); await go(p.S, p.k); if (!alive()) return; data.fix = { key: p.key, still: grab(p, v) }; } catch (e) { dlog('fix', e); }
+    if (best) { const w = wearer(data.video); shot = await cutout(data.video, v, best, { seek: go, alive, look: (S, k) => w.add(v, S.A, k) }); const c = w.done(); dlog('wear', c); for (const S of data.sets) if (S.Q) S.Q.wear = c; } } catch (e) { dlog('shot', e); shot = null; }
   if (!shot && best && alive()) drawnShot(best, data.video);
 }
 // 오려 낼 수 없으면(카메라가 움직임) · 영상을 싣지 않는 예시면: 되살린 몸과 방망이로 같은 그림을 그린다
 function drawnShot(best, video) { try { shot = best && studio(best, video); } catch (e) { dlog('studio', e); shot = null; } }
-function dropShot() { if (shot) for (const c of [shot.photo, shot.base, ...Object.values(shot.layers).map(l => l.c)]) c.width = c.height = 1; shot = null; shotBlob = null; shotKey = ''; if (shotUrl) URL.revokeObjectURL(shotUrl); shotUrl = ''; $('ckShot').hidden = true; $('shotImg').removeAttribute('src'); }
+function dropShot() { if (shot) for (const c of [shot.photo, shot.base, ...Object.values(shot.layers).map(l => l.c)]) c.width = c.height = 1; shot = null; shotBlob = null; shotKey = ''; shotSeen = false; if (shotUrl) URL.revokeObjectURL(shotUrl); shotUrl = ''; $('ckShot').hidden = true; $('shotImg').removeAttribute('src'); }
+// 결과 화면의 큰 사진: 처음 눈에 들어올 때 저장하는 영상의 끝 장면처럼 방망이가 하나씩 찍힌다. 다 찍히면 사진으로 바꾸고 캔버스를 돌려준다
+let shotSeen = false;
+function playShot() {
+  if (shotSeen || !shot || !shotBlob || !view.C || busy || calm()) return; shotSeen = true;
+  const mine = shot, c = $('shotCv'), x = (c.width = 1080, c.height = 1920, c.getContext('2d', { alpha: false })), sc = strobeScene(shot, view.C.feltT, { lang, kg: take.kg }), end = 0.2 + 0.075 * shot.kept.length + 0.5; let t0 = 0;
+  const f = n => { t0 = t0 || n; const t = (n - t0) / 1000; if (t > end || shot !== mine || busy || c.closest('[hidden]:not(canvas)')) { sc.drop(); c.hidden = true; c.width = c.height = 1; return; } sc.draw(x, t); c.hidden = false; requestAnimationFrame(f); }; requestAnimationFrame(f);
+}
+if (window.IntersectionObserver) new IntersectionObserver(L => { if (L[L.length - 1].isIntersecting) playShot(); }, { threshold: 0.6 }).observe($('ckShot'));
 // 말이나 방망이 무게가 바뀌면 글과 숫자만 다시 얹는다
 let shotKey = '';
 async function drawShot() {
@@ -654,7 +668,8 @@ async function coachFilmed(C, x, plan, tick, song) {
   try {
     const sound = song ? await cutSong(song, dur) : await renderBeats(plan ? plan.beats : fullBeats(C), dur);
     return await makeFilm(cv, cfg, { dur, sound, alive, tick, draw: async t => {
-      if (t < C.t0 - 1e-6) { await need(O.S, O.k2 !== O.k1 && t > 2.9 ? O.k2 : Math.round(C.where(Math.min(t, O.drop)).k)); const n = performance.now(); if (was && n - was > 150 && !(devOpts && devOpts.fine) && ++slow > 5 && C.fine > 0.5) { C.fine *= 0.75; slow = 0; } was = n; C.draw(x, t); }   // 몸을 곱게 그리되, 너무 느린 기기에서는 조금 덜 곱게
+      if (scene && t < 0.02) scene.still(x);   // 첫 장은 다 만든 사진: 인스타는 첫 장을 표지로 쓰고, 끝 장면이 같은 사진이라 되풀이해 틀 때 이어진다
+      else if (t < C.t0 - 1e-6) { await need(O.S, O.k2 !== O.k1 && t > 2.9 ? O.k2 : Math.round(C.where(Math.min(t, O.drop)).k)); const n = performance.now(); if (was && n - was > 150 && !(devOpts && devOpts.fine) && ++slow > 5 && C.fine > 0.5) { C.fine *= 0.75; slow = 0; } was = n; C.draw(x, t); }   // 몸을 곱게 그리되, 너무 느린 기기에서는 조금 덜 곱게
       else if (!plan) { const q = C.where(t); await need(q.S, Math.floor(q.k + 1e-6)); C.draw(x, Math.min(t, C.dur - 1e-3)); nameCard(x, (t - C.dur + 0.1) / 0.35); }
       else if (t < plan.T1 - 1e-6) { const k = Math.min(plan.b, plan.a + (t - C.t0) * plan.S.A.F); await need(plan.S, Math.floor(k + 1e-6)); C.draw(x, C.timeOf(plan.S, k)); }
       else if (scene) scene.draw(x, t - plan.T1); else { C.draw(x, C.timeOf(plan.S, plan.b)); nameCard(x, (t - plan.T1) / 0.35); }
@@ -1062,7 +1077,7 @@ async function openDemo() {
     res = an = null; take = { ex: 'mace', kg: 8, cm: d.cm, view: 'back', drum: null, how: 'demo' }; isDemo = true; vsText = ''; videoBlob = null; stamp = stampNow();
     show('coach');
     dropShot(); if (!await view.open({ demo: true, blank: true, video: d.video, sets: d.sets.map(unpackSet) }, coachOpt()) || stale(my)) return view.close();
-    drawnShot(pickSwing(view.C), d.video); drawCoach();
+    tried(); drawnShot(pickSwing(view.C), d.video); drawCoach();
   } catch (e) { dlog('demo', e); }
 }
 
@@ -1196,7 +1211,7 @@ if (DEV) {
   if (q.has('view')) set.view = q.get('view') === 'front' ? 'front' : 'back';
   window.__dev = { view, hero: stageHero, take: () => take,
     // 읽어 둔 값으로 결과 화면만 연다(시험용)
-    coach: async (blob, sets, o = {}) => { gen++; isDemo = false; take = { ex: 'mace', kg: o.kg || 0, cm: o.cm || 170, view: 'back', how: 'file', drum: o.drum || null }; mode = 'file'; v.src = srcUrl = URL.createObjectURL(blob); await new Promise(r => { v.onloadeddata = r; v.load(); }); stamp = stampNow(); await takeShot({ video: { w: v.videoWidth, h: v.videoHeight }, sets }, () => true); show('coach'); const good = await view.open({ video: { w: v.videoWidth, h: v.videoHeight }, sets, whole: o.whole || 0, read: o.read || 0 }, coachOpt()); if (good) { logCoach(); drawCoach(); } return good; }, use: (f, o) => useFile(f, o), home: () => goHome(), screen: () => screen, busy: () => busy, res: () => res, video: () => videoBlob, card: () => cardBlob, show, log: () => devLog, openSheet };
+    coach: async (blob, sets, o = {}) => { gen++; isDemo = false; take = { ex: 'mace', kg: o.kg || 0, cm: o.cm || 170, view: 'back', how: 'file', drum: o.drum || null }; mode = 'file'; v.src = srcUrl = URL.createObjectURL(blob); await new Promise(r => { v.onloadeddata = r; v.load(); }); stamp = stampNow(); const D = { video: { w: v.videoWidth, h: v.videoHeight }, sets, whole: o.whole || 0, read: o.read || 0 }; await takeShot(D, () => true); show('coach'); const good = await view.open(D, coachOpt()); if (good) { logCoach(); drawCoach(); } return good; }, use: (f, o) => useFile(f, o), home: () => goHome(), screen: () => screen, busy: () => busy, res: () => res, video: () => videoBlob, card: () => cardBlob, show, log: () => devLog, openSheet };
   if (q.get('demo') === '1') openDemo().then(() => { if (SCREENS.includes(q.get('screen'))) show(q.get('screen')); });
   else if (src && /^[\w./-]+$/.test(src)) fetch(src).then(r => r.blob()).then(b => useFile(new File([b], src.split('/').pop(), { type: b.type || 'video/mp4' }), devOpts));
   else if (SCREENS.includes(q.get('screen'))) { if (q.get('screen') === 'cam') openCam(); else show(q.get('screen')); }

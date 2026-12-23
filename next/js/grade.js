@@ -52,6 +52,17 @@ export function gradeSet(A, Q = null, L = LIMIT) {
   const lost = CHECKS.map(q => ({ q, lost: ok.reduce((s, r) => s + (2 - (r.c[q].s ?? 2)), 0), n: ok.filter(r => (r.c[q].s ?? 2) < 2).length })).sort((a, b) => b.lost - a.lost);
   return { reps, ok, avg, sp, fix: lost.filter(o => o.lost > 0), strong: lost.filter(o => o.lost === 0).map(o => o.q), med: { width: wid, wide, tempo: tem, speed: best } };
 }
+// 고칠 것 고르기. sets = coach.js가 연 세트들({ reps, G })
+// 두 번 넘게 벗어났거나 한 번이라도 0점인 점검만 꼽는다. 한 번 스친 것은 따로 한 줄로 알린다. 같은 점검은 한 번만, 많이 잃은 것부터 셋까지
+// 속도를 잃은 스윙이 모두 폭도 잃었고 폭이 셋 안에 들면, 속도는 폭 칸에서 함께 말한다
+export const isLow = (r, q) => r.c[q].s != null && r.c[q].s < 2;
+export function toFix(sets) {
+  const all = sets.flatMap(S => S.reps), hit = q => all.filter(r => isLow(r, q)), lost = sets.flatMap(S => S.G.fix.map(f => ({ ...f, S }))).sort((a, b) => b.lost - a.lost), one = lost.filter((f, i) => lost.findIndex(g => g.q === f.q) === i);
+  const again = one.filter(({ q }) => hit(q).length > 1 || hit(q).some(r => r.c[q].s === 0)), wd = again.slice(0, 3).find(f => f.q === 'width');
+  return { lost, once: one.filter(f => !again.includes(f)).map(f => f.q), pick: again.filter(f => !(f.q === 'speed' && wd && wd.S === f.S && f.S.reps.every(r => !isLow(r, 'speed') || isLow(r, 'width')))).slice(0, 3) };
+}
+// 그 점검에서 가장 크게 벗어난 스윙
+export const worstOf = ({ q, S }) => { const far = r => (q === 'hips' || q === 'pause' ? -r.c[q].v : q === 'tempo' ? -Math.abs(r.c[q].d) : q === 'width' || q === 'speed' ? r.c[q].d : q === 'head' ? -r.c[q].r : r.c[q].v), L = S.reps.filter(r => isLow(r, q)), M = L.length ? L : S.reps.filter(r => r.c[q].s != null); return M.reduce((a, r) => (far(r) < far(a) ? r : a)); };
 // 지금 이 장에서 방망이 끝이 어느 단계인가: 0 앞 · 1 떨어짐 · 2 등 뒤 · 3 던지기
 export function phaseAt(A, k) {
   const y = A.ball[k][1], sh = A.sho[k][1], hp = A.hip[k][1], vy = A.vel[k][1] * A.sc, low = hp - 0.12 * (hp - sh);
