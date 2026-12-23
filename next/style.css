@@ -287,7 +287,7 @@ body.coach-on .top { padding-top: max(2px, env(safe-area-inset-top)); }
 #report .drum { color: var(--sand); font-weight: 600; }
 .nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 18px; margin: 24px 0 0; }
 .nums b { display: block; font-size: 58px; line-height: 0.95; font-weight: 700; white-space: nowrap; }
-@media (max-width: 350px) { .nums b { font-size: 50px; } }
+@media (max-width: 350px) { .nums b { font-size: 50px; } .sets b { font-size: 30px; } .sets small { font-size: 12px; } }
 .nums em { font: 600 17px/1 "AIM KR", sans-serif; color: var(--soft); margin-right: 5px; }
 .nums u { font-size: 0.5em; font-weight: 600; text-decoration: none; margin-left: 0.12em; color: var(--soft); }
 .nums span { display: block; font-size: 15px; line-height: 1.4; color: var(--mute); margin-top: 6px; }
@@ -389,7 +389,7 @@ body.coach-on .top { padding-top: max(2px, env(safe-area-inset-top)); }
 .about ul { margin: 0; padding: 0 0 6px 18px; color: var(--mute); font-size: 13px; line-height: 1.6; }
 .about li { margin-bottom: 6px; }
 footer { max-width: 440px; margin: 0 auto; padding: 8px 22px max(26px, env(safe-area-inset-bottom)); }
-/* 다른 앱 안에 끼워 넣었을 때(?embed=1): 말 고르기 · 우리 링크는 빼고, 위쪽 여백은 부른 앱이 맡는다(창틀 없이 열렸으면 스스로 비운다). 쓴 도구와 소스 줄은 남긴다 */
+/* 다른 앱 안에 끼워 넣었을 때(#embed=1): 말 고르기 · 우리 링크는 빼고, 위쪽 여백은 부른 앱이 맡는다(창틀 없이 열렸으면 스스로 비운다). 쓴 도구와 소스 줄은 남긴다 */
 body.embed .top { padding-top: 6px; }
 body.embed.alone .top { padding-top: max(6px, env(safe-area-inset-top)); }
 body.embed .lang, body.embed .ours { display: none; }

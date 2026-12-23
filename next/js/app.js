@@ -2,7 +2,7 @@
 // 결과는 둘이다. 뒤에서 찍은 메이스벨 = 코치 화면(coachview.js: 스윙마다 점수 · 체감 무게 · 관절 각도), 나머지 = 중심화 %(center.js).
 // 영상은 이 기기 밖으로 나가지 않는다(서버 없음, index.html의 보안 규칙이 바깥 연결도 막는다). 기록도 이 기기(localStorage)에만 남긴다.
 import { analyze, fixSides } from './metrics.js?v=9';
-import { extract, warm, peek, seekTo, shown, Stop, ENGINE } from './extract.js?v=9';
+import { extract, warm, peek, seekTo, shown, able, arrived, Stop, ENGINE } from './extract.js?v=9';
 import { centering, toCSV, NOISE, STANDARD } from './center.js?v=9';
 import { Painter, END_S, CARD_W, CARD_H, hero, heroOf, markOf, repsPlot, logPlot } from './draw.js?v=9';
 import { drumPlan, schedule, renderMusic, renderBeats, drummer, STEP_UP } from './music.js?v=9';
@@ -119,11 +119,12 @@ function refreshMsg() {
 const ratio = () => cv.parentElement.style.setProperty('--ar', (cv.width / cv.height).toFixed(4));   // 그림 칸의 가로세로
 function setBar(p) { $('bar').style.width = `${(clamp(p, 0, 1) * 100).toFixed(1)}%`; }
 function show(name) {
+  if (name === 'setup' && !able()) return fail('errOld');   // 다 찍고 나서 알게 하지 않는다
   if (view.C && name !== 'coach') { if (name === 'work' || name === 'drum' || (name === 'cam' && drumN)) view.pause(); else view.close(); }   // 북소리에 맞춰 찍으러 갔다가 그냥 돌아와도 결과가 남아 있게
   screen = name; closeSheet();
   const c8 = name === 'coach' || (name === 'work' && !!take && isCoach(take));   // 코치 화면과 그리로 가는 길은 같은 색
   const navy = c8 || name === 'home' || name === 'setup' || name === 'cam';
-  document.body.classList.toggle('coach-on', c8); document.body.classList.toggle('navy', navy); document.body.classList.toggle('working', name === 'work'); name === 'home' ? stageHero.go() : stageHero.stop();
+  document.body.classList.toggle('coach-on', c8); document.body.classList.toggle('navy', navy); document.body.classList.toggle('working', name === 'work'); if (name !== 'home') stageHero.stop(); else { stageHero.go(); if (document.readyState === 'complete') wakeHero(); }
   document.querySelector('meta[name="theme-color"]').content = navy ? '#0D1118' : '#1A1917';
   for (const s of SCREENS) $(s).hidden = s !== name;
   document.querySelector('.about').hidden = !(name === 'home' || name === 'result');
@@ -154,8 +155,19 @@ function fail(key, m) {
   busy = ''; unlock();
   show('work'); workUI('error');
   setMsg(key, m);
+  if (key === 'errOld') $('retry').hidden = true;
   if (key === 'errFront') { $('sureBack').hidden = false; $('toFront').hidden = !(v.duration >= LEN.min - 0.5); }
   dlog('fail', key, m || '');
+}
+
+// 분석을 켜지 못한 까닭: 쓸 자료를 다 못 받았다(통신) · 이 브라우저가 못 한다 · 그 밖
+function whyNot(e) {
+  const m = String((e && e.message) || e);
+  return e instanceof Event || /download|fetch|network|load failed/i.test(m) ? ['errLoad'] : /model|wasm|WebAssembly|Landmarker|ModuleFactory/i.test(m) ? ['errAI'] : ['err', m.slice(0, 120)];
+}
+// 쓸 자료가 아직 오는 중이면 얼마나 왔는지 적는다. 관절을 찾기 시작하면 글이 바뀌므로 스스로 멈춘다
+function waitSay(my) {
+  const id = setInterval(() => { if (stale(my) || msgKey !== 'loadingAI') return clearInterval(id); const p = arrived(); setMsg('loadingAI', p < 100 ? p : 0); }, 400);
 }
 
 // ---------- 고르기: 도구 · 무게 · 찍는 방향(이 기기에만 남김) ----------
@@ -164,7 +176,7 @@ const kgNow = () => +set.kg[set.ex] || 0;
 function kgStep(dir, from) {
   let k = from == null ? kgNow() : +from || 0;
   const st = (dir > 0 ? k >= 5 : k > 5) ? 1 : 0.5;
-  k = !k && dir > 0 && set.ex === 'mace' ? 4 : clamp(Math.round((k + dir * st) * 2) / 2, 0, 60);
+  k = !k && dir > 0 && set.ex === 'mace' ? 4 : clamp(Math.round((k + dir * st) * 2) / 2, 0, 100);
   set.kg[from == null ? set.ex : take.ex] = k; store(KEY_SET, set); if (screen === 'setup') drawSetup();
   return k;
 }
@@ -504,7 +516,7 @@ async function run() {
 }
 async function scan(my) {
   busy = 'scanning';
-  show('work'); workUI('scan'); setBar(0); setMsg('loadingAI'); lock();
+  show('work'); workUI('scan'); setBar(0); setMsg('loadingAI'); waitSay(my); lock();
   const a0 = t0, a1 = t1, tk = take;
   try {
     cv.width = 1080; cv.height = 1920; ratio(); painter = new Painter(cv, v.videoWidth, v.videoHeight, null, tx);
@@ -522,7 +534,7 @@ async function scan(my) {
     } catch (e) {
       if (e instanceof Stop || stale(my)) return;
       console.error(e); dlog('extract error', e);
-      return fail(/model|wasm|fetch|WebAssembly|Landmarker/i.test(String(e && e.message)) ? 'errAI' : 'err', String((e && e.message) || e).slice(0, 120));
+      return fail(...whyNot(e));
     }
     if (stale(my)) return;
     const asp = v.videoWidth / v.videoHeight;
@@ -559,7 +571,7 @@ async function scan(my) {
 const ERR8 = { nobody: 'errNobody', still: 'errStill8', far: 'errFar', cut: 'errCut', lost: 'errLost', front: 'errFront' };
 async function scanCoach(my) {
   busy = 'scanning';
-  show('work'); workUI('scan'); setBar(0); setMsg('loadingAI'); lock(); fontsReady();
+  show('work'); workUI('scan'); setBar(0); setMsg('loadingAI'); waitSay(my); lock(); fontsReady();
   const a0 = t0, a1 = t1, tk = take;
   try {
     painter = null; const w = watcher(cv, v.videoWidth, v.videoHeight), num = new Intl.NumberFormat(lang); ratio(); $('readN').hidden = false; $('readN').textContent = '';
@@ -579,7 +591,7 @@ async function scanCoach(my) {
       if (e instanceof Stop || stale(my)) return;
       console.error(e); dlog('read error', e);
       if (e instanceof Slow) return fail('errSlow');
-      return fail(/model|wasm|fetch|WebAssembly|Landmarker/i.test(String(e && e.message)) ? 'errAI' : 'err', String((e && e.message) || e).slice(0, 120));
+      return fail(...whyNot(e));
     }
     if (stale(my)) return;
     if (DEV) window.__dev.raw = () => [...got.sets, ...got.rest].map(s => s.J).filter(Boolean);   // 새 시험 자료를 뜰 때(거절된 영상도)
@@ -1164,7 +1176,7 @@ $('camFlip').addEventListener('click', () => { camFacing = camFacing === 'user' 
 $('camBack').addEventListener('click', () => { closeCam(); unlock(); show(drumN ? 'drum' : 'setup'); });
 $('go').addEventListener('click', () => { ensureAudio(); run(); });
 $('cancel').addEventListener('click', () => { if (busy === 'rendering') aborted = true; else goHome(); });
-$('retry').addEventListener('click', () => startAgain(true));
+$('retry').addEventListener('click', () => (msgKey === 'errLoad' ? run() : startAgain(true)));   // 통신 때문에 멈췄으면 있던 영상을 그대로 다시 본다(찍은 영상은 저장되지 않아 다시 찍어야 하므로)
 // 앞모습으로 다시 읽기: 고른 영상이면 볼 구간을 정하게 하고, 방금 찍은 것이면 바로 읽는다
 $('toFront').addEventListener('click', () => { if (busy || !file) return; take = { ...take, view: 'front', drum: null }; useFile(file, { cam: true, t0, auto: take.how === 'cam' }); });
 $('sureBack').addEventListener('click', () => { if (busy || !file) return; take = { ...take, sure: true }; run(); });   // 뒤에서 찍은 것이 맞다: 앞뒤를 묻지 않고 다시 읽는다

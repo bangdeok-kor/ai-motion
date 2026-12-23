@@ -1,5 +1,7 @@
 // i18n.js — 화면 글(한국어 · English · Español)
 // 글 규칙: 잰 것만 말한다. 건강 · 부상 · 능력을 판단하는 말, 「정확히 측정」 같은 말은 쓰지 않는다.
+import { ASK } from './embed.js?v=9';
+
 export const LANGS = ['ko', 'en', 'es'];
 
 export const S = {
@@ -61,7 +63,7 @@ export const S = {
     start: '분석 시작',
     opening: '영상을 여는 중…',
     secFmt: x => `${x}초`,
-    loadingAI: '분석 준비 중…',
+    loadingAI: p => (p ? `분석에 쓸 자료를 받는 중… ${p}%` : '분석 준비 중…'),
     scanning: p => `움직임을 읽는 중 · ${p}%`,
     looking: p => `스윙이 잘 보이는 곳을 찾는 중 · ${p}%`,
     measuring: (p, s) => `영상을 한 장면씩 읽는 중 · ${p}%${s ? ` · 약 ${s}초 남음` : ''}`, joints: n => `관절 위치 ${n}개를 읽었어요`, foundN: n => `스윙 ${n}번을 찾았어요`,
@@ -166,6 +168,8 @@ export const S = {
     errArm: '팔이 잘 안 보였어요. 팔과 도구가 화면 안에 다 들어오게 찍어 주세요.',
     errHidden: '다른 화면으로 넘어가서 멈췄어요. 다시 해 주세요.',
     errAI: '이 브라우저에서 분석을 켜지 못했어요. 사파리나 크롬 최신판으로 열어 주세요.',
+    errLoad: '분석에 쓸 자료를 다 받지 못했어요. 통신이 좋은 곳에서 「다시 하기」를 누르고, 그래도 안 되면 이 화면을 닫고 다시 열어 주세요.',
+    errOld: '이 휴대폰에서는 분석이 되지 않아요. 아이폰은 iOS 16.4부터, 안드로이드는 크롬 최신판에서 돼요.',
     err: m => `문제가 생겼어요: ${m}`,
     retry: '다시 하기',
     inApp: a => `${a} 안에서 열린 화면이에요. 여기서는 카메라와 저장이 안 될 수 있어요. 「브라우저로 열기」를 누르거나, 메뉴(⋯)에서 「외부 브라우저로 열기」를 골라 주세요.`,
@@ -242,7 +246,7 @@ export const S = {
     start: 'Analyze',
     opening: 'Opening the video…',
     secFmt: x => `${x} s`,
-    loadingAI: 'Getting ready…',
+    loadingAI: p => (p ? `Downloading what the analysis needs… ${p}%` : 'Getting ready…'),
     scanning: p => `Reading the movement · ${p}%`,
     looking: p => `Looking for clear swings · ${p}%`,
     measuring: (p, s) => `Reading your video frame by frame · ${p}%${s ? ` · about ${s} s left` : ''}`, joints: n => `${n} joint positions read`, foundN: n => `${n} swings found`,
@@ -347,6 +351,8 @@ export const S = {
     errArm: 'The arms were hard to see. Film so the arms and the tool stay inside the frame.',
     errHidden: 'It stopped because you switched screens. Please try again.',
     errAI: 'The analysis could not start in this browser. Open it in the latest Safari or Chrome.',
+    errLoad: 'Not everything the analysis needs arrived. Tap “Try again” where the connection is good. If it still fails, close this screen and open it again.',
+    errOld: 'The analysis does not work on this phone. It needs iOS 16.4 or later on iPhone, or the latest Chrome on Android.',
     err: m => `Something went wrong: ${m}`,
     retry: 'Try again',
     inApp: a => `This opened inside ${a}. The camera and saving may not work here. Tap “Open in browser”, or choose “Open in external browser” from the menu (⋯).`,
@@ -423,7 +429,7 @@ export const S = {
     start: 'Analizar',
     opening: 'Abriendo el video…',
     secFmt: x => `${x} s`,
-    loadingAI: 'Preparando…',
+    loadingAI: p => (p ? `Descargando lo necesario para el análisis… ${p}%` : 'Preparando…'),
     scanning: p => `Leyendo el movimiento · ${p}%`,
     looking: p => `Buscando giros que se vean bien · ${p}%`,
     measuring: (p, s) => `Leyendo tu video cuadro a cuadro · ${p}%${s ? ` · faltan unos ${s} s` : ''}`, joints: n => `${n} posiciones leídas`, foundN: n => `${n} giros encontrados`,
@@ -528,6 +534,8 @@ export const S = {
     errArm: 'Los brazos se veían mal. Graba de modo que los brazos y la herramienta queden dentro del cuadro.',
     errHidden: 'Se detuvo porque cambiaste de pantalla. Inténtalo de nuevo.',
     errAI: 'El análisis no pudo iniciarse en este navegador. Ábrelo en la última versión de Safari o Chrome.',
+    errLoad: 'No llegó todo lo que el análisis necesita. Toca «Intentar de nuevo» donde haya buena conexión. Si sigue fallando, cierra esta pantalla y ábrela otra vez.',
+    errOld: 'El análisis no funciona en este teléfono. En iPhone hace falta iOS 16.4 o posterior; en Android, la última versión de Chrome.',
     err: m => `Algo salió mal: ${m}`,
     retry: 'Intentar de nuevo',
     inApp: a => `Esto se abrió dentro de ${a}. Aquí la cámara y el guardado pueden fallar. Toca «Abrir en el navegador» o elige «Abrir en navegador externo» en el menú (⋯).`,
@@ -563,7 +571,7 @@ export function texts(lang) {
 }
 
 export function pickLang() {
-  const q = new URLSearchParams(location.search).get('lang');
+  const q = ASK.get('lang');
   if (LANGS.includes(q)) return q;
   for (const l of navigator.languages || [navigator.language]) {
     const k = String(l || '').slice(0, 2).toLowerCase();

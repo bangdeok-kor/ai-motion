@@ -112,7 +112,7 @@
 - 관절 찾기: Google MediaPipe Pose Landmarker(full 모델, 못 읽으면 lite). 라이브러리와 모델을 `mp/`에 함께 넣어 바깥 서버에서 받지 않습니다.
 - 빌드 과정 없이 정적 파일만 있습니다. 내 컴퓨터에서 돌려 보려면 이 폴더에서 `python3 -m http.server 8000`을 실행하고 http://localhost:8000 을 엽니다.
 - 다른 사이트로 옮기기: 모든 경로가 상대 경로라 폴더째 하위 주소(예: `/ai-motion/`)에 올리면 그대로 돕니다. 서버가 `.wasm`을 `application/wasm`으로 보내야 합니다. 페이지의 보안 정책이 바깥 연결을 막으니, 기록을 사이트로 보내려면 정책과 코드를 함께 고쳐야 합니다.
-- 다른 앱 안에 끼워 넣기: 같은 주소(origin) 안에서 `index.html?embed=1&lang=ko&ex=mace&view=back&kg=8&cm=175`로 엽니다. 창틀(iframe)이면 결과가 나올 때마다 숫자만 `postMessage`로 알리고(`js/embed.js`), 한 화면으로 열면 `&back=/돌아갈/길/`로 「닫기」가 생깁니다. 영상 · 그림은 보내지 않습니다.
+- 다른 앱 안에 끼워 넣기: 같은 주소(origin) 안에서 `index.html#embed=1&lang=ko&ex=mace&view=back&kg=8&cm=175`로 엽니다. 창틀(iframe)이면 결과가 나올 때마다 숫자만 `postMessage`로 알리고(`js/embed.js`), 한 화면으로 열면 `&back=/돌아갈/길/`로 「닫기」가 생깁니다. 영상 · 그림은 보내지 않습니다.
 - 새 판을 낼 때는 파일을 부르는 자리의 판 번호(`?v=9`)를 모두 같은 새 번호로 바꿉니다. 하나라도 다르면 옛 파일과 섞여 화면이 안 열릴 수 있습니다.
 - 링크를 보낼 때 뜨는 그림(`demo/og.jpg`)은 온 주소로 적혀 있습니다. 다른 곳에 올리면 `index.html`의 `og:url` · `og:image`를 그 주소로 바꿉니다.
 
@@ -136,7 +136,7 @@
 | `js/draw.js` | 그림: 「호」 · 뼈대와 팔의 길 · 분석 영상 · 기록 카드 · 한 회씩 보기 · 지난 기록 |
 | `js/music.js` | 북소리 합성(Web Audio) |
 | `js/i18n.js` | 한국어 · English · Español |
-| `js/embed.js` | 다른 앱 안에 끼워 넣을 때의 문(`?embed=1`) |
+| `js/embed.js` | 다른 앱 안에 끼워 넣을 때의 문(`#embed=1`) |
 | `demo/mace.json` · `demo/hero.webp` · `demo/og.jpg` | 예시 결과(방덕의 실제 영상을 같은 계산으로 잰 값, 영상은 없음) · 첫 화면 그림 · 링크 미리보기 그림 |
 | `mp/` · `fonts/` | MediaPipe 라이브러리 · 모델, 글꼴(Barlow Condensed, 화면에 쓰는 글자만 뽑은 Pretendard) |
 

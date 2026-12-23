@@ -332,6 +332,8 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
     }
     const q = S[key], px = 0.94 * Math.min((w - 36) / (q[1] - q[0]), (h - 48) / (q[3] - q[2])); return { u0: X + w / 2 - px * (q[0] + q[1]) / 2, v0: Y + h / 2 - px * (q[2] + q[3]) / 2, px };
   };
+  // 30px 이름표와 팔 · 방망이 사이의 거리(px). 겹치면 0
+  const gapTo = (x, str, X0, Y0, s, lines) => { font(x, str, 30, 600); const w = x.measureText(str).width, l = s > 0 ? X0 : X0 - w; let m = 1e9; for (const [A, B] of lines) for (let q = 0; q <= 12; q++) { const px = lerp(A[0], B[0], q / 12), py = lerp(A[1], B[1], q / 12); m = Math.min(m, Math.hypot(Math.max(l - px, 0, px - l - w), Math.max(Y0 - 26 - py, 0, py - Y0 - 8))); } return m; };
   // rect = 그리는 자리 · at0 = 몸이 설 눈금(stage) · veil = 영상을 덮는 어둠(비우면 몸이 선 만큼) · marks = 어깨 높이와 1 · 2번을 얹는 정도 · hush = 덜 확실한 무게는 적지 않는다(여는 장면)
   const figureAt = (x, S, k, r, { u = 1, c = 1, yaw = 0, pitch = 0, veil = u, marks = 0, hush = false }, rect, at0) => {
     cur = S; const Q = S.Q, a = overlay(S), b = at0, view = { u0: lerp(a.u0, b.u0, c), v0: lerp(a.v0, b.v0, c), px: lerp(a.px, b.px, c) };
@@ -340,7 +342,7 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
     if (marks > 0.01) {   // 옆에서 봐야 보이는 것: 어깨 높이의 선, 1 팔꿈치, 2 손
       const el = elbowOf(S, k), sh = o.pr([(o.P[11][0] + o.P[12][0]) / 2, (o.P[11][1] + o.P[12][1]) / 2, (o.P[11][2] + o.P[12][2]) / 2]), E = o.pr(o.P[el]), l = 0.62 * sh[3], ca = tone(r, ['elbow'], k), cb = tone(r, ['hands'], k), dir = E[0] >= sh[0] ? 1 : -1; x.save(); x.globalAlpha = marks;
       for (const [w, col] of [[6, 'rgba(8,12,18,.6)'], [2.5, 'rgba(245,242,235,.8)']]) { x.strokeStyle = col; x.lineWidth = w; x.setLineDash(w > 3 ? [] : [10, 9]); x.beginPath(); x.moveTo(sh[0] - l, sh[1]); x.lineTo(sh[0] + l, sh[1]); x.stroke(); } x.setLineDash([]); edge(x, T.sideS, dir > 0 ? sh[0] - l : sh[0] + l, sh[1] - 12, 28, dir > 0 ? 'left' : 'right');
-      for (const [i, p, s, col, name] of [[1, E, dir, ca, T.check.elbow], [2, o.grip, -dir, cb, T.check.hands]]) { const d = [s * 56, -48]; badge(x, i, p, d, col); edge(x, name, p[0] + d[0] + s * 32, p[1] + d[1] + 10, 30, s > 0 ? 'left' : 'right'); } x.restore();
+      for (const [i, p, s, col, name] of [[1, E, dir, ca, T.check.elbow], [2, o.grip, -dir, cb, T.check.hands]]) { const d = [s * 56, -48], X0 = p[0] + d[0] + s * 32, Y0 = p[1] + d[1] + 10; badge(x, i, p, d, col); x.globalAlpha = marks * clamp((gapTo(x, name, X0, Y0, s, [[E, o.grip], [o.grip, o.ball]]) - 6) / 24); edge(x, name, X0, Y0, 30, s > 0 ? 'left' : 'right'); x.globalAlpha = marks; } x.restore();
     }
     const f = at(S.felt, k); if (Number.isFinite(f)) {   // 방망이 끝의 무게: 영상 위와 같은 모양
       const R = Math.max(o.r, 30), [bx, by] = o.ball, hr = R * (0.72 + 0.42 * clamp(f, 0, 5)); x.save(); x.beginPath(); x.arc(bx, by, hr, 0, 7); x.fillStyle = 'rgba(255,255,255,.12)'; x.fill(); x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 2.5; x.stroke();

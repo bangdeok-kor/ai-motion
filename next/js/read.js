@@ -45,7 +45,7 @@ export async function scan(v, t0, t1, h = {}) {
   const n = Math.max(2, Math.floor((t1 - t0) * S)), G = [], T = [], P = [], PW = asp >= 1 ? 640 : 360, lift = lifter(PW, Math.round(PW / asp));
   const gray = src => { g.drawImage(src, 0, 0, w, H); const d = g.getImageData(0, 0, w, H).data, o = new Float32Array(w * H); for (let i = 0; i < o.length; i++) o[i] = 255 * Math.pow((0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2]) / 255, 0.55); return o; };
   const diff = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
-  const made = await newPose(h.log), move = [], look = [];
+  const made = await newPose(h.log, h.stopped), move = [], look = [];
   try {
     for (let k = 0; k < n; k++) {
       check(h); await shown();
@@ -126,7 +126,7 @@ export async function track(v, t0, t1, h = {}) {
   const list = [];
   for (let k = 0; k < 31; k++) { check(h); await shown(); await seekTo(v, t0 + (t1 - t0) * (k + 0.5) / 31); list.push(toLin(pixels(v), N)); }
   const B = background(list); list.length = 0; await rest();
-  let made = await newPose(h.log), clock = 0;
+  let made = await newPose(h.log, h.stopped), clock = 0;
   const PW = asp >= 1 ? 960 : 540, lift = lifter(PW, Math.round(PW / asp)), raw = new Array(n).fill(null), wld = new Array(n).fill(null), fg = new Array(n), fs = new Array(n), lum = [];
   // 원본의 초당 장수: 1초 30자리로 옮겨 다니며 앞 자리와 한 점도 다르지 않은 그림은 세지 않는다(원본에 새 장이 없었다)
   let seen = null, fresh = 0;
@@ -157,7 +157,7 @@ export async function track(v, t0, t1, h = {}) {
       let e = k; while (e >= 0 && !good(raw[e])) e--;
       if (k - e >= 3 && k + 1 < n) {
         try { made.pose.close(); } catch (x) { /* 이미 닫힘 */ }
-        made = await newPose(h.log); clock = 0;
+        made = await newPose(h.log, h.stopped); clock = 0;
         for (let i = Math.min(n - 1, k + 6); i > k; i--) await look(i, false);
         for (let i = k; i > e; i--) { const o = await look(i, false); if (good(o.p)) { raw[i] = o.p; wld[i] = o.w; } }
       }
