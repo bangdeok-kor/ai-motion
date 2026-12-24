@@ -1,7 +1,19 @@
-// watch.js — 뒤에서 찍은 메이스벨을 읽는 동안의 그림. 영상에서 사람 둘레만 크게 잘라 보이고, 방금 읽은 관절과 손이 지나온 길을 그 위에 남긴다.
+// watch.js — 영상을 읽는 동안의 그림. 사람을 찾는 동안에는 올린 영상 전체 위에 보이는 사람마다 관절을(crowd), 재는 동안에는 그 사람 둘레만 크게 잘라 방금 읽은 관절과 손이 지나온 길을 남긴다(watcher).
 // 지어낸 움직임은 없다: 보이는 선과 세는 수는 모두 그때 읽은 값이다.
 const W = 864, H = 1080, SEE = 0.5, KEEP = 12, BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]], DOTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, u) => a + (b - a) * u;
+
+// 누가 움직이는지 찾는 동안: 영상 전체와 거기서 보인 사람들
+export function crowd(cv, vw, vh) {
+  const z = Math.min(1, 1280 / Math.max(vw, vh)); cv.width = Math.round(vw * z); cv.height = Math.round(vh * z); const x = cv.getContext('2d', { alpha: false }), u = Math.max(cv.width, cv.height) / 1280; let read = 0;
+  return {
+    get read() { return read; },
+    draw(img, list) {
+      x.drawImage(img, 0, 0, cv.width, cv.height); x.fillStyle = 'rgba(13,17,24,.34)'; x.fillRect(0, 0, cv.width, cv.height); x.lineCap = x.lineJoin = 'round';
+      for (const p of list) { const on = i => p[i] && p[i][2] >= SEE, pt = i => [p[i][0] * cv.width, p[i][1] * cv.height], L = DOTS.filter(on); read += L.length; for (const [c, w] of [['rgba(8,12,18,.5)', 7 * u], ['#fff', 3 * u]]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); for (const [a, b] of BONES) if (on(a) && on(b)) { x.moveTo(...pt(a)); x.lineTo(...pt(b)); } x.stroke(); } x.fillStyle = '#fff'; for (const i of L) { x.beginPath(); x.arc(...pt(i), 4.5 * u, 0, 7); x.fill(); } }
+    },
+  };
+}
 
 // cv = 그릴 자리 · vw × vh = 올린 영상의 크기
 export function watcher(cv, vw, vh) {

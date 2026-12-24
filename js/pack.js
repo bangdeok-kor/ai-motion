@@ -1,5 +1,5 @@
-// pack.js — 코치 화면의 세트를 파일로: 숫자 표(CSV)와 예시 데이터(demo/mace.json)를 싸고 푸는 일.
-import { solid } from './solid.js?v=10';
+// pack.js — 결과를 파일로: 숫자 표(CSV)와 예시 데이터(demo/mace.json)를 싸고 푸는 일.
+import { solid } from './solid.js?v=11';
 const f = (v, d) => (Number.isFinite(v) ? v.toFixed(d).replace(/^-(0(?:\.0+)?)$/, '$1') : ''), PH = ['front', 'drop', 'bottom', 'throw'];
 
 // 장마다 한 줄. 못 잰 칸은 비운다. sets = makeCoach(…).sets
@@ -13,6 +13,13 @@ export function coachCSV(sets, kg = 0) {
         ...['elL', 'elR', 'shL', 'shR', 'trunk', 'sho', 'hip', 'knL', 'knR'].map(q => f(A.ang[q][k], 0)), f((A.head[k][0] - S.cx) * cm, 1), f((A.hip[k][0] - S.cx) * cm, 1)].join(','));
     }
   });
+  return out.join('\n');
+}
+
+// 모든 도구 화면의 숫자 표: 장마다 한 줄. 자리는 어깨 가운데에서 잰 cm(S = makeFree(…).sets[0])
+export function freeCSV(S) {
+  const M = S.M, cm = M.cm, t0 = S.src || 0, name = { ball: 'tool', grip: 'grip', 15: 'hand_left', 16: 'hand_right', 13: 'elbow_left', 14: 'elbow_right' }, out = [['rep', 'time_s', ...M.trails.flatMap(t => [`${name[t.j]}_x_cm`, `${name[t.j]}_height_from_shoulder_cm`, `${name[t.j]}_speed_m_s`]), 'elbow_left_deg', 'elbow_right_deg', 'arm_raise_left_deg', 'arm_raise_right_deg', 'torso_lean_deg', 'shoulder_line_deg', 'hip_line_deg', 'hip_left_deg', 'hip_right_deg', 'knee_left_deg', 'knee_right_deg', 'head_x_cm', 'hip_x_cm'].join(',')];
+  for (let k = S.k0; k < S.n; k++) { const n = S.reps.findIndex(r => k >= r.a && k < r.b), x = p => f((p[0] - M.sho[k][0]) * cm, 1); out.push([n < 0 ? '' : n + 1, f(t0 + k / M.F, 3), ...M.trails.flatMap(t => (t.on[k] > 0.3 ? [x(t.X[k]), f(t.h[k], 1), f(t.v[k], 2)] : ['', '', ''])), ...['elL', 'elR', 'shL', 'shR', 'trunk', 'sho', 'hip', 'hiL', 'hiR', 'knL', 'knR'].map(q => f(M.ang[q][k], 0)), x(M.head[k]), x(M.hip[k])].join(',')); }
   return out.join('\n');
 }
 

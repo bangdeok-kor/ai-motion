@@ -1,23 +1,22 @@
 // coachview.js — 코치 화면의 단추 · 시간 막대 · 멈춘 순간의 무게 · 리포트. 그림은 coach.js, 재생은 player.js, 글은 words.js가 맡는다.
-import { makeCoach, PANEL } from './coach.js?v=10';
-import { makePlayer, calm } from './player.js?v=10';
-import { CHECKS, handAt, isLow, toFix, worstOf } from './grade.js?v=10';
-import { fixPlan, paint } from './fixpic.js?v=10';
-import { PAGE } from './words.js?v=10';
+import { makeCoach, PANEL } from './coach.js?v=11';
+import { makePlayer, calm } from './player.js?v=11';
+import { CHECKS, handAt, isLow, toFix, worstOf } from './grade.js?v=11';
+import { fixPlan, paint } from './fixpic.js?v=11';
+import { PAGE } from './words.js?v=11';
+import { makeFree } from './free.js?v=11';
+import { freePage } from './freeview.js?v=11';
+import { h, svg } from './dom.js?v=11';
+import { arcx, arcCard } from './arcx.js?v=11';
+import { ofSwings } from './center.js?v=11';
 
 const $ = id => document.getElementById(id), n0 = v => String(Math.round(v)), n1 = v => v.toFixed(1), n2 = v => v.toFixed(2);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), med = a => { a = a.slice().sort((x, y) => x - y); return a.length ? a[a.length >> 1] : NaN; };
 const TONE = ['r', 'a', 'g'];
-// 요소 만들기: h('p', 'cls' 또는 { 속성 }, ...속)
-// 「8 kg」의 8과 kg가 두 줄로 갈라지지 않게 사이를 붙인다
-const glue = s => s.replace(/(\d) (?=(?:kg|cm|m\/s|s)(?![\w]))/g, '$1\u00a0');
-const h = (tag, a, ...kids) => { const e = document.createElement(tag); if (typeof a === 'string') e.className = a; else if (a) for (const [k, x] of Object.entries(a)) { if (k === 'click') e.addEventListener('click', x); else if (k === 'cls') e.className = x; else if (k === 'text') e.textContent = x; else if (k === 'disabled') e.disabled = x; else e.setAttribute(k, x); } e.append(...kids.flat().filter(x => x != null && x !== '').map(x => typeof x === 'string' ? glue(x) : x)); return e; };
-
 let fonts = null;   // 캔버스 글자는 글꼴이 다 온 뒤에 그려야 한다
 export const fontsReady = () => (fonts = fonts || Promise.race([Promise.all(['600 20px "AIM KR"', '700 20px "AIM KR"', '800 20px "AIM KR"', '500 20px "Barlow Condensed"', '600 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map(f => document.fonts.load(f, '가A1'))), new Promise(r => setTimeout(r, 5000))]).catch(() => {}));
 
-const NS = 'http://www.w3.org/2000/svg', svg = (tag, a, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, x] of Object.entries(a)) k === 'click' ? e.addEventListener('click', x) : e.setAttribute(k, x); e.append(...kids.flat().filter(x => x != null && x !== '')); return e; };
-// on: { kg(방향) 무게 단추, seen() 처음 멈췄을 때, again(점검) 이것만 고쳐서 다시 찍기 }
+// on: { kg(방향) 무게 단추, seen() 처음 멈췄을 때, again(점검) 이것만 고쳐서 다시 찍기, sure() 뒤에서 찍은 영상이 맞다 }
 export function coachView(v, on = {}) {
   const film = $('film'), turnBtn = $('ckTurn'), sides = $('ckSides'), cv = $('filmCv'), line = $('ckLine'), lc = $('ckCv'), play = $('ckPlay'), report = $('report');
   let D = null, C = null, P = PAGE.ko, lang = 'ko', o = {}, dim = null, lit = null, hi = null, slow = false, met = false, tipped = {}, tipKey = '', tipAt = 0, width = 0;
@@ -39,12 +38,19 @@ export function coachView(v, on = {}) {
   function tip(key, s, stay) { const e = $('ckTip'); if (!key || (tipped[key] && !stay)) { clearTimeout(tipAt); tipKey = ''; e.hidden = true; return; } if (tipKey !== key) { clearTimeout(tipAt); tipKey = key; if (!stay) tipAt = setTimeout(untip, 3500); } e.textContent = s; e.hidden = false; const up = key === 'grab'; e.classList.toggle('up', up); if (up) lift(); else e.style.marginBottom = ''; }
   for (const t of ['touchmove', 'wheel']) addEventListener(t, untip, { passive: true });
 
+  // 그리는 쪽: 뒤에서 찍은 메이스벨은 코치 화면(coach.js), 나머지는 모든 도구 화면(free.js). 잘라 본 영상이면 가상 카메라를 거쳐 그린다
+  const make = (opt, img = () => v) => (D.free ? makeFree(D.video, D.sets, (S, k) => { const src = img(); return S.cam ? { src, cam: S.cam, T: S.cam.at(k) } : src; }, { ...opt, ex: o.ex }) : makeCoach(D.video || { w: 1280, h: 720 }, D.sets, () => (D.blank ? null : img()), opt));
+  // 중심화: 한얼의 ArcX 원본 영상이 내 %까지 차오르고 멈춘다. 말이나 무게만 바꿨으면 처음부터 다시 틀지 않는다
+  let arc = null, cen = null; const dial = fresh => {
+    const e = $('ckArc'), had = !fresh && !!arc && arc.done; if (arc) arc.off(); arc = null; if (fresh) cen = D.free ? C.sets[0].M.cen : ofSwings(D.sets, 'mace'); e.hidden = !cen; if (!cen) return e.replaceChildren();
+    e.replaceChildren(...arcCard(lang, cen, D.free ? { need: C.sets[0].M.need } : { need: C.sets.some(S => S.A.alt) ? 12 : 8, own: true })); arc = arcx(e.querySelector('.arcx'), { to: cen.pct, calm: calm(), quick: had });
+  };
   function build(fresh) {
-    const c = makeCoach(D.video || { w: 1280, h: 720 }, D.sets, () => (D.blank ? null : v), { lang, kg: o.kg || 0, cm: o.cm, vh: [Math.min(780, room()), room()], open: true, ui: true });
+    const c = make({ lang, kg: o.kg || 0, cm: o.cm, vh: [Math.min(780, room()), room()], open: true, ui: true });
     if (c.empty) return false;
-    C = c; hi = null; width = innerWidth;
+    C = c; hi = null; width = innerWidth; if (D.free) { words(); sets(); const { one, parts } = freePage({ C, D, o, lang, to: k => see(C.sets[0], k), again: q => on.again && on.again(q), sure: () => on.sure && on.sure() }); $('ckOne').replaceChildren(...one.filter(Boolean)); report.replaceChildren(...parts); dial(fresh); drawLine(); pl.load(C, { blank: D.blank, fresh }); state(pl.mode); time(pl.T); return true; }
     for (const S of C.sets) for (const r of S.reps) if (r.hi >= 0 && (!hi || S.felt[r.hi] > hi.v)) hi = { S, r, k: r.hi, v: S.felt[r.hi] };
-    words(); sets(); write(); drawLine(); pl.load(C, { blank: D.blank, fresh }); state(pl.mode); time(pl.T);
+    words(); sets(); write(); dial(fresh); drawLine(); pl.load(C, { blank: D.blank, fresh }); state(pl.mode); time(pl.T);
     return true;
   }
 
@@ -53,14 +59,14 @@ export function coachView(v, on = {}) {
 
   // ── 단추 줄 ────────────────────────────────────────────
   function words() {
-    film.setAttribute('aria-label', hi ? P.tapHint : P.tapStop); line.setAttribute('aria-label', P.line); $('ckSlow').textContent = P.slow;
-    turnBtn.style.top = `${(100 * (C.YV + 14) / C.H).toFixed(2)}%`; sides.setAttribute('aria-label', P.sidesA); sides.replaceChildren(...P.sides.map((s, i) => h('button', { type: 'button', 'aria-pressed': 'false', click: () => pl.go(i) }, s))); $('ckPrev').setAttribute('aria-label', P.prev); $('ckNext').setAttribute('aria-label', P.next); $('ckKg').replaceChildren(...kgBox(!o.kg)); $('ckKg').hidden = !hi; $('ckAdd').textContent = P.seeKg;
+    film.setAttribute('aria-label', hi ? P.tapHint : P.tapStop); line.setAttribute('aria-label', D.free ? C.T.line : P.line); $('ckSlow').textContent = P.slow;
+    turnBtn.style.top = `${(100 * (C.YV + 14) / C.H).toFixed(2)}%`; sides.setAttribute('aria-label', P.sidesA); sides.replaceChildren(...P.sides.map((s, i) => h('button', { type: 'button', 'aria-pressed': 'false', click: () => pl.go(i) }, s))); $('ckPrev').setAttribute('aria-label', P.prev); $('ckNext').setAttribute('aria-label', P.next); $('ckKg').replaceChildren(...kgBox(!o.kg)); $('ckKg').hidden = D.free ? !C.sets.some(S => S.kgOn) : !hi; $('ckAdd').textContent = P.seeKg;
   }
   function state(m) {
     place(); turnBtn.classList.toggle('dim', m === 'flat'); if (m === 'flat') { tip(); sides.hidden = $('ckStep').hidden = $('ckAdd').hidden = true; return; }   // 영상으로 돌아가는 중
     const paused = m === 'pause', turning = m === 'turn' || m === 'hold', going = m === 'play' || m === 'turn' || m === 'open'; $('filmGo').hidden = m !== 'wait'; play.classList.toggle('on', going); play.setAttribute('aria-label', going ? P.pause : P.play);
     const add = paused && !o.kg && !!hi; $('ckAdd').hidden = !add; $('ckStep').hidden = !paused && m !== 'hold'; $('ckSlow').hidden = paused || m === 'hold'; if (paused && !met) { met = tipped.tap = true; if (on.seen) on.seen(); }
-    if (m === 'wait') tip(); else if (m === 'open') tip('skip', P.skip); else if (turning) tip('turn', P.turnTip); else if (paused) add ? tip() : tip('grab', P.grabTip); else tip('tap', hi ? P.tapHint : P.tapStop);
+    if (m === 'wait') tip(); else if (m === 'open') tip('skip', P.skip); else if (turning) tip('turn', P.turnTip); else if (paused) add ? tip() : tip('grab', D.free ? (C.sets[0].mode === 'ball' ? C.T.grabBall : C.T.grab) : P.grabTip); else tip('tap', hi ? P.tapHint : P.tapStop);
     if (add) { const q = C.hook(pl.T); $('ckAdd').classList.toggle('left', !!q && q[0] > C.W * 0.55); }   // 방망이 끝을 가리지 않는 쪽에
     box.classList.toggle('turning', turning); sides.hidden = !turning; turnBtn.hidden = m === 'open' || !C || !C.canTurn; turnBtn.classList.toggle('back', turning); { const back = D && D.blank ? P.flatDemo : P.flat; turnBtn.lastElementChild.textContent = turning ? back : P.turn; turnBtn.setAttribute('aria-label', turning ? back : P.turnA); }
     const f = cv.getBoundingClientRect(), z = C && f.width ? C.W / f.width : 0; box.classList.toggle('slim', paused && z > 0 && C.VH / z - Math.max(0, hid) < 230);   // 영상이 낮게 보이는 화면에서는 멈춘 동안 단추를 그림만 남긴다
@@ -74,7 +80,7 @@ export function coachView(v, on = {}) {
   }
   // 멈춘 순간의 무게는 영상 위에 그려진다(coach.js). 여기서는 화면을 읽어 주는 기기에 같은 말을 준다
   function moment(t) {
-    const m = C.moment(t), s = m.end > 0 ? '' : m.ok ? `${P.momentH} ${say(m.v)}. ${P.where(m.phase, m.h, n1(m.speed))}` : P.unclear;
+    const m = C.moment(t); if (C.free) { const s = m.end > 0 ? '' : m.say; $('ckSay').textContent = s; line.setAttribute('aria-valuenow', t.toFixed(2)); line.setAttribute('aria-valuetext', s || P.none); return; } const s = m.end > 0 ? '' : m.ok ? `${P.momentH} ${say(m.v)}. ${P.where(m.phase, m.h, n1(m.speed))}` : P.unclear;
     if (!m.ok && !(m.end > 0)) tip('stay', P.unclear, true); else if (tipKey === 'stay') { tip(); if (pl.mode === 'pause') tip('grab', P.grabTip); }   // 무게를 계산하지 못한 순간이면 눈에 보이게 말한다
     $('ckSay').textContent = s; line.setAttribute('aria-valuenow', (t - C.t0).toFixed(2)); line.setAttribute('aria-valuetext', m.ok && !m.end ? say(m.v) : P.none);
   }
@@ -83,11 +89,11 @@ export function coachView(v, on = {}) {
   const Wl = () => Math.max(60, line.clientWidth), Hl = 46;
   function drawLine() {
     const r = Math.min(3, devicePixelRatio || 1), W = Wl(), mk = lit => {
-      const c = document.createElement('canvas'); c.width = Math.round(W * r); c.height = Hl * r; const x = c.getContext('2d'), X = t => 1 + (W - 2) * (t - C.t0) / (C.dur - C.t0), top = Math.max(1.6, hi ? hi.v : 0) * 1.05, Y = q => Hl - 3 - (Hl - 9) * clamp(q / top, 0, 1); x.scale(r, r);
+      const c = document.createElement('canvas'); c.width = Math.round(W * r); c.height = Hl * r; const x = c.getContext('2d'), X = t => 1 + (W - 2) * (t - C.t0) / (C.dur - C.t0), top = C.free ? 1.05 * C.sets[0].peak : Math.max(1.6, hi ? hi.v : 0) * 1.05, wave = S => (C.free ? S.sp : S.felt), Y = q => Hl - 3 - (Hl - 9) * clamp(q / top, 0, 1); x.scale(r, r);
       for (const S of C.sets) {
         x.save(); x.beginPath(); if (x.roundRect) x.roundRect(X(S.t0), 1, X(S.t1) - X(S.t0), Hl - 2, 4); else x.rect(X(S.t0), 1, X(S.t1) - X(S.t0), Hl - 2); x.clip();
         x.fillStyle = lit ? 'rgba(99,205,246,.24)' : 'rgba(255,255,255,.07)'; x.fillRect(X(S.t0), 0, X(S.t1) - X(S.t0), Hl); S.reps.forEach((q, i) => { if (i % 2) { x.fillStyle = 'rgba(0,0,0,.2)'; x.fillRect(X(atK(S, q.a)), 0, X(atK(S, q.b)) - X(atK(S, q.a)), Hl); } });
-        x.beginPath(); x.moveTo(X(S.t0), Hl); for (let k = S.k0; k < S.n; k++) x.lineTo(X(atK(S, k)), Y(Number.isFinite(S.felt[k]) ? S.felt[k] : 0)); x.lineTo(X(S.t1), Hl); x.closePath(); x.fillStyle = lit ? '#F5F2EB' : 'rgba(255,255,255,.3)'; x.fill(); x.restore();
+        x.beginPath(); x.moveTo(X(S.t0), Hl); for (let k = S.k0; k < S.n; k++) x.lineTo(X(atK(S, k)), Y(Number.isFinite(wave(S)[k]) ? wave(S)[k] : 0)); x.lineTo(X(S.t1), Hl); x.closePath(); x.fillStyle = lit ? '#F5F2EB' : 'rgba(255,255,255,.3)'; x.fill(); x.restore();
       }
       return c;
     };
@@ -140,7 +146,7 @@ export function coachView(v, on = {}) {
   function kgBox(ask) { return [h('span', '', ask ? P.addKg : P.kgL), h('span', 'kg-step', h('button', { type: 'button', 'aria-label': '−', click: () => on.kg(-1) }, '−'), h('output', 'n', o.kg ? (lang === 'es' ? `${o.kg}`.replace('.', ',') : o.kg) + ' kg' : '–'), h('button', { type: 'button', 'aria-label': '+', click: () => on.kg(1) }, '+'))]; }
   const low = isLow, worst = worstOf, every = () => C.sets.flatMap(S => S.reps.map(r => ({ S, r }))), picks = () => toFix(C.sets), arm = q => q === 'width' || q === 'speed';
   const bracket = s => { const [, a, b] = s.match(/^(.*?)( \(.*)?$/); return b ? [a, ' ', h('span', 'nb', b.slice(1))] : [a]; };   // 괄호 안은 한 덩어리로 다음 줄에 내린다
-  // 다음 세트에 고칠 것 하나: 영상 바로 아래. 말은 방덕 코치가 쓰는 말(팔힘을 빼고, 온몸으로)만 붙이고, 나머지는 목표만 보인다
+  // 다음 세트에 고칠 것 하나: 영상 바로 아래. 말은 힘의집 코치가 쓰는 말(팔힘을 빼고, 온몸으로)만 붙이고, 나머지는 목표만 보인다
   function oneCard({ pick: [f], lost, once }) {
     const said = o.was ? h('p', 's', o.was) : '', [title, , cue, goal] = f ? P.fix[f.q] : [];
     // 그림: 떠 둔 영상 한 장 위에 벗어난 것 하나. 영상이 없는 예시는 되살린 몸 위에
@@ -191,14 +197,14 @@ export function coachView(v, on = {}) {
   if (window.IntersectionObserver) new IntersectionObserver(L => pl.see(L[L.length - 1].isIntersecting)).observe(film);
   addEventListener('resize', () => { if (C && D && !film.closest('[hidden]')) { if (innerWidth !== width) build(false); hid = -1; place(); } }); addEventListener('scroll', place, { passive: true });
 
-  return {
+  return { make,
     // data: { sets: [{ src, A, dark }], video: { w, h }, blank, demo } · opt: { lang, kg, cm, vs, drum, part }
     async open(data, opt) { await fontsReady(); D = data; o = { ...opt }; lang = opt.lang; P = PAGE[lang] || PAGE.en; slow = false; pl.slow(false); $('ckSlow').setAttribute('aria-pressed', 'false'); met = !!opt.tipOff; tipped = met ? { tap: true, skip: true } : {}; tip(); top0 = film.getBoundingClientRect().top + scrollY; const good = build(true); if (good && tight()) scrollTo(0, top0); hid = -1; place(); return good; },
     set(opt) { if (!C) return; o = { ...o, ...opt }; lang = o.lang; P = PAGE[lang] || PAGE.en; build(false); },
-    pause: () => pl.pause(), move: t => pl.move(t), close() { pl.off(); tip(); C = D = null; dim = lit = null; },
-    get C() { return C; }, get D() { return D; }, get o() { return o; }, get T() { return pl.T; }, get mode() { return pl.mode; }, player: pl, heavy: () => hi && { t: atK(hi.S, hi.k), v: hi.v },
+    pause: () => pl.pause(), move: t => pl.move(t), close() { pl.off(); tip(); if (arc) arc.off(); arc = cen = null; $('ckArc').replaceChildren(); C = D = null; dim = lit = null; },
+    get C() { return C; }, get D() { return D; }, get cen() { return cen; }, get o() { return o; }, get T() { return pl.T; }, get mode() { return pl.mode; }, player: pl, heavy: () => (C.free ? { t: atK(C.sets[0], C.sets[0].fast) } : hi && { t: atK(hi.S, hi.k), v: hi.v }),
     // 기록에 남기는 것: 고칠 것으로 꼽은 하나, 점검마다 벗어난 스윙 수(못 잰 점검은 null)
-    one: () => (picks().pick[0] || { q: '' }).q, miss: () => Object.fromEntries(CHECKS.map(q => { const L = every().filter(({ r }) => r.c[q].s != null); return [q, L.length ? L.filter(({ r }) => low(r, q)).length : null]; })),
+    one: () => (C.free ? (C.sets[0].M.fix || { q: '' }).q : (picks().pick[0] || { q: '' }).q), miss: () => C.free ? null : Object.fromEntries(CHECKS.map(q => { const L = every().filter(({ r }) => r.c[q].s != null); return [q, L.length ? L.filter(({ r }) => low(r, q)).length : null]; })),
     average: () => { const L = C.sets.flatMap(S => S.reps.map(r => r.score)); return Math.round(L.reduce((a, b) => a + b, 0) / L.length); }, tempo: () => { const S = lead(); return S.G.med.tempo * (S.A.alt ? 2 : 1); }, med,
   };
 }

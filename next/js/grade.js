@@ -3,7 +3,7 @@
 const med = a => { a = a.filter(Number.isFinite).sort((x, y) => x - y); return a.length ? (a.length % 2 ? a[a.length >> 1] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : NaN; };
 const hy = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), span = a => Math.max(...a) - Math.min(...a);
 
-// 기준값(cm · 초 · 비율). 앞은 초록 한계, 뒤는 주황 한계. 방덕 코치의 스윙 열네 번에서 잡은 첫 값이라 언제든 고칠 수 있다.
+// 기준값(cm · 초 · 비율). 앞은 초록 한계, 뒤는 주황 한계. 힘의집 코치의 스윙 열네 번에서 잡은 첫 값이라 언제든 고칠 수 있다.
 // 화면의 글(words.js)에 나오는 숫자도 여기서 가져간다. 값을 고치면 기준 이름(app.js의 STD8)도 새로 짓는다
 export const LIMIT = {
   elbow: [5, -3],      // 가장 낮은 순간, 팔꿈치가 어깨보다 몇 cm 위인가(이상)

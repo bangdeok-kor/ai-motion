@@ -92,7 +92,7 @@ const between = (u, v) => { let d = 0, a = 0, b = 0; for (let i = 0; i < u.lengt
 const sub = (a, b) => a.map((v, i) => v - b[i]), rank = (X, p) => { const s = X.slice().sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
 // 뒤에서 찍으면 팔이 앞뒤로도 접힌다. 자세 추정의 입체값은 손이 목 뒤로 넘어갈 때 팔꿈치를 60도쯤 더 펴진 것으로 본다(12/23 확인: 보이는 아래팔 길이로는 나올 수 없는 각도).
 // 그래서 팔 길이(그 영상에서 가장 길게 보인 길이, 키로 정한 범위 안)와 화면에 보이는 길이의 차이로 깊이를 되살려 셈한다. 앞뒤 방향만 입체 추정에서 가져온다.
-function angles(J, P, arm, sho, hip, F, cm, H) {
+export function angles(J, P, arm, sho, hip, F, cm, H) {
   const n = P.length, out = {}, W = J.wld || [], dim = W.filter(Boolean).length > 0.6 * n;
   const three = f => fillSmooth(P.map((_, k) => (W[k] ? f(W[k]) : NaN)), F), flat = f => fillSmooth(P.map((p, k) => f(p, k)), F), bend = (a, b, c) => (dim ? three(w => between(sub(w[a], w[b]), sub(w[c], w[b]))) : flat(p => between(sub(p[a], p[b]), sub(p[c], p[b]))));
   const depth = (a, b) => (dim ? fillSmooth(P.map((_, k) => (W[k] ? (W[k][b][2] - W[k][a][2]) * 100 : NaN)), F) : P.map(() => 9));   // + = b가 a보다 카메라에서 멀다
@@ -104,7 +104,7 @@ function angles(J, P, arm, sho, hip, F, cm, H) {
     out['el' + q] = fillSmooth(geo.map((g, k) => { const m = clamp((lf[k] / L - 0.45) / 0.3, 0, 1); return Number.isFinite(mp[k]) ? m * g + (1 - m) * (g + mp[k]) / 2 : g; }), F);
     out['sh' + q] = flat((p, k) => { const u = v2(p, e, s), t = v2(p, h, s); return Math.acos(clamp((u[0] * t[0] + u[1] * t[1]) / (Math.max(U, lu[k]) * (Math.hypot(...t) || 1)), -1, 1)) * 180 / Math.PI; });
   }
-  out.knL = bend(23, 25, 27); out.knR = bend(24, 26, 28);
+  out.knL = bend(23, 25, 27); out.knR = bend(24, 26, 28); out.hiL = bend(11, 23, 25); out.hiR = bend(12, 24, 26);   // hi = 골반에서 접힌 각도(180 = 곧게 섬)
   out.trunk = flat((p, k) => Math.atan2(sho[k][0] - hip[k][0], hip[k][1] - sho[k][1]) * 180 / Math.PI);
   out.sho = flat(p => Math.atan2(p[12][1] - p[11][1], Math.abs(p[12][0] - p[11][0])) * 180 / Math.PI);
   out.hip = flat(p => Math.atan2(p[24][1] - p[23][1], Math.abs(p[24][0] - p[23][0])) * 180 / Math.PI);

@@ -4,7 +4,7 @@
 //  · 영상을 틀어 놓고 따라가며 찾지 않고, 1/15초 자리마다 그 장면으로 옮겨서 찾는다(기기 빠르기와 상관없이 같은 장).
 //  · 장면 옮기기가 너무 느린 기기에서만 옛 방식(틀면서 찾기)으로 바꾸고, 결과에 그 사실을 남긴다.
 import { PoseLandmarker, FilesetResolver } from '../mp/vision_bundle.js';
-import { FPS } from './metrics.js?v=10';
+import { FPS } from './metrics.js?v=11';
 
 export const ENGINE = 'v7.0';
 const MODELS = ['pose_landmarker_full.task', 'pose_landmarker_lite.task'];   // 앞의 것이 없으면 뒤의 것
@@ -42,9 +42,9 @@ const orStop = (p, stopped) => new Promise((ok, no) => {
   p.then(x => { clearInterval(id); ok(x); }, e => { clearInterval(id); no(e); });
 });
 // 새 자세 추정기. { pose, model, delegate }
-export async function newPose(log = () => {}, stopped = null) {
+export async function newPose(log = () => {}, stopped = null, more = {}) {   // more = 여러 사람 · 낱장으로 볼 때(follow.js)
   const [fs, m] = await orStop(warm(), stopped);
-  const opt = d => ({ baseOptions: { modelAssetBuffer: m.bytes, delegate: d }, runningMode: 'VIDEO', numPoses: 1 });
+  const opt = d => ({ baseOptions: { modelAssetBuffer: m.bytes, delegate: d }, runningMode: 'VIDEO', numPoses: 1, ...more });
   try { const pose = await PoseLandmarker.createFromOptions(fs, opt('GPU')); return { pose, model: m.name, delegate: 'GPU' }; }
   catch (e) { log('pose GPU failed → CPU', e); return { pose: await PoseLandmarker.createFromOptions(fs, opt('CPU')), model: m.name, delegate: 'CPU' }; }
 }

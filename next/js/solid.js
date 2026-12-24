@@ -1,8 +1,8 @@
 // solid.js — 뒤에서 찍은 영상 하나로 몸과 방망이의 앞뒤 자리를 되살린다. 옆 · 위에서 돌려 보는 그림에만 쓰고, 여기서 나온 거리를 숫자로 말하지 않는다.
 // 쓰는 사실 여섯: 자루의 길이는 늘 같다 · 멀수록 작게 보인다 · 등 뒤에 있을 때와 몸 앞에 있을 때를 안다(단계) · 방망이는 순간 이동하지 않는다 · 몸을 뚫고 지나가지 않는다 · 머리 뒤로 넘긴 손은 머리보다 앞에 있을 수 없다.
 // 좌표(m): x 화면 오른쪽 · y 아래 · z 카메라에서 먼 쪽(몸 앞). 가운데는 두 발 사이, y = 0은 발목 높이.
-import { fit } from './swing.js?v=10';
-import { phaseAt } from './grade.js?v=10';
+import { fit } from './swing.js?v=11';
+import { phaseAt } from './grade.js?v=11';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), med = a => { a = a.filter(Number.isFinite).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : NaN; };
 const pc = (a, u) => { a = a.filter(Number.isFinite).sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(u * a.length))] : NaN; };
 const JN = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];

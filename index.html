@@ -7,47 +7,56 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'self' blob: data:;  worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1118">
-<title>AI 모션 · 메이스벨 스윙 분석 · AI Motion</title>
-<meta name="description" content="뒤에서 찍은 메이스벨 영상을 넣으면 스윙마다 점수, 체감 무게, 관절 각도를 보여 줘요. 영상은 기기 밖으로 나가지 않아요. Macebell swing scores, felt weight and joint angles from your own video, on your own device.">
+<title>AI 모션 · 내 중심화는 몇 %일까요? · AI Motion</title>
+<meta name="description" content="메이스벨, 클럽벨, 페르시안밀, 인디언클럽 영상을 넣으면 매번 같은 축, 같은 길, 같은 박자로 움직이는지를 중심화 %로 보여 줘요. 지나간 길, 속도, 관절 각도도 영상 위에. 뒤에서 찍은 메이스벨은 스윙마다 점수와 체감 무게까지. 영상은 기기 밖으로 나가지 않아요. How closely every rep keeps the same axis, path and beat, drawn on your own video, on your own device.">
 <!-- 링크를 보낼 때 뜨는 글과 그림. 그림은 바깥에서 읽어 가므로 온 주소로 적는다(다른 곳에 올리면 이 두 주소를 바꾼다) -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="내 메이스벨, 등 뒤에서 몇 kg이 될까요?">
-<meta property="og:description" content="뒤에서 15초만 찍으면 스윙마다 무게, 점수, 관절 각도가 나옵니다. 영상은 이 기기 밖으로 나가지 않아요.">
+<meta property="og:title" content="내 중심화는 몇 %일까요?">
+<meta property="og:description" content="운동 영상을 넣으면 매번 같은 축, 같은 길, 같은 박자인지를 %로 보여 드려요. 영상은 이 기기 밖으로 나가지 않아요.">
 <meta property="og:url" content="https://bangdeok-kor.github.io/ai-motion/">
-<meta property="og:image" content="https://bangdeok-kor.github.io/ai-motion/demo/og.jpg">
+<meta property="og:image" content="https://bangdeok-kor.github.io/ai-motion/demo/og.jpg?v=11">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <!-- 앱을 이루는 파일들을 차례로 찾지 않고 한꺼번에 받는다 -->
-<link rel="modulepreload" href="js/app.js?v=10">
-<link rel="modulepreload" href="js/metrics.js?v=10">
-<link rel="modulepreload" href="js/extract.js?v=10">
-<link rel="modulepreload" href="js/center.js?v=10">
-<link rel="modulepreload" href="js/draw.js?v=10">
-<link rel="modulepreload" href="js/music.js?v=10">
-<link rel="modulepreload" href="js/reel.js?v=10">
-<link rel="modulepreload" href="js/strobe.js?v=10">
-<link rel="modulepreload" href="js/fixpic.js?v=10">
-<link rel="modulepreload" href="js/words.js?v=10">
-<link rel="modulepreload" href="js/grade.js?v=10">
-<link rel="modulepreload" href="js/orbit.js?v=10">
-<link rel="modulepreload" href="js/mp4.js?v=10">
-<link rel="modulepreload" href="js/i18n.js?v=10">
-<link rel="modulepreload" href="js/read.js?v=10">
-<link rel="modulepreload" href="js/track.js?v=10">
-<link rel="modulepreload" href="js/swing.js?v=10">
-<link rel="modulepreload" href="js/coach.js?v=10">
-<link rel="modulepreload" href="js/badges.js?v=10">
-<link rel="modulepreload" href="js/shadow.js?v=10">
-<link rel="modulepreload" href="js/solid.js?v=10">
-<link rel="modulepreload" href="js/coachview.js?v=10">
-<link rel="modulepreload" href="js/player.js?v=10">
-<link rel="modulepreload" href="js/hero.js?v=10">
-<link rel="modulepreload" href="js/pack.js?v=10">
-<link rel="modulepreload" href="js/watch.js?v=10">
-<link rel="modulepreload" href="js/embed.js?v=10">
+<link rel="modulepreload" href="js/app.js?v=11">
+<link rel="modulepreload" href="js/metrics.js?v=11">
+<link rel="modulepreload" href="js/extract.js?v=11">
+<link rel="modulepreload" href="js/center.js?v=11">
+<link rel="modulepreload" href="js/draw.js?v=11">
+<link rel="modulepreload" href="js/music.js?v=11">
+<link rel="modulepreload" href="js/reel.js?v=11">
+<link rel="modulepreload" href="js/strobe.js?v=11">
+<link rel="modulepreload" href="js/fixpic.js?v=11">
+<link rel="modulepreload" href="js/words.js?v=11">
+<link rel="modulepreload" href="js/grade.js?v=11">
+<link rel="modulepreload" href="js/orbit.js?v=11">
+<link rel="modulepreload" href="js/mp4.js?v=11">
+<link rel="modulepreload" href="js/i18n.js?v=11">
+<link rel="modulepreload" href="js/read.js?v=11">
+<link rel="modulepreload" href="js/track.js?v=11">
+<link rel="modulepreload" href="js/swing.js?v=11">
+<link rel="modulepreload" href="js/coach.js?v=11">
+<link rel="modulepreload" href="js/badges.js?v=11">
+<link rel="modulepreload" href="js/shadow.js?v=11">
+<link rel="modulepreload" href="js/solid.js?v=11">
+<link rel="modulepreload" href="js/coachview.js?v=11">
+<link rel="modulepreload" href="js/player.js?v=11">
+<link rel="modulepreload" href="js/arcx.js?v=11">
+<link rel="modulepreload" href="js/hero.js?v=11">
+<link rel="modulepreload" href="js/pack.js?v=11">
+<link rel="modulepreload" href="js/watch.js?v=11">
+<link rel="modulepreload" href="js/follow.js?v=11">
+<link rel="modulepreload" href="js/steady.js?v=11">
+<link rel="modulepreload" href="js/move.js?v=11">
+<link rel="modulepreload" href="js/beat.js?v=11">
+<link rel="modulepreload" href="js/free.js?v=11">
+<link rel="modulepreload" href="js/freewords.js?v=11">
+<link rel="modulepreload" href="js/freeview.js?v=11">
+<link rel="modulepreload" href="js/dom.js?v=11">
+<link rel="modulepreload" href="js/embed.js?v=11">
 </head>
 <body>
 <video id="v" playsinline muted preload="auto" tabindex="-1" aria-hidden="true"></video>
@@ -74,14 +83,12 @@
   <input type="file" id="file" accept="video/*" hidden>
 
   <section id="home">
-    <div id="hero" class="hero">
-      <img class="hero-pic" src="demo/hero.webp?v=10" alt="" aria-hidden="true">
-      <canvas aria-hidden="true"></canvas>
-      <div class="mine">
-        <p class="mine-cap pre" data-t="mineCap"></p>
-        <p class="mine-n"><small data-t="about1"></small><b id="mineN">34</b><i>kg</i></p>
-        <div class="mine-kg"><span data-t="mine"></span><span class="kg-step"><button id="mineDown" type="button" aria-label="−">−</button><output id="mineKg">8 kg</output><button id="mineUp" type="button" aria-label="+">+</button></span></div>
-      </div>
+    <!-- 한얼이 만든 ArcX 원본 영상. 중심화가 0%에서 99%까지 차오른다(js/arcx.js) -->
+    <div id="arcx" class="arcx">
+      <img class="arcx-pic" src="demo/arcx.webp?v=11" alt="" aria-hidden="true">
+      <video src="demo/arcx.mp4?v=11" muted playsinline loop preload="metadata" tabindex="-1" aria-hidden="true"></video>
+      <p class="arcx-n" aria-hidden="true"><small data-t="centre"></small><span><b>0</b><i>%</i></span></p>
+      <p class="arcx-by"><b>ArcX</b>Created by 한얼</p>
     </div>
     <h1 id="homeTitle" class="pre"></h1>
     <p class="lead" data-t="lead"></p>
@@ -91,6 +98,19 @@
     </div>
     <p class="privacy" data-t="privacy"></p>
     <div class="links"><button id="goLog" class="link" type="button" data-t="goLog" hidden></button></div>
+    <div class="mine-card">
+      <h2 class="pre" data-t="mineH"></h2>
+      <div id="hero" class="hero">
+        <img class="hero-pic" src="demo/hero.webp?v=11" alt="" aria-hidden="true" loading="lazy">
+        <canvas aria-hidden="true"></canvas>
+        <div class="mine">
+          <p class="mine-cap pre" data-t="mineCap"></p>
+          <p class="mine-n"><small data-t="about1"></small><b id="mineN">34</b><i>kg</i></p>
+          <div class="mine-kg"><span data-t="mine"></span><span class="kg-step"><button id="mineDown" type="button" aria-label="−">−</button><output id="mineKg">8 kg</output><button id="mineUp" type="button" aria-label="+">+</button></span></div>
+        </div>
+      </div>
+      <p class="fine left" data-t="mineP"></p>
+    </div>
   </section>
 
   <section id="setup" hidden>
@@ -162,8 +182,6 @@
       <p id="readN" class="fine read" hidden></p>
       <p id="keep" class="fine" data-t="keepOn" hidden></p>
     </div>
-    <button id="toFront" class="btn primary" type="button" data-t="toFront" hidden></button>
-    <button id="sureBack" class="btn" type="button" data-t="sureBack" hidden></button>
     <button id="retry" class="btn" type="button" data-t="retry" hidden></button>
     <div class="links"><button id="cancel" class="link" type="button" data-t="cancel"></button></div>
   </section>
@@ -190,6 +208,7 @@
         </div>
       </div>
       <div id="ckKg" class="kg-row"></div>
+      <div id="ckArc" class="arc-card" hidden></div>
       <div id="ckOne" class="one"></div>
       <div id="ckSets" class="sets"></div>
       <button id="ckShot" class="shot-card" type="button" hidden><span class="shot-pic"><img id="shotImg" alt=""><canvas id="shotCv" hidden></canvas></span><b></b><small></small></button>
@@ -200,37 +219,6 @@
       <div id="report"></div>
       <div class="links"><button id="ckDrum" class="link" type="button"></button><button id="ckHome" class="link" type="button"></button></div>
     </div>
-  </section>
-
-  <section id="result" hidden>
-    <p id="demoTag" class="tag" data-t="demoTag" hidden></p>
-    <canvas id="heroCv" width="720" height="528"></canvas>
-    <p id="resMeta" class="meta"></p>
-    <p id="resVs" class="vs"></p>
-    <div class="bars" id="bars"></div>
-    <div class="fix"><span class="fix-h" data-t="nextOne"></span><p id="fixText"></p></div>
-    <p id="drumRes" class="drum-res" hidden></p>
-    <button id="again" class="btn primary" type="button" data-t="again"></button>
-    <button id="withDrum" class="btn" type="button" data-t="withDrum"></button>
-    <div class="links">
-      <button id="seeReps" class="link" type="button" data-t="seeReps"></button>
-      <button id="openSave" class="link" type="button" data-t="save"></button>
-      <button id="resHome" class="link" type="button" data-t="home"></button>
-    </div>
-    <p class="fine" id="resJoint"></p>
-    <p class="fine" data-t="estimate"></p>
-    <p class="fine warn" id="resWarn"></p>
-    <p class="credit" data-t="credit"></p>
-  </section>
-
-  <section id="reps" hidden>
-    <h2 data-t="repsTitle"></h2>
-    <canvas id="repsCv" width="720" height="560"></canvas>
-    <p class="legend"><span id="repsBest" class="lg best"></span><span id="repsWorst" class="lg worst"></span></p>
-    <div id="repRows" class="rep-rows"></div>
-    <p class="fine" data-t="repsNote"></p>
-    <p class="fine" data-t="repDef"></p>
-    <button id="repsBack" class="btn" type="button" data-t="back"></button>
   </section>
 
   <section id="log" hidden>
@@ -276,7 +264,7 @@
 
 <footer>
   <ul>
-    <li class="ours"><a href="https://www.instagram.com/persianmeel/" rel="noopener" target="_blank">@persianmeel</a> · <a href="https://www.instagram.com/himuzip/" rel="noopener" target="_blank">@himuzip</a></li>
+    <li class="ours"><a href="https://www.instagram.com/himuzip/" rel="noopener" target="_blank">힘의집 @himuzip</a></li>
     <li class="ours"><a href="https://somaandbody.com/" rel="noopener" target="_blank" data-t="shop"></a></li>
     <li>MediaPipe (Apache-2.0) · Barlow Condensed, Pretendard (OFL-1.1)</li>
     <li><a id="srcLink" rel="noopener" target="_blank" data-t="source"></a></li>
@@ -284,6 +272,6 @@
 </footer>
 
 <noscript><p class="fine">JavaScript가 필요해요 · JavaScript is required.</p></noscript>
-<script type="module" src="js/app.js?v=10"></script>
+<script type="module" src="js/app.js?v=11"></script>
 </body>
 </html>

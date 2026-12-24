@@ -67,7 +67,7 @@ const COS = Float32Array.from({ length: NA }, (_, a) => Math.cos(a * 2 * Math.PI
 const BALL = 0.6, STICK = 0.4, LONG = 0.22;   // 몸 위의 공 깎기 · 몸 위의 막대 깎기 · 긴 쪽 덤
 export const radius = (r, L) => L * (0.18 + 0.86 * r / (NR - 1));
 // 한 장에서 상태(손 후보 하나 × 각도 × 길이)마다 점수. I = 앞그림 적분, J = 몸 적분, f = 앞그림, b = 몸(0/1)
-export function emit(I, J, f, b, w, h, grip, L, R, E, o) {
+export function emit(I, J, f, b, w, h, grip, L, R, E, o, long = LONG, rimW = 0.5) {
   const at = (x, y) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= w || y >= h) return 0; const i = y * w + x; return b[i] ? f[i] * STICK : f[i]; };
   for (let a = 0; a < NA; a++) {
     const c = COS[a], s = SIN[a];
@@ -78,7 +78,7 @@ export function emit(I, J, f, b, w, h, grip, L, R, E, o) {
       let sh = 0; const m = 7;
       for (let q = 0; q < m; q++) { const u = rr * (0.22 + 0.62 * q / (m - 1)), X = grip[0] + c * u, Y = grip[1] + s * u; sh += Math.max(at(X, Y), at(X - s * 2, Y + c * 2), at(X + s * 2, Y - c * 2)); }
       sh /= m;
-      E[o + a * NR + r] = (1 - BALL * hid) * d - 0.5 * rim * (1 - hid) + 0.5 * sh * (1 - 0.5 * hid) + LONG * Math.min(1, r / (NR - 1) / 0.72);
+      E[o + a * NR + r] = (1 - BALL * hid) * d - rimW * rim * (1 - hid) + 0.5 * sh * (1 - 0.5 * hid) + long * Math.min(1, r / (NR - 1) / 0.72);
     }
   }
 }

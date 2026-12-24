@@ -1,5 +1,5 @@
 AI Motion (AI 모션)
-Copyright 2026 Himuzip (@persianmeel · @himuzip)
+Copyright 2026 Himuzip (@himuzip)
 
 This product includes software and models developed by Google LLC,
 all under the Apache License, Version 2.0:
@@ -36,4 +36,7 @@ the screens are kept, and the modified files are named "AIM KR" because the orig
   Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter), with Reserved Font Name 'Inter'.
   Copyright 2021 The M+ FONTS Project Authors (https://github.com/coz-m/MPLUS_FONTS), with Reserved Font Name 'M PLUS 1'.
 
-"PACE Arc" is a design created by Haneol (한얼). The arc shown on the result screen is credited to it.
+"ArcX" is an original work by Haneol (한얼). The video that fills with the centering % and its still
+picture are part of that work and are NOT covered by the Apache License of this repository. They are
+used here for the app only; keep the credit "ArcX · Created by 한얼" wherever they are shown.
+  files: demo/arcx.mp4, demo/arcx.webp

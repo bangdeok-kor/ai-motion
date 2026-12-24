@@ -1,11 +1,11 @@
 // coach.js — 코치 화면을 그린다. 위: 숫자판(점수 · 단계 · 체감 무게 · 속도 · 높이 그래프 · 회마다 8가지 점검 · 관절 각도), 아래: 올린 영상 위에 관절선 · 각도 · 번호표 · 방망이 길 · 체감 무게 · 코치 그림자.
 // 모든 그림이 시각 t의 함수라 보는 화면과 저장한 영상이 똑같다. 못 잰 값은 그리지 않고, 앞뒤가 잘린 스윙은 채점하지 않는다.
-import { gradeSet, CHECKS, phaseAt, handAt, toFix } from './grade.js?v=10';
-import { placeBadges } from './badges.js?v=10';
-import { shadowOf, HID } from './shadow.js?v=10';
-import { FILM } from './words.js?v=10';
-import { drawOrbit, drawFloor, lens } from './orbit.js?v=10';
-import { feel, haftOf } from './solid.js?v=10';
+import { gradeSet, CHECKS, phaseAt, handAt, toFix } from './grade.js?v=11';
+import { placeBadges } from './badges.js?v=11';
+import { shadowOf, HID } from './shadow.js?v=11';
+import { FILM } from './words.js?v=11';
+import { drawOrbit, drawFloor, lens } from './orbit.js?v=11';
+import { feel, haftOf } from './solid.js?v=11';
 
 export const FPS = 30, PANEL = 776;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, u) => a + (b - a) * u, ease = u => { u = clamp(u); return u * u * (3 - 2 * u); };
@@ -49,7 +49,7 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
     Object.assign(S, feel(A, S.Q, S.reps));   // felt = 장마다의 체감 무게(배) · guess = 어림에 기댄 몫
     const pc = (qs, u) => { const v = qs.flatMap(q => A.ang[q].slice(S.k0, S.n)).filter(Number.isFinite).sort((a, b) => a - b); return v.length ? v[Math.round(u * (v.length - 1))] : NaN; };
     S.span = [['elL', 'elR'], ['shL', 'shR'], ['trunk'], ['sho', 'hip'], ['knL', 'knR']].map(q => [pc(q, 0.02), pc(q, 0.98)]); S.tilt = ['sho', 'hip'].map(q => Math.max(-pc([q], 0.02), pc([q], 0.98)));
-    S.reps.forEach(r => {   // 코치 그림자: 같은 쪽으로 돈 방덕 코치의 스윙을 이 사람의 키 · 발 자리에 맞춘다
+    S.reps.forEach(r => {   // 코치 그림자: 같은 쪽으로 돈 힘의집 코치의 스윙을 이 사람의 키 · 발 자리에 맞춘다
       const m = (X, d) => { let z = 0; for (let k = r.a; k < r.b; k++) z += X[Math.min(k, A.n - 1)][d]; return z / (r.b - r.a); };
       const g = A.back ? shadowOf(A.one, A.alt, r.dir) : null; r.ghost = g && { ...g, x: m(A.ank, 0), y: m(A.hip, 1), z: HT / 100 / A.sc / 1000 };
       let hi = -1; for (let k = r.a; k < Math.min(r.b, A.n); k++) if (Number.isFinite(S.felt[k])) { if (S.guess[k] < 0.5 && (hi < 0 || S.felt[k] > S.felt[hi])) hi = k; } r.hi = hi;   // 가장 무거운 순간은 화면에서 바로 계산한 장에서만 고른다
@@ -246,7 +246,7 @@ export function makeCoach(video, sets0, getImg, { lang = 'en', W = 912, top = 14
   const panel = (x, S, si, k, r, end) => {
     const A = S.A, G = S.G, ki = clamp(Math.floor(k), 0, S.n - 1), im = getImg(S, clamp(Math.round(k), 0, S.n - 1)), Lx = mx, Rr = W - mx, CW = Rr - Lx, Lw = Math.round(CW * 0.42), Rx = Lx + Lw + 28, shown = S.reps; x.save();
     haze(x, im); x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(0, YV - 2, W, 2);
-    const y = top; if (top > 100) { const wm = txt(x, 'AI MOTION', Lx, top - 34, 34, 700, 'rgba(245,242,235,.5)'); txt(x, T.est, Lx + wm + 18, top - 34, 28, 500, 'rgba(245,242,235,.5)'); txt(x, '@persianmeel', Rr, top - 34, 30, 500, 'rgba(245,242,235,.4)', 'right'); }
+    const y = top; if (top > 100) { const wm = txt(x, 'AI MOTION', Lx, top - 34, 34, 700, 'rgba(245,242,235,.5)'); txt(x, T.est, Lx + wm + 18, top - 34, 28, 500, 'rgba(245,242,235,.5)'); txt(x, '@himuzip', Rr, top - 34, 30, 500, 'rgba(245,242,235,.4)', 'right'); }
     // 제목 · 점수
     if (KO) { x.font = `800 62px ${PT}`; x.fillStyle = C.bone; x.textAlign = 'left'; x.fillText(T.title, Lx - 3, y + 92); } else txt(x, T.title, Lx - 2, y + 92, 70, 700, C.bone, 'left', Lw - 8);
     txt(x, [T.view, ...(A.one && S.reps.some((o, i) => i && A.who[o.k] !== A.who[S.reps[i - 1].k]) ? [T.swap] : [T.hand[A.one ? 1 : 0], T.way[A.alt ? 1 : 0]])].join(', '), Lx, y + 134, 30, 500, C.soft, 'left', Lw);

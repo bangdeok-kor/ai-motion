@@ -1,7 +1,7 @@
 // reel.js — 저장하는 영상의 짜임과 소리.
 // 짧은 영상(15초쯤): 가장 무거운 순간 → 몸이 서서 한 바퀴 → 영상으로 돌아와 이어지는 스윙을 원래 속도로 → 방망이가 하나씩 찍히는 연속 사진.
 // 소리는 스윙이 정한다: 방망이가 떨어질 때 바람, 가장 무거운 순간에 북. 녹음 파일 없이 music.js가 그 자리에서 만든다.
-import { poster, over } from './strobe.js?v=10';
+import { poster, over } from './strobe.js?v=11';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = u => { u = clamp(u); return u * u * (3 - 2 * u); }, W = 1080, H = 1920;
 
 // 가장 무거운 순간 하나: 떨어지는 바람 뒤에 북
@@ -13,7 +13,7 @@ const openBeats = C => { const L = C.t0, O = C.open; if (!O) return []; const d 
 export const TAIL = 0.9;
 export function nameCard(x, u) {
   u = ease(u); if (u <= 0) return; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 0.86 * u; x.fillStyle = '#0D1118'; x.fillRect(0, 0, W, H); x.globalAlpha = u; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-  x.fillStyle = '#F5F2EB'; x.font = '700 132px "Barlow Condensed"'; if ('letterSpacing' in x) x.letterSpacing = '10px'; x.fillText('AI MOTION', W / 2 + 5, 930); if ('letterSpacing' in x) x.letterSpacing = '0px'; x.fillStyle = 'rgba(245,242,235,.72)'; x.font = '600 62px "Barlow Condensed"'; x.fillText('@persianmeel', W / 2, 1015); x.restore();
+  x.fillStyle = '#F5F2EB'; x.font = '700 132px "Barlow Condensed"'; if ('letterSpacing' in x) x.letterSpacing = '10px'; x.fillText('AI MOTION', W / 2 + 5, 930); if ('letterSpacing' in x) x.letterSpacing = '0px'; x.fillStyle = 'rgba(245,242,235,.72)'; x.font = '600 62px "Barlow Condensed"'; x.fillText('@himuzip', W / 2, 1015); x.restore();
 }
 
 // 짧은 영상의 시간표. 여는 장면이 영상과 다시 겹치는 장에서 끊지 않고 이어 튼다. 남은 스윙이 짧으면 한 스윙 앞에서 다시 시작한다

@@ -2,8 +2,8 @@
 // 그려 넣은 방망이는 없다. 카메라가 움직였거나 밝기가 바뀌어 배경이 맞지 않는 장은 뺀다. 많이 빠지면 만들지 않는다(null).
 // cutout = 사진(영상을 옮겨 가며 1~3초). 영상이 없거나 오려 낼 수 없으면 사진은 없다(사람을 그려 넣지 않는다)
 // poster = 그 위의 글과 숫자(말이나 방망이 무게가 바뀌면 이것만 다시 한다)
-import { FILM } from './words.js?v=10';
-import { haftOf } from './solid.js?v=10';
+import { FILM } from './words.js?v=11';
+import { haftOf } from './solid.js?v=11';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, u) => a + (b - a) * u, W = 1080, H = 1920, MX = 110;
 const BC = '"Barlow Condensed","Avenir Next Condensed","Roboto Condensed",sans-serif', PT = '"AIM KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
 // 인스타 피드(4:5)에서 잘리지 않는 곳은 y 285~1635, 릴스에서 아이디와 캡션이 덮지 않는 곳은 1560까지다. 글과 숫자는 모두 둘 다에 드는 자리에 둔다. BOX = 몸과 방망이가 들어가는 칸, LOW = 가장 무거운 방망이의 고리가 내려올 수 있는 끝(그 아래는 숫자의 자리)
@@ -85,7 +85,7 @@ export function poster(shot, say, { lang = 'ko', kg = 0 } = {}) {
   const { photo, S, r } = shot, T = FILM[lang] || FILM.en, KO = lang === 'ko', A = S.A, out = canvas(), g = ctx(out), ink = 'rgba(245,242,235,', f = k => S.felt[clamp(k, 0, A.n - 1)], loc = t => (lang === 'es' ? t.replace('.', ',') : t); g.drawImage(photo, 0, 0); over(g, shot, say);
   const font = (t, z, wt) => { g.font = /[가-힣]/.test(t) ? `${wt >= 700 ? 700 : 600} ${Math.round(z * (z < 33 ? 0.92 : 0.84))}px ${PT}` : `${wt} ${z}px ${BC}`; }, txt = (t, X, Y, z, wt = 600, a = 1, al = 'left', max = 0) => { let q = z; font(t, q, wt); while (max && g.measureText(t).width > max && q > z * 0.6) font(t, --q, wt); g.fillStyle = `${ink}${a})`; g.textAlign = al; g.textBaseline = 'alphabetic'; g.fillText(t, X, Y); return g.measureText(t).width; }, num = (t, X, Y, z) => { g.font = `700 ${z}px ${BC}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = `${ink}1)`; g.fillText(t, X, Y); return g.measureText(t).width; };
   // 머리글: 큰 숫자 하나. 오른쪽 위는 앱과 만든 곳의 이름
-  const [n, un] = say(f(r.hi)), one = un === '×', x = f(r.hi).toFixed(1); txt(kg ? T.strobe(loc(String(kg))) : T.strobe0, MX, Y1, 46, 600, 1, 'left', W - 2 * MX); txt('AI MOTION', W - MX, 400, 50, 700, 0.8, 'right'); txt('@persianmeel', W - MX, 448, 46, 500, 0.8, 'right');
+  const [n, un] = say(f(r.hi)), one = un === '×', x = f(r.hi).toFixed(1); txt(kg ? T.strobe(loc(String(kg))) : T.strobe0, MX, Y1, 46, 600, 1, 'left', W - 2 * MX); txt('AI MOTION', W - MX, 400, 50, 700, 0.8, 'right'); txt('@himuzip', W - MX, 448, 46, 500, 0.8, 'right');
   { let X = MX; if (!one) X += txt(T.about, X, Y2, 58, 600, 0.72) + 16; X += num(n, X - 5, Y2, 220); X += txt(un, X + (one ? 0 : 8), Y2, one ? 150 : 84, 700) + 34; txt(kg ? T.ofKg(loc(x), kg) : T.strobe1, X, Y2, 54, 600, 1, 'left', W - MX - X); }
   // 아래: 이 스윙의 점수(80점부터. 그 아래면 폭) · 가장 빠를 때 · 걸린 시간
   const cw = (W - 2 * MX) / 3; [r.score >= 80 ? [String(r.score), '/100', T.scoreL] : [String(Math.round(r.c.width.v)), 'cm', T.wideL], [loc(Math.max(...S.G.sp.slice(r.a, r.b)).toFixed(1)), 'm/s', T.fastL], [loc(((Math.min(r.b, S.n) - r.a) / A.F).toFixed(2)), KO ? '초' : 's', T.lapL]].forEach(([a, u, t], i) => { const X = MX + i * cw, w = num(a, X - 2, Y3, 76); txt(u, X + w + 6, Y3, 38, 500, 0.8); txt(t, X, Y4, 31, 500, 0.8, 'left', cw - 16); });

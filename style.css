@@ -5,10 +5,10 @@
 @font-face { font-family: "Barlow Condensed"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
 @font-face { font-family: "Barlow Condensed"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
 /* AIM KR = Pretendard에서 이 앱에 나오는 글자만 덜어 낸 글꼴(tools/fonts.py) */
-@font-face { font-family: "AIM KR"; font-weight: 500; font-style: normal; font-display: swap; src: url("fonts/aim-kr-500.woff2?v=10") format("woff2"); }
-@font-face { font-family: "AIM KR"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/aim-kr-600.woff2?v=10") format("woff2"); }
-@font-face { font-family: "AIM KR"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/aim-kr-700.woff2?v=10") format("woff2"); }
-@font-face { font-family: "AIM KR"; font-weight: 800; font-style: normal; font-display: swap; src: url("fonts/aim-kr-800.woff2?v=10") format("woff2"); }
+@font-face { font-family: "AIM KR"; font-weight: 500; font-style: normal; font-display: swap; src: url("fonts/aim-kr-500.woff2?v=11") format("woff2"); }
+@font-face { font-family: "AIM KR"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/aim-kr-600.woff2?v=11") format("woff2"); }
+@font-face { font-family: "AIM KR"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/aim-kr-700.woff2?v=11") format("woff2"); }
+@font-face { font-family: "AIM KR"; font-weight: 800; font-style: normal; font-display: swap; src: url("fonts/aim-kr-800.woff2?v=11") format("woff2"); }
 :root {
   --ink: #0D1118;
   --ink2: #161C26;
@@ -22,7 +22,7 @@
   --good: #8FE26C;
   --warn: #FFB43C;
   --bad: #FF5B6B;
-  --num: "Barlow Condensed", "Avenir Next Condensed", "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", sans-serif;
+  --num: "Barlow Condensed", "AIM KR", "Avenir Next Condensed", "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", sans-serif;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -78,8 +78,24 @@ h2 { font-size: 21px; line-height: 1.4; font-weight: 600; margin: 14px 0 4px; }
 .links { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 20px; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
-/* 첫 화면의 방망이. 자리 높이를 미리 잡아 두어 그림이 들어와도 단추가 밀리지 않는다 */
-.hero { position: relative; margin: 0 -22px; height: 41vh; height: clamp(200px, 41svh, 330px); touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: grab; }
+/* ArcX 원본 영상(첫 화면 · 결과 화면). 자리 높이를 미리 잡아 두어 영상이 들어와도 단추가 밀리지 않는다 */
+.arcx { position: relative; margin: 0 -22px; height: 40vh; height: clamp(206px, 40svh, 336px); }
+.arcx video, .arcx-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-mask-image: linear-gradient(transparent, #000 7%, #000 98%, transparent); mask-image: linear-gradient(transparent, #000 7%, #000 98%, transparent); }
+.arcx-pic { opacity: 0; transition: opacity 0.4s; }
+.arcx.still .arcx-pic { opacity: 1; } .arcx.still video { opacity: 0; }
+@media (min-width: 480px) { .arcx video, .arcx-pic { mix-blend-mode: lighten; } }   /* 화면이 그림보다 넓으면 그림의 테두리가 옅게 비친다. 바탕보다 어두운 곳은 바탕색으로 둔다 */
+.arcx p { position: absolute; top: 4px; margin: 0; pointer-events: none; }
+.arcx-n { left: 22px; font-family: var(--num); }
+.arcx-n small { display: block; font: 600 15px/1.3 "AIM KR", sans-serif; color: var(--soft); }
+.arcx-n span { display: flex; align-items: baseline; gap: 2px; white-space: nowrap; }
+.arcx-n b { font-size: 62px; line-height: 0.98; font-weight: 700; font-variant-numeric: tabular-nums; }
+.arcx-n i { font-size: 30px; font-style: normal; font-weight: 600; }
+.arcx-by { right: 22px; text-align: right; font-size: 12px; line-height: 1.45; color: var(--mute); }
+.arcx-by b { display: block; font: 600 17px/1.2 var(--num); letter-spacing: 0.04em; color: var(--soft); }
+/* 그 아래: 메이스벨이 등 뒤에서 몇 kg이 되나 */
+.mine-card { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 6px; }
+.mine-card h2 { font-size: min(23px, 6vw); font-weight: 700; line-height: 1.35; }
+.hero { position: relative; margin: 0 -22px; height: 34vh; height: clamp(200px, 36svh, 300px); touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: grab; }
 .hero:active { cursor: grabbing; }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(#000 82%, transparent), linear-gradient(90deg, transparent 22%, #000 39%); -webkit-mask-composite: source-in; mask-image: linear-gradient(#000 82%, transparent), linear-gradient(90deg, transparent 22%, #000 39%); mask-composite: intersect; opacity: 0; transition: opacity 0.35s; }
 /* 뜨자마자 보이는 그림(첫 장면과 같은 순간 · 같은 자리) 위로 움직이는 방망이가 겹쳐 나타난다. 자리는 hero.js의 draw()와 같은 셈이다 */
@@ -162,34 +178,13 @@ input[type="range"] { width: 100%; accent-color: var(--sand); height: 30px; }
 .status { display: flex; flex-direction: column; gap: 8px; align-items: center; }
 .track { width: 100%; height: 2px; background: var(--line); }
 .track i { display: block; height: 100%; width: 0; background: var(--sand); }
-#msg { margin: 0; text-align: center; font-size: 15px; min-height: 24px; }
+#msg { margin: 0; text-align: center; font-size: 15px; min-height: 24px; text-wrap: balance; }
 body.coach-on #msg { font-size: 17px; font-weight: 600; }
 .fine.read { font-variant-numeric: tabular-nums; min-height: 20px; }
 body.working footer, body.working .about { display: none; }
 
-/* 결과 */
-.tag { align-self: center; margin: 0; font-size: 12px; color: var(--sand); border: 1px solid var(--sand); border-radius: 999px; padding: 3px 12px; }
-#heroCv { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto -6px; }
-.meta { margin: 0; text-align: center; font-size: 14px; color: var(--mute); }
-.vs { margin: -8px 0 0; text-align: center; font-size: 14px; color: var(--soft); }
-.vs:empty { display: none; }
-.bars { display: flex; flex-direction: column; gap: 12px; padding: 6px 0 2px; }
-.bar-row { display: grid; grid-template-columns: 64px 1fr 52px; align-items: center; column-gap: 10px; }
-.bar-row b { font-size: 16px; font-weight: 600; white-space: nowrap; }
-.bar-row .tr { height: 2px; background: var(--line); position: relative; }
-.bar-row .tr i { position: absolute; left: 0; top: -1.5px; height: 5px; border-radius: 3px; background: var(--sand); }
-.bar-row .val { justify-self: end; font-family: var(--num); font-weight: 300; font-size: 26px; line-height: 1; color: var(--soft); padding: 3px 8px; border: 1.5px solid transparent; border-radius: 999px; }
-.bar-row small { grid-column: 2 / 4; font-size: 12px; color: var(--mute); margin-top: 3px; }
-.bar-row.ice .tr i { background: var(--ice); }
-.bar-row.low .tr i { background: var(--pen); }
-.bar-row.low .val { border-color: var(--pen); color: var(--bone); }
-.fix { border-top: 1px solid var(--line); padding-top: 14px; }
-.fix-h { font-size: 13px; color: var(--sand); }
-.fix p { margin: 4px 0 2px; font-size: 18px; line-height: 1.5; font-weight: 600; }
-.drum-res { margin: 0; text-align: center; font-size: 15px; color: var(--sand); }
-.credit { margin: 6px 0 0; text-align: center; font-family: var(--num); font-weight: 500; font-size: 12px; letter-spacing: 0.16em; color: var(--mute); }
-
 /* 분석 화면 */
+.tag { align-self: center; margin: 0; font-size: 12px; color: var(--sand); border: 1px solid var(--sand); border-radius: 999px; padding: 3px 12px; }
 #coach { display: block; padding-top: 0; }
 #coach .n { font-family: "Barlow Condensed", "AIM KR", "Avenir Next Condensed", sans-serif; font-variant-numeric: tabular-nums; }
 #coach button { -webkit-tap-highlight-color: transparent; }
@@ -241,6 +236,14 @@ body.coach-on .top { padding-top: max(2px, env(safe-area-inset-top)); }
 .kg-step button { width: 46px; height: 44px; border: 0; background: none; color: var(--bone); font-size: 22px; line-height: 1; cursor: pointer; }
 .kg-step output { min-width: 58px; text-align: center; font-size: 22px; font-weight: 600; color: var(--bone); }
 /* 다음 세트에 고칠 것 하나 */
+/* 중심화 칸 */
+.arc-card { margin: 26px 0 30px; }
+.arc-card .arcx { cursor: pointer; }
+.arc-card h2 { margin: 12px 0 0; font-size: 21px; line-height: 1.35; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
+.arc-card > p { margin: 5px 0 0; font-size: 16px; line-height: 1.5; color: var(--soft); text-wrap: pretty; }
+.arc-card > .s { margin-top: 16px; font-size: 14px; color: var(--mute); }
+.arc-card .rng { grid-template-columns: 64px minmax(0, 1fr) 50px; }
+.arc-card .rngs { margin-top: 16px; }
 .one { margin: 12px 0 0; padding: 15px 16px 12px; border-radius: 10px; background: var(--ink2); }
 .one p { margin: 4px 0 0; font-size: 16px; line-height: 1.5; color: var(--soft); text-wrap: balance; }
 .one .s { margin: 0; font-size: 15px; color: var(--mute); }
@@ -287,7 +290,7 @@ body.coach-on .top { padding-top: max(2px, env(safe-area-inset-top)); }
 @media (max-width: 350px) { .nums b { font-size: 50px; } .sets b { font-size: 30px; } .sets small { font-size: 12px; } }
 .nums em { font: 600 17px/1 "AIM KR", sans-serif; color: var(--soft); margin-right: 5px; }
 .nums u { font-size: 0.5em; font-weight: 600; text-decoration: none; margin-left: 0.12em; color: var(--soft); }
-.nums span { display: block; font-size: 15px; line-height: 1.4; color: var(--mute); margin-top: 6px; }
+.nums span { display: block; font-size: 15px; line-height: 1.4; color: var(--mute); margin-top: 6px; text-wrap: balance; }
 .see { min-height: 44px; padding: 0; margin-top: 6px; border: 0; background: none; color: var(--sand); font-size: 16px; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; cursor: pointer; }
 .two { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 8px; }
 .curve { display: block; width: 100%; height: auto; margin: 22px 0 0; overflow: visible; }
@@ -326,6 +329,14 @@ body.coach-on .top { padding-top: max(2px, env(safe-area-inset-top)); }
 .chk-row .v small { font: 500 13px/1 "AIM KR", sans-serif; color: var(--mute); margin-right: 6px; }
 .nb { display: inline-block; }
 .one p:has(.nb), .one .s:has(.nb), #report p:has(.nb) { text-wrap: wrap; }   /* 괄호 앞에서 줄이 바뀐다 */
+.one h2.x::before { background: var(--sand); }
+/* 모든 도구 화면: 가장 작을 때부터 가장 클 때까지를 막대 하나로 */
+.rngs { margin: 18px 0 0; display: grid; gap: 14px; }
+.rng { display: grid; grid-template-columns: 104px minmax(0, 1fr) 78px; gap: 2px 12px; align-items: center; font-size: 16px; color: var(--soft); }
+.rng i { height: 10px; border-radius: 5px; background: var(--line); position: relative; }
+.rng i b { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: var(--sand); }
+.rng .n { font-size: 20px; font-weight: 600; text-align: right; color: var(--bone); white-space: nowrap; }
+.rng small { grid-column: 2 / -1; font-size: 14px; color: var(--mute); }
 #report .chk-row .s { grid-column: 1 / -1; margin: 0; }
 .qs { grid-column: 1 / -1; display: grid; gap: 3px; margin-top: 7px; }
 .qs button { height: 44px; padding: 0; border: 0; background: none; display: grid; align-items: center; cursor: pointer; }
@@ -339,26 +350,19 @@ body.coach-on .top { padding-top: max(2px, env(safe-area-inset-top)); }
 @media (min-width: 900px) {
   body.coach-on .top, body.coach-on main, body.coach-on footer { max-width: 1060px; }
   #coach { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 0 56px; align-items: start; }
-  .film-col { position: sticky; top: 12px; }
-  .film-box { margin: 0; border-radius: 12px; overflow: clip; }
-  #report section:first-child { padding-top: 6px; }
-  .nums { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr); }
+  /* 넓은 화면: 왼쪽에 영상이 붙어 있고, 오른쪽에 중심화 · 다음에 이것 하나 · 잰 것들이 차례로 온다 */
+  .film-col { display: contents; }
+  #coach > .report-col, .film-col > * { grid-column: 2; min-width: 0; }
+  .film-col > .film-box { grid-column: 1; grid-row: 1 / span 24; position: sticky; top: 12px; margin: 0; border-radius: 12px; overflow: clip; }
+  .arc-card { margin: 0 0 26px; }
+  .arc-card .arcx { margin: 0; }
+  .arc-card .arcx-n { left: 0; } .arc-card .arcx-by { right: 0; }
+  .nums:not(.four) { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr); }
 }
+@media (min-width: 1100px) { .nums.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
-/* 한 회씩 보기 · 지난 기록 */
-#repsCv, #logCv { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; }
-.legend { display: flex; justify-content: center; gap: 18px; margin: 0; font-size: 13px; color: var(--soft); }
-.lg::before { content: ""; display: inline-block; width: 18px; height: 2px; vertical-align: middle; margin-right: 6px; background: var(--sand); }
-.lg.worst::before { background: var(--pen); }
-.rep-rows { display: flex; flex-direction: column; gap: 7px; }
-.rep-row { display: grid; grid-template-columns: 26px 1fr 54px; align-items: center; column-gap: 10px; font-size: 13px; color: var(--mute); }
-.rep-row .n { font-family: var(--num); font-size: 18px; color: var(--soft); }
-.rep-row .tr { height: 2px; background: var(--line); position: relative; }
-.rep-row .tr i { position: absolute; left: 0; top: -1.5px; height: 5px; border-radius: 3px; background: var(--sand); }
-.rep-row .d { justify-self: end; font-family: var(--num); font-size: 16px; }
-.rep-row.guess .tr i { opacity: 0.25; }
-.rep-row.worst .tr i { background: var(--pen); }
-.rep-row.worst .n { color: var(--bone); }
+/* 지난 기록 */
+#logCv { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; }
 .log-rows { display: flex; flex-direction: column; }
 .log-row { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 10px; padding: 10px 0; border-top: 1px solid var(--line); }
 .log-row .when { font-size: 13px; color: var(--mute); }
