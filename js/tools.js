@@ -5,10 +5,11 @@
 //   view 가장 잘 보이는 쪽
 export const GROUPS = [['core', ['kjerk', 'kpress', 'sang', 'stone']], ['swing', ['mace', 'ksnatch', 'meel', 'iclub', 'cbell', 'kabade']], ['rhythm', ['shena']], ['etc', ['free']]];
 export const TOOLS = {
-  kjerk: { kg: [12, 16, 20, 24, 32], felt: 'hand', view: 'front' }, kpress: { kg: [8, 12, 16, 20, 24], felt: 'hand', view: 'front', test: 1 }, sang: { kg: [10, 15, 20, 25, 30], view: 'front', test: 1 }, stone: { kg: [20, 30, 40, 50, 60], felt: 'hand', view: 'side', test: 1 },
+  kjerk: { kg: [12, 16, 20, 24, 32], felt: 'hand', view: 'front' }, kpress: { kg: [8, 12, 16, 20, 24], felt: 'hand', view: 'front', test: 1 }, sang: { kg: [10, 15, 20, 25, 30], view: 'side', test: 1 }, stone: { kg: [20, 30, 40, 50, 60], felt: 'hand', view: 'side', test: 1 },
   mace: { kg: [4, 6, 8, 10, 12], felt: 'ball', len: 120, cg: 0.75, drop: 4.7, view: 'back' }, ksnatch: { kg: [12, 16, 20, 24, 28], felt: 'arm', len: 28, cg: 0.6, view: 'front' }, meel: { kg: [2, 4, 6, 8, 10], felt: 'calc', len: 70, cg: 0.54, drop: 4.4, view: 'back' },
   iclub: { kg: [0.5, 1, 1.5, 2, 3], felt: 'arm', len: 50, cg: 0.55, drop: 4, view: 'back' }, cbell: { kg: [4, 6, 8, 10, 12], felt: 'arm', len: 60, cg: 0.53, drop: 4, view: 'front' }, kabade: { kg: [10, 15, 20, 25, 30], view: 'front', test: 1 },
   shena: { kg: [], view: 'side', test: 1 }, free: { kg: [], view: 'back' },
 };
 export const EXS = GROUPS.flatMap(g => g[1]);
+export const bestView = ex => (TOOLS[ex] && TOOLS[ex].view === 'front' ? 'front' : 'back');   // 종목을 고르면 먼저 눌러 둘 방향. 옆에서 찍는 종목은 앱이 영상에서 알아챈다
 export const lenOf = (ex, tl) => (TOOLS[ex] && TOOLS[ex].len ? (tl && tl[ex]) || TOOLS[ex].len : 0);

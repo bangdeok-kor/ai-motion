@@ -1,9 +1,9 @@
 // free.js — 어느 도구를 어느 쪽에서 찍었든 쓰는 결과 화면을 그린다. 위: 숫자판(중심화 % · 속도 · 높이 · 회마다 여덟 가지가 같은가 · 관절 각도), 아래: 올린 영상 위에 관절선 · 각도 · 지나온 길 · 내 가운데 길.
 // 정답과 견주지 않는다. 그림은 모두 시각 t의 함수라 보는 화면과 저장한 영상이 똑같고, 못 잰 값은 그리지 않는다. 겉에서 부르는 모양은 coach.js의 makeCoach와 같다.
-import { EVEN } from './move.js?v=15';
-import { wordsFor, valueOf } from './freewords.js?v=15';
-import { placeBadges } from './badges.js?v=15';
-import { PANEL } from './coach.js?v=15';
+import { EVEN } from './move.js?v=16';
+import { wordsFor, valueOf } from './freewords.js?v=16';
+import { placeBadges } from './badges.js?v=16';
+import { PANEL } from './coach.js?v=16';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, u) => a + (b - a) * u, ease = u => { u = clamp(u); return u * u * (3 - 2 * u); }, fin = Number.isFinite;
 const C = { bone: '#F5F2EB', soft: 'rgba(245,242,235,.66)', dim: 'rgba(245,242,235,.38)', mace: '#63CDF6', good: '#8FE26C', warn: '#FFB43C', bad: '#FF5B6B', ink: '#0C1016' };

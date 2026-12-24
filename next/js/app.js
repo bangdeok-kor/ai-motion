@@ -4,36 +4,36 @@
 //   나머지 모두(다른 도구 · 앞과 옆 · 손에 들고 찍은 영상 · 사람이 많은 곳) = follow.js + move.js: 회마다 같은지를 자기 가운데 값과 견준다
 // 첫 길로 못 읽은 메이스벨도 둘째 길로 읽는다. 사람이 3초 넘게 보이면 빈손으로 돌려보내지 않는다.
 // 영상은 이 기기 밖으로 나가지 않는다(서버 없음, index.html의 보안 규칙이 바깥 연결도 막는다). 기록도 이 기기(localStorage)에만 남긴다.
-import { swapSides } from './metrics.js?v=15';
-import { warm, peek, seekTo, shown, able, arrived, Stop } from './extract.js?v=15';
-import { NOISE, stdOf } from './center.js?v=15';
-import { LIFTS } from './lift.js?v=15';
-import { logPlot } from './draw.js?v=15';
-import { drumPlan, schedule, renderMusic, renderBeats, drummer, STEP_UP } from './music.js?v=15';
-import { reelPlan, fullBeats, strobeScene, nameCard, TAIL } from './reel.js?v=15';
-import { canFilm, makeFilm } from './mp4.js?v=15';
-import { texts, pickLang, nf, LANGS } from './i18n.js?v=15';
-import { read, reach, Slow } from './read.js?v=15';
-import { hunt, span, sway, trace } from './follow.js?v=15';
-import { Cam } from './steady.js?v=15';
-import { movement } from './move.js?v=15';
-import { wordsFor } from './freewords.js?v=15';
-import { makeCoach } from './coach.js?v=15';
-import { coachView, fontsReady } from './coachview.js?v=15';
-import { calm } from './player.js?v=15';
-import { playOpening } from './player.js?v=15';
-import { depths, solid } from './solid.js?v=15';
-import { cutout, poster, pickSwing } from './strobe.js?v=15';
-import { makeHero } from './hero.js?v=15';
-import { arcx } from './arcx.js?v=15';
-import { crowd, watcher } from './watch.js?v=15';
-import { coachCSV, freeCSV, unpackSet } from './pack.js?v=15';
-import { PAGE, FILM } from './words.js?v=15';
-import { CHECKS, toFix } from './grade.js?v=15';
-import { fixPlan, grab } from './fixpic.js?v=15';
-import { EMBED, BACK, preset, tell } from './embed.js?v=15';
-import { GROUPS, TOOLS, EXS, lenOf } from './tools.js?v=15';
-import { moments, feltPlan, armCm, marksOf, ATHLETE } from './learn.js?v=15';
+import { swapSides } from './metrics.js?v=16';
+import { warm, peek, seekTo, shown, able, arrived, Stop } from './extract.js?v=16';
+import { NOISE, stdOf } from './center.js?v=16';
+import { LIFTS } from './lift.js?v=16';
+import { logPlot } from './draw.js?v=16';
+import { drumPlan, schedule, renderMusic, renderBeats, drummer, STEP_UP } from './music.js?v=16';
+import { reelPlan, fullBeats, strobeScene, nameCard, TAIL } from './reel.js?v=16';
+import { canFilm, makeFilm } from './mp4.js?v=16';
+import { texts, pickLang, nf, LANGS } from './i18n.js?v=16';
+import { read, reach, Slow } from './read.js?v=16';
+import { hunt, span, sway, trace } from './follow.js?v=16';
+import { Cam } from './steady.js?v=16';
+import { movement } from './move.js?v=16';
+import { wordsFor } from './freewords.js?v=16';
+import { makeCoach } from './coach.js?v=16';
+import { coachView, fontsReady } from './coachview.js?v=16';
+import { calm } from './player.js?v=16';
+import { playOpening } from './player.js?v=16';
+import { depths, solid } from './solid.js?v=16';
+import { cutout, poster, pickSwing } from './strobe.js?v=16';
+import { makeHero } from './hero.js?v=16';
+import { arcx } from './arcx.js?v=16';
+import { crowd, watcher } from './watch.js?v=16';
+import { coachCSV, freeCSV, unpackSet } from './pack.js?v=16';
+import { PAGE, FILM } from './words.js?v=16';
+import { CHECKS, toFix } from './grade.js?v=16';
+import { fixPlan, grab } from './fixpic.js?v=16';
+import { EMBED, BACK, preset, tell } from './embed.js?v=16';
+import { GROUPS, TOOLS, EXS, lenOf, bestView } from './tools.js?v=16';
+import { moments, feltPlan, armCm, marksOf, ATHLETE } from './learn.js?v=16';
 
 const TAKE_S = 30, TAKE8 = 15, COUNT_S = 10, LEN = { min: 4, max: 90 };   // 찍는 길이(되풀이를 세는 도구 · 뒤에서 찍은 메이스벨) · 세기 · 받는 영상의 길이(초)
 const ENG8 = 'v9.0', STD8 = 'himuzip-mace-2026.12', NOISE8 = 5, engOf = ex => (LIFTS.includes(ex) ? 'v14.0' : 'v13.0');   // 스윙 점수의 엔진 판 · 기준 · 비슷함의 폭, 중심화 %의 엔진 판(같은 영상의 숫자가 달라질 때만 올린다)
@@ -65,7 +65,7 @@ if (!EXS.includes(set.ex)) set.ex = 'mace';
 if (!set.kg || typeof set.kg !== 'object') set.kg = {};
 if (!set.tl || typeof set.tl !== 'object') set.tl = {};   // 도구마다 고친 길이(cm)
 if (!(set.cm >= 120 && set.cm <= 220)) set.cm = 170;
-set = preset(set, EXS);                   // 다른 앱 안에서 열렸으면 그 앱이 넘긴 도구 · 무게 · 키로 시작한다
+set = preset(set, EXS, bestView);                   // 다른 앱 안에서 열렸으면 그 앱이 넘긴 도구 · 무게 · 키로 시작한다
 let mode = 'cam';                         // cam(여기서 찍기) · file(영상 고르기)
 let drumN = 0;                            // 북소리에 맞춰 찍는 중이면 단(1~4)
 let srcUrl = '', t0 = 0, t1 = 0, want = LEN.max;
@@ -118,7 +118,7 @@ function applyText() {
 }
 arcx($('arcx'), { calm: calm() });   // 첫 화면 맨 위: ArcX가 0에서 99%까지 차오른다
 // 그 아래 메이스벨 칸에서 움직이는 방망이: 화면이 다 뜨고 한가할 때 불러온다
-const stageHero = makeHero($('hero'), new URL('../demo/mace.json?v=15', import.meta.url), calm(), () => drawMine());
+const stageHero = makeHero($('hero'), new URL('../demo/mace.json?v=16', import.meta.url), calm(), () => drawMine());
 // 그 옆의 숫자: 이 스윙에서 가장 무거울 때 × 내 메이스벨. 여기서 고른 무게는 다음 화면으로 이어진다
 let mineKg = set.kg.mace >= 3 && set.kg.mace <= 12 ? Math.round(set.kg.mace) : 8;
 function drawMine() { $('mineKg').textContent = `${mineKg} kg`; $('mineN').textContent = String(Math.round(stageHero.peak * mineKg)); $('mineDown').disabled = mineKg <= 3; $('mineUp').disabled = mineKg >= 12; }
@@ -209,7 +209,7 @@ function drawSetup() {
       for (const ex of list) {
         const b = Object.assign(document.createElement('button'), { type: 'button' });
         b.dataset.ex = ex; b.setAttribute('role', 'radio');
-        b.addEventListener('click', () => { set.ex = ex; kgOpen = false; store(KEY_SET, set); drawSetup(); });
+        b.addEventListener('click', () => { set.ex = ex; set.view = bestView(ex); kgOpen = false; store(KEY_SET, set); drawSetup(); });
         row.append(b);
       }
     }
@@ -941,7 +941,7 @@ $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSh
 async function openDemo() {
   const my = ++gen, was = screen, b = $('goDemo'); b.textContent = tx.goDemo;
   try {
-    const r = await fetch(new URL('../demo/mace.json?v=15', import.meta.url)); if (!r.ok) throw new Error('demo ' + r.status); const d = await r.json();
+    const r = await fetch(new URL('../demo/mace.json?v=16', import.meta.url)); if (!r.ok) throw new Error('demo ' + r.status); const d = await r.json();
     if (stale(my) || busy || screen !== was) return;
     entry = null; take = { ex: 'mace', kg: 8, cm: d.cm, view: 'back', drum: null, how: 'demo' }; isDemo = true; vsText = ''; videoBlob = null; stamp = stampNow();
     show('coach');

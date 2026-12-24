@@ -1,6 +1,6 @@
 // words.js — 메이스벨 코치 화면(영상 위 숫자판 · 멈춘 순간 · 리포트)의 글. 한국어 · English · Español
 // 글 규칙: 잰 것만 말한다. 건강 · 부상 · 능력을 판단하지 않는다. 힘의집 코치의 말은 「팔힘을 빼고, 온몸으로」 하나다.
-import { CHECKS, LIMIT, handAt } from './grade.js?v=15';
+import { CHECKS, LIMIT, handAt } from './grade.js?v=16';
 
 const n0 = v => String(Math.round(v)), two = v => v.toFixed(2);
 const pick = (L, n) => { L = L.filter(Boolean); return L[(n - 1) % L.length]; };

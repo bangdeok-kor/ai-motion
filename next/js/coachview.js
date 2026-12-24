@@ -1,15 +1,15 @@
 // coachview.js — 코치 화면의 단추 · 시간 막대 · 멈춘 순간의 무게 · 리포트. 그림은 coach.js, 재생은 player.js, 글은 words.js가 맡는다.
-import { makeCoach, PANEL } from './coach.js?v=15';
-import { makePlayer, calm } from './player.js?v=15';
-import { CHECKS, handAt, isLow, toFix, worstOf } from './grade.js?v=15';
-import { fixPlan, paint } from './fixpic.js?v=15';
-import { PAGE } from './words.js?v=15';
-import { makeFree } from './free.js?v=15';
-import { freePage } from './freeview.js?v=15';
-import { h, svg } from './dom.js?v=15';
-import { arcx, arcCard, lowName } from './arcx.js?v=15';
-import { ofSwings } from './center.js?v=15';
-import { makeKit, feltPart, jointPart, sources, live, ATHLETE, HOW } from './learn.js?v=15';
+import { makeCoach, PANEL } from './coach.js?v=16';
+import { makePlayer, calm } from './player.js?v=16';
+import { CHECKS, handAt, isLow, toFix, worstOf } from './grade.js?v=16';
+import { fixPlan, paint } from './fixpic.js?v=16';
+import { PAGE } from './words.js?v=16';
+import { makeFree } from './free.js?v=16';
+import { freePage } from './freeview.js?v=16';
+import { h, svg } from './dom.js?v=16';
+import { arcx, arcCard, lowName } from './arcx.js?v=16';
+import { ofSwings } from './center.js?v=16';
+import { makeKit, feltPart, jointPart, sources, live, ATHLETE, HOW } from './learn.js?v=16';
 
 const $ = id => document.getElementById(id), n0 = v => String(Math.round(v)), n1 = v => v.toFixed(1), n2 = v => v.toFixed(2);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), med = a => { a = a.slice().sort((x, y) => x - y); return a.length ? a[a.length >> 1] : NaN; };

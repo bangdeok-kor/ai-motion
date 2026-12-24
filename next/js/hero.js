@@ -1,10 +1,10 @@
 // hero.js — 첫 화면. 예시 측정값(demo/mace.json)에서 방망이만 꺼내 그 길을 따라 움직인다. 방망이 끝의 숫자가 그 순간의 무게다. 손가락으로 밀면 돌아간다.
 // 사람 모양은 그리지 않는다. 왼쪽 LEFT만큼은 글과 숫자 자리로 비운다.
 // 첫 화면이 다 뜬 뒤에 불러온다. 그 전까지는, 그리고 못 불러오면 끝까지, 같은 순간을 미리 그려 둔 그림(demo/hero.webp)이 자리를 지킨다.
-import { unpackSet } from './pack.js?v=15';
-import { gradeSet } from './grade.js?v=15';
-import { feel } from './solid.js?v=15';
-import { drawOrbit, lens } from './orbit.js?v=15';
+import { unpackSet } from './pack.js?v=16';
+import { gradeSet } from './grade.js?v=16';
+import { feel } from './solid.js?v=16';
+import { drawOrbit, lens } from './orbit.js?v=16';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, u) => a + (b - a) * u, now = () => performance.now();
 const BC = '"Barlow Condensed","Avenir Next Condensed","Roboto Condensed",sans-serif', PITCH = 0.1, FAR = 5.6, SLOW = 0.5, YAW0 = -0.12, SWAY = 0.34, LEFT = 0.35;
 export const PEAK = 4.26;   // 이 스윙에서 가장 무거울 때 방망이 무게의 몇 배인가. 예시 파일을 읽기 전에 쓰는 같은 값(읽고 나면 그 값으로 바뀐다)

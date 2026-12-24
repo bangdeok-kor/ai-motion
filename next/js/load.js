@@ -3,7 +3,7 @@
 //        등 뒤처럼 팔이 접힌 순간은 도구가 어디를 보는지 알 수 없어 재지 않는다.
 //   hand 도구가 손에 붙어 같이 오르내리는 들기 종목: 손목의 가속으로 낸다.
 // 맞대 본 값(2026-12-24, 클럽벨 한 영상 스윙 여덟 번): 도구 끝을 직접 따라간 값과 일곱 번이 13% 안, 한 번이 23% 차이.
-import { fit, G } from './swing.js?v=15';
+import { fit, G } from './swing.js?v=16';
 
 const fin = Number.isFinite, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), med = a => { a = a.filter(fin).sort((x, y) => x - y); return a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : NaN; };
 const FORE = 0.146, UPPER = 0.186;   // 키에 견준 아래팔 · 위팔의 길이

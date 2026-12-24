@@ -1,7 +1,7 @@
 // arcx.js — 한얼이 만든 ArcX 원본 영상(demo/arcx.mp4)으로 중심화 %를 보인다. 그림 · 글자 · 움직임은 원본 그대로이고, 원본의 20~99%를 0~99%로 늘려 가운데 숫자와 고리만 0에서 시작하게 맞췄다.
 // 첫 화면: 0에서 99까지 되풀이한다. 결과 화면: 내 중심화 %까지 차오르고 거기서 멈춘다. 옆의 큰 숫자는 영상의 시각에서 계산해 같이 오른다.
-import { h } from './dom.js?v=15';
-import { TOP, ROUGH_TOP, liftOf } from './center.js?v=15';
+import { h } from './dom.js?v=16';
+import { TOP, ROUGH_TOP, liftOf } from './center.js?v=16';
 
 const AT = [[0, 0], [5, 0.378], [10, 0.669], [15, 0.959], [20, 1.29], [25, 1.628], [30, 1.946], [35, 2.354], [40, 2.713], [45, 2.979], [50, 3.35], [55, 3.774], [60, 4.261], [65, 4.791], [70, 5.305], [75, 5.973], [80, 6.674], [85, 7.134], [90, 7.723], [95, 9.577], [99, 11.2]];   // [%, 영상의 초]
 const between = (x, i, j) => { if (x <= AT[0][i]) return AT[0][j]; for (let n = 1; n < AT.length; n++) if (x <= AT[n][i]) { const a = AT[n - 1], b = AT[n]; return a[j] + (b[j] - a[j]) * (x - a[i]) / (b[i] - a[i]); } return AT[AT.length - 1][j]; };

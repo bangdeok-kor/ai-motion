@@ -1,11 +1,11 @@
 // learn.js — 잰 값을 뜻 · 기준 · 할 일로 옮긴다. 체감 무게(지금 → 여기까지 → 까닭 → 훈련)와 관절(잰 각도 → 뜻 → 기준 → 훈련).
 // 기준은 힘의집 시연을 이 앱으로 잰 값이고, 카메라 한 대의 오차(10°)까지는 같은 것으로 본다. 기준이 없는 종목은 없다고 말한다. 글은 learnwords.js, 힘 계산은 load.js가 맡는다.
-import { h } from './dom.js?v=15';
-import { feltOf, peaks, armCm } from './load.js?v=15';
-import { TOOLS, lenOf } from './tools.js?v=15';
-import { LEARN } from './learnwords.js?v=15';
-import { G } from './swing.js?v=15';
-import { readTops, unevenOf } from './lift.js?v=15';
+import { h } from './dom.js?v=16';
+import { feltOf, peaks, armCm } from './load.js?v=16';
+import { TOOLS, lenOf } from './tools.js?v=16';
+import { LEARN } from './learnwords.js?v=16';
+import { G } from './swing.js?v=16';
+import { readTops, unevenOf } from './lift.js?v=16';
 
 const fin = Number.isFinite, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), med = a => { a = a.filter(fin).sort((x, y) => x - y); return a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : NaN; }, pct = (a, p) => { a = a.filter(fin).sort((x, y) => x - y); return a.length ? a[Math.round(clamp(p) * (a.length - 1))] : NaN; };
 const TONE = ['#FF5B6B', '#FFB43C', '#8FE26C'], BONE = '#F5F2EB', CLS = ['r', 'a', 'g'], LIMB = { L: [11, 13, 15, 23], R: [12, 14, 16, 24] }, LEG = { L: [23, 25, 27], R: [24, 26, 28] };
