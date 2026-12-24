@@ -98,7 +98,7 @@
 - 기준이 없는 종목(상 · 스톤 · 카바데 · 쉐나 · 맨손)은 없다고 적고 뜻만 보여 줍니다.
 - 관절 아홉 곳의 막대에 그은 세로 선은 건강한 성인(20~44세)이 평균으로 움직일 수 있는 끝입니다.
 
-**훈련**은 힘의집 메이스벨 · 클럽벨 · 인디언클럽 강의에서 가져왔습니다. 몇 번 하라고 정해 주지 않고, 다시 찍어 무엇이 달라지는지 보게 합니다.
+**훈련**은 힘의집 강의(케틀벨 · 메이스벨 · 페르시안밀 · 인디언클럽 · 클럽벨 · 스톤 · 쉐나)에서 가져왔습니다. 강의에 없는 넷(맨 위에서 하나 세기 · 위팔을 귀 옆에 · 12cm 표시 · 무릎으로 길게 받기)은 이 앱이 재는 항목에 맞춰 썼습니다. 상 · 카바데는 아직 훈련이 없어 북소리에 맞추기만 권합니다. 몇 번 하라고 정해 주지 않고, 다시 찍어 무엇이 달라지는지 보게 합니다.
 
 **근거**
 
@@ -194,7 +194,7 @@
 - 다른 사이트로 옮기기: 모든 경로가 상대 경로라 폴더째 하위 주소(예: `/ai-motion/`)에 올리면 그대로 돕니다. 서버가 `.wasm`을 `application/wasm`으로 보내야 합니다. 페이지의 보안 정책이 바깥 연결을 막으니, 기록을 사이트로 보내려면 정책과 코드를 함께 고쳐야 합니다.
 - 다른 앱 안에 끼워 넣기: 같은 주소(origin) 안에서 `index.html#embed=1&lang=ko&ex=mace&view=back&kg=8&cm=175`로 엽니다. 창틀(iframe)이면 결과가 나올 때마다 숫자만 `postMessage`로 알리고(`js/embed.js`), 한 화면으로 열면 `&back=/돌아갈/길/`로 「닫기」가 생깁니다. 영상 · 그림은 보내지 않습니다.
 - 알리는 결과에는 중심화 % · 축 · 길 · 박자 · 체감 무게(`felt`)와 함께 관절 항목(`marks`)이 들어 있습니다. 항목 하나는 `{ q 무엇, side 쪽, v 잰 값, unit 단위, lo · hi 기준, s 판정(2 안 · 1 가까이 · 0 밖 · null 판정 안 함) }`입니다.
-- 새 판을 낼 때는 파일을 부르는 자리의 판 번호(`?v=13`)를 모두 같은 새 번호로 바꿉니다. 하나라도 다르면 옛 파일과 섞여 화면이 안 열릴 수 있습니다.
+- 새 판을 낼 때는 파일을 부르는 자리의 판 번호(`?v=` 뒤의 숫자)를 모두 같은 새 번호로 바꿉니다. 하나라도 다르면 옛 파일과 섞여 화면이 안 열릴 수 있습니다.
 - 첫 화면과 결과의 중심화 그림은 한얼의 ArcX 원본 영상입니다(`demo/arcx.mp4`). 다시 그리거나 고치지 않고, 원본의 배경만 화면 색에 맞췄습니다. 원본은 20%에서 시작해 99%까지 차서, 큰 숫자는 0%부터 셉니다. 이 그림을 쓰는 곳에는 「ArcX · Created by 한얼」을 함께 적습니다. 이 영상은 Apache License 2.0에 들어가지 않습니다(`NOTICE`).
 - 링크를 보낼 때 뜨는 그림(`demo/og.jpg`)은 온 주소로 적혀 있습니다. 다른 곳에 올리면 `index.html`의 `og:url` · `og:image`를 그 주소로 바꿉니다.
 
@@ -274,7 +274,7 @@ Every number comes with what it means, the mark to compare it with, and what to 
 
 - **Felt weight** (`js/load.js`): the force that holds a turning object is mass × speed² ÷ radius, so at the same speed a bigger circle means less weight in the hand. "Now, usually" is the middle of the heaviest moments of your reps; "down to here" is **your own lightest rep**, not someone else's number. The circle size, speed and extra pull of the two reps are compared to say why they differ. Tool weight, tool length and arm length can be changed on the screen. In one clubbell video the method was compared eight times with the tracked end of the club: seven within 13%, one 23% off. It has not been compared with a sensor.
 - **Joints:** three per exercise, drawn on your own video. The marks were measured with this app on one or two Himuzip demonstrations per tool (December 2026); up to 10° counts as the same. For the kettlebell jerk and snatch the mark is a standard measured from world-class athletes (below); for the press it is the competition rule: arm straight and still overhead. Exercises without a mark say so.
-- **Drills** come from Himuzip lessons. **Sources:** [CDC joint range of motion](https://archive.cdc.gov/www_cdc_gov/ncbddd/jointrom/index.html), [Ross et al. 2017](https://doi.org/10.7717/peerj.3111), [Ross et al. 2015](https://doi.org/10.1260/1747-9541.10.2-3.439), [OpenStax University Physics 6.3](https://openstax.org/books/university-physics-volume-1/pages/6-3-centripetal-force).
+- **Drills** come from Himuzip lessons (kettlebell, macebell, Persian meel, Indian club, clubbell, stone, shena). Four were written to match what the app measures: counting one at the top, upper arm by the ear, the 12 cm marks, and catching with the knees. **Sources:** [CDC joint range of motion](https://archive.cdc.gov/www_cdc_gov/ncbddd/jointrom/index.html), [Ross et al. 2017](https://doi.org/10.7717/peerj.3111), [Ross et al. 2015](https://doi.org/10.1260/1747-9541.10.2-3.439), [OpenStax University Physics 6.3](https://openstax.org/books/university-physics-volume-1/pages/6-3-centripetal-force).
 - **Exercises:** centering (kettlebell jerk and press, sang, stone lifting), pendulum (macebell, kettlebell snatch, Persian meel, Indian club, clubbell, kabbadeh), rhythm (shena), or no tool. The kettlebell press, sang, stone, kabbadeh and shena are still being tested, and the app says so.
 
 ### The standard for the kettlebell jerk and snatch (`athlete-2026.12`)

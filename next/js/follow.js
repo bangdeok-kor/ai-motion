@@ -1,10 +1,10 @@
 // follow.js — 어디서 어떻게 찍은 영상이든 운동하는 사람 하나를 따라간다(앞 · 옆에서 찍은 영상, 손에 들고 찍은 영상, 사람이 많은 곳).
 // 찾기: 카메라가 움직인 만큼 되돌려 놓고 → 보이는 사람을 모두 찾아 → 손과 몸을 가장 크게 움직인 사람을 고르고 → 가장 많이 움직인 토막을 고른다.
 // 재기: 그 사람 둘레만 크게 잘라 장마다 관절을 찾고, 도구가 하나인 운동(메이스벨)은 움직임으로 도구 끝을 찾은 뒤 그 색을 익혀 한 번 더 찾는다.
-import { newPose, seekTo, shown, Stop } from './extract.js?v=14';
-import { swapSides } from './metrics.js?v=14';
-import { NA, NR, S1, NG, pack, unpack, integral, emit, viterbi, velOf, refine, radius } from './track.js?v=14';
-import { Cam, ID, LONG, mul, inv, put, pyramid, corners, register } from './steady.js?v=14';
+import { newPose, seekTo, shown, Stop } from './extract.js?v=15';
+import { swapSides } from './metrics.js?v=15';
+import { NA, NR, S1, NG, pack, unpack, integral, emit, viterbi, velOf, refine, radius } from './track.js?v=15';
+import { Cam, ID, LONG, mul, inv, put, pyramid, corners, register } from './steady.js?v=15';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sorted = a => a.slice().sort((x, y) => x - y), med = a => { a = sorted(a.filter(Number.isFinite)); return a.length ? a[a.length >> 1] : NaN; };
 const pct = (a, p) => { a = sorted(a); return a.length ? a[Math.min(a.length - 1, Math.floor(p * a.length))] : 0; }, wide = a => pct(a, 0.9) - pct(a, 0.1);

@@ -1,11 +1,11 @@
 // freeview.js — 모든 도구 · 방향의 결과 화면 아래에 붙는 리포트. 다음에 이것 하나 → 값 넷 → 매번 같은가 → 관절이 움직인 폭 → 어떻게 쟀나.
 // 정답과 견주지 않는다: 이 사람의 가운데 값에서 회마다 얼마나 벗어났는지만 보인다. 글은 freewords.js, 재는 것은 move.js가 맡는다.
-import { h } from './dom.js?v=14';
-import { EVEN } from './move.js?v=14';
-import { valueOf, partsOf } from './freewords.js?v=14';
-import { makeFree } from './free.js?v=14';
-import { feltPart, jointPart, sources, ROM } from './learn.js?v=14';
-import { lowName } from './arcx.js?v=14';
+import { h } from './dom.js?v=15';
+import { EVEN } from './move.js?v=15';
+import { valueOf, partsOf } from './freewords.js?v=15';
+import { makeFree } from './free.js?v=15';
+import { feltPart, jointPart, sources, ROM } from './learn.js?v=15';
+import { lowName } from './arcx.js?v=15';
 
 const TONE = ['r', 'a', 'g'], fin = Number.isFinite, med = a => { a = a.filter(fin).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : NaN; };
 

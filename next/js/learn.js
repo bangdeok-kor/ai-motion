@@ -1,11 +1,11 @@
 // learn.js — 잰 값을 뜻 · 기준 · 할 일로 옮긴다. 체감 무게(지금 → 여기까지 → 까닭 → 훈련)와 관절(잰 각도 → 뜻 → 기준 → 훈련).
 // 기준은 힘의집 시연을 이 앱으로 잰 값이고, 카메라 한 대의 오차(10°)까지는 같은 것으로 본다. 기준이 없는 종목은 없다고 말한다. 글은 learnwords.js, 힘 계산은 load.js가 맡는다.
-import { h } from './dom.js?v=14';
-import { feltOf, peaks, armCm } from './load.js?v=14';
-import { TOOLS, lenOf } from './tools.js?v=14';
-import { LEARN } from './learnwords.js?v=14';
-import { G } from './swing.js?v=14';
-import { readTops, unevenOf } from './lift.js?v=14';
+import { h } from './dom.js?v=15';
+import { feltOf, peaks, armCm } from './load.js?v=15';
+import { TOOLS, lenOf } from './tools.js?v=15';
+import { LEARN } from './learnwords.js?v=15';
+import { G } from './swing.js?v=15';
+import { readTops, unevenOf } from './lift.js?v=15';
 
 const fin = Number.isFinite, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), med = a => { a = a.filter(fin).sort((x, y) => x - y); return a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : NaN; }, pct = (a, p) => { a = a.filter(fin).sort((x, y) => x - y); return a.length ? a[Math.round(clamp(p) * (a.length - 1))] : NaN; };
 const TONE = ['#FF5B6B', '#FFB43C', '#8FE26C'], BONE = '#F5F2EB', CLS = ['r', 'a', 'g'], LIMB = { L: [11, 13, 15, 23], R: [12, 14, 16, 24] }, LEG = { L: [23, 25, 27], R: [24, 26, 28] };
@@ -17,8 +17,14 @@ export const FREE_DEG = 10;   // 이만큼은 같은 것으로 본다(카메라 
 //   저크 · 스내치의 표준은 세계 정상급 선수 두 명의 경기 영상을 이 앱으로 잰 값이다(2026-12-24, 잰 값은 README 「표준 선수」). 다른 종목도 선수의 영상이 오면 같은 방법으로 바꾼다
 export const AIM = {
   mace: [['raise', 150, 180, 'elbow'], ['fold', 0, 60, '', 'slide'], ['lean', 20, 30, 'shift', 'spear']], cbell: [['open', 160, 180, 'string'], ['raise', 140, 180, 'long'], ['lean', 20, 30, 'shift', 'spear'], ['knee', 0, 125, '', 'shift']],
-  meel: [['fold', 0, 50, '', 'slide'], ['raise', 115, 125, 'long', ''], ['tall', 0, 8, '', 'spear']], iclub: [['open', 165, 180, 'string'], ['tall', 0, 8, '', 'spear'], ['reach']],
-  ksnatch: [['lock', 160, 180, 'lock'], ['rest', 0.4, 9, 'lock'], ['stack', 0, 7, '', 'stack'], ['sway']], kjerk: [['lock', 165, 180, 'lock'], ['rest', 0.6, 9, 'lock'], ['dip1', 10, 14, 'dip', 'dip'], ['dip2', 7, 12, 'catch', 'catch'], ['stack', 0, 7, '', 'stack'], ['sway']], kpress: [['lock', 165, 180, 'lock'], ['rest', 0.2, 9, 'lock'], ['sway']], stone: [['squat'], ['sway']], kabade: [['reach'], ['long'], ['sway']], sang: [['reach'], ['dip']], shena: [['dip'], ['sway'], ['squat']], free: [['reach'], ['long'], ['sway']],
+  meel: [['fold', 0, 50, '', 'step'], ['raise', 115, 125, 'long', ''], ['tall', 0, 8, '', 'spine']], iclub: [['open', 165, 180, 'string'], ['tall', 0, 8, '', 'spear'], ['reach']],
+  ksnatch: [['lock', 160, 180, 'throw'], ['rest', 0.4, 9, 'throw'], ['stack', 0, 7, '', 'stack'], ['sway']], kjerk: [['lock', 165, 180, 'toss'], ['rest', 0.6, 9, 'lock'], ['dip1', 10, 14, 'dip', 'dip'], ['dip2', 7, 12, 'toss', 'toss'], ['stack', 0, 7, '', 'stack'], ['sway']], kpress: [['lock', 165, 180, 'press'], ['rest', 0.2, 9, 'lock'], ['sway']], stone: [['squat'], ['sway']], kabade: [['reach'], ['long'], ['sway']], sang: [['reach'], ['dip']], shena: [['dip'], ['sway'], ['squat']], free: [['reach'], ['long'], ['sway']],
+};
+// 중심화에서 가장 덜 찬 것이 축 · 길 · 박자일 때의 훈련. 힘의집 강의에 그 종목의 훈련이 없으면 비워 둔다
+const beat = { axis: '', path: '', rhythm: 'drum' }, club = { axis: 'spear', path: 'plate', rhythm: 'drum' };
+export const HOW = {
+  kjerk: { axis: 'dip', path: 'toss', rhythm: 'drum' }, kpress: { axis: 'press', path: 'press', rhythm: 'drum' }, stone: { axis: 'knees', path: 'knees', rhythm: 'drum' }, sang: beat,
+  mace: { axis: 'spear', path: 'circle', rhythm: 'drum' }, ksnatch: { axis: 'jegi', path: 'throw', rhythm: 'drum' }, meel: { axis: 'spine', path: 'step', rhythm: 'drum' }, iclub: club, cbell: club, kabade: beat, shena: { axis: 'sarna', path: 'sarna', rhythm: 'sarna' }, free: beat,
 };
 export const ATHLETE = { ksnatch: { even: 3, pace: [18, 25] }, kjerk: { even: 6, pace: [12, 17] } };   // 표준 선수의 회마다 시간 차이(%)와 1분에 든 수
 // 앉은 깊이의 표준은 키 175cm일 때의 값이다. 키에 견준 비율로 재므로 이 사람의 키로 바꿔서 쓴다
@@ -143,7 +149,7 @@ export function feltPart(kit, sets, o, { lang, snaps, to, demo, bars = true, nam
   // 내 도구에 맞추기: 고치면 다시 읽지 않고 셈만 다시 한다
   const step = (name, v, key) => h('div', 'set', h('span', '', name), h('span', 'kg-step', h('button', { type: 'button', 'aria-label': `${name} −`, click: () => kit.on.set(key, -1) }, '−'), h('output', 'n', v), h('button', { type: 'button', 'aria-label': `${name} +`, click: () => kit.on.set(key, 1) }, '+'))), tool = TOOLS[o.ex] || {};
   if (kit.on.set) parts.push(h('div', 'sets3', h('h3', '', W.setH), step(W.kg, kg ? `${kgS} kg` : W.none, 'kg'), tool.len && (q.kind === 'calc' || q.mode === 'arm') ? step(W.len, `${q.len} cm`, 'len') : '', q.mode === 'arm' ? step(W.arm, `${o.arm || armCm(o.cm)} cm`, 'arm') : ''));
-  const loose = o.ex === 'mace' || o.ex === 'meel' ? 'slide' : 'string', id = q.kind === 'calc' ? loose : q.why === 'fast' ? 'drum' : q.why ? loose : q.up && !q.rise && !q.even ? 'soft' : ''; if (id) parts.push(kit.drill(id));
+  const loose = { mace: 'slide', meel: 'step', ksnatch: 'seesaw' }[o.ex] || 'string', id = q.kind === 'calc' ? loose : q.why === 'fast' ? 'drum' : q.why ? loose : q.up && !q.rise && !q.even ? 'soft' : ''; if (id) parts.push(kit.drill(id));
   parts.push(h('details', 'why', h('summary', '', W.howH), ...W.how[q.kind === 'calc' ? 'calc' : q.mode].map(s => h('p', 's', s)), q.mode === 'hand' ? '' : h('p', 's', W.law), o.ex === 'ksnatch' ? h('p', 's', loc(W.snatch, lang)) : '')); return h('section', 'learn', ...parts.filter(Boolean));
 }
 
@@ -186,5 +192,5 @@ export function jointPart(kit, sets, o, { lang, snaps, to, demo, low }) {
 // 관절 아홉 곳의 표에 얹는 세로 선: 건강한 성인이 평균으로 움직일 수 있는 끝(CDC, 20~44세 남녀의 평균을 다시 평균). 안쪽 각으로 바꾼 값
 export const ROM = { el: [33, NaN], sh: [NaN, 170], hi: [48, NaN], kn: [40, NaN] };
 // 근거: 이 화면에서 실제로 쓴 것만
-export const sources = (lang, ex) => { const s = (LEARN[lang] || LEARN.en).src, L = [TOOLS[ex] && TOOLS[ex].drop ? s.law : '', s.rom, ATHLETE[ex] ? s.pro : '', ['ksnatch', 'kjerk', 'kpress'].includes(ex) ? s.snatch : '', ex === 'ksnatch' ? s.elite : '', ['mace', 'cbell', 'meel', 'iclub'].includes(ex) ? s.coach : '', ['mace', 'cbell', 'meel', 'iclub'].includes(ex) ? s.lesson : '']; return L.filter(Boolean); };
+export const sources = (lang, ex) => { const s = (LEARN[lang] || LEARN.en).src, L = [TOOLS[ex] && TOOLS[ex].drop ? s.law : '', s.rom, ATHLETE[ex] ? s.pro : '', ['ksnatch', 'kjerk', 'kpress'].includes(ex) ? s.snatch : '', ex === 'ksnatch' ? s.elite : '', ['mace', 'cbell', 'meel', 'iclub'].includes(ex) ? s.coach : '', HOW[ex].axis ? s.lesson : '']; return L.filter(Boolean); };
 export { lenOf, armCm };

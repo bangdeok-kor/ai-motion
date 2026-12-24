@@ -1,12 +1,12 @@
 // move.js — 어느 도구를 어느 쪽에서 찍었든 재는 값: 다듬은 관절 · 관절 각도 · 손(또는 도구 끝)이 지나간 길 · 빠르기 · 높이 · 회차 · 「매번 같은가」 여덟 가지.
 // 정답이 있는 운동으로 보지 않는다: 이 사람의 가운데 값에서 회마다 얼마나 벗어났는지만 본다. 화면에 기대지 않는 계산이라 브라우저와 Node에서 같이 돈다.
 // 자리의 단위는 영상 세로 길이 = 1(가로는 asp를 곱해 맞춘다). cm는 키로 어림한다.
-import { fit, angles, swings } from './swing.js?v=14';
-import { analyze } from './metrics.js?v=14';
-import { centering, centred, armsOf, unbroken, needReps } from './center.js?v=14';
-import { beats } from './beat.js?v=14';
-import { hangs } from './load.js?v=14';
-import { lifts, LIFTS } from './lift.js?v=14';
+import { fit, angles, swings } from './swing.js?v=15';
+import { analyze } from './metrics.js?v=15';
+import { centering, centred, armsOf, unbroken, needReps } from './center.js?v=15';
+import { beats } from './beat.js?v=15';
+import { hangs } from './load.js?v=15';
+import { lifts, LIFTS } from './lift.js?v=15';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), fin = Number.isFinite, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 const sorted = a => a.filter(fin).sort((x, y) => x - y), med = a => { a = sorted(a); return a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : NaN; }, pct = (a, p) => { a = sorted(a); return a.length ? a[Math.round(p * (a.length - 1))] : NaN; };

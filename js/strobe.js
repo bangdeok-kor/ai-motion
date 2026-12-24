@@ -2,8 +2,8 @@
 // 그려 넣은 방망이는 없다. 카메라가 움직였거나 밝기가 바뀌어 배경이 맞지 않는 장은 뺀다. 많이 빠지면 만들지 않는다(null).
 // cutout = 사진(영상을 옮겨 가며 1~3초). 영상이 없거나 오려 낼 수 없으면 사진은 없다(사람을 그려 넣지 않는다)
 // poster = 그 위의 글과 숫자(말이나 방망이 무게가 바뀌면 이것만 다시 한다)
-import { FILM } from './words.js?v=14';
-import { haftOf } from './solid.js?v=14';
+import { FILM } from './words.js?v=15';
+import { haftOf } from './solid.js?v=15';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, u) => a + (b - a) * u, W = 1080, H = 1920, MX = 110;
 const BC = '"Barlow Condensed","Avenir Next Condensed","Roboto Condensed",sans-serif', PT = '"AIM KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
 // 인스타 피드(4:5)에서 잘리지 않는 곳은 y 285~1635, 릴스에서 아이디와 캡션이 덮지 않는 곳은 1560까지다. 글과 숫자는 모두 둘 다에 드는 자리에 둔다. BOX = 몸과 방망이가 들어가는 칸, LOW = 가장 무거운 방망이의 고리가 내려올 수 있는 끝(그 아래는 숫자의 자리)
