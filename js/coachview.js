@@ -1,14 +1,14 @@
 // coachview.js — 코치 화면의 단추 · 시간 막대 · 멈춘 순간의 무게 · 리포트. 그림은 coach.js, 재생은 player.js, 글은 words.js가 맡는다.
-import { makeCoach, PANEL } from './coach.js?v=11';
-import { makePlayer, calm } from './player.js?v=11';
-import { CHECKS, handAt, isLow, toFix, worstOf } from './grade.js?v=11';
-import { fixPlan, paint } from './fixpic.js?v=11';
-import { PAGE } from './words.js?v=11';
-import { makeFree } from './free.js?v=11';
-import { freePage } from './freeview.js?v=11';
-import { h, svg } from './dom.js?v=11';
-import { arcx, arcCard } from './arcx.js?v=11';
-import { ofSwings } from './center.js?v=11';
+import { makeCoach, PANEL } from './coach.js?v=12';
+import { makePlayer, calm } from './player.js?v=12';
+import { CHECKS, handAt, isLow, toFix, worstOf } from './grade.js?v=12';
+import { fixPlan, paint } from './fixpic.js?v=12';
+import { PAGE } from './words.js?v=12';
+import { makeFree } from './free.js?v=12';
+import { freePage } from './freeview.js?v=12';
+import { h, svg } from './dom.js?v=12';
+import { arcx, arcCard } from './arcx.js?v=12';
+import { ofSwings } from './center.js?v=12';
 
 const $ = id => document.getElementById(id), n0 = v => String(Math.round(v)), n1 = v => v.toFixed(1), n2 = v => v.toFixed(2);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), med = a => { a = a.slice().sort((x, y) => x - y); return a.length ? a[a.length >> 1] : NaN; };
@@ -66,7 +66,7 @@ export function coachView(v, on = {}) {
     place(); turnBtn.classList.toggle('dim', m === 'flat'); if (m === 'flat') { tip(); sides.hidden = $('ckStep').hidden = $('ckAdd').hidden = true; return; }   // 영상으로 돌아가는 중
     const paused = m === 'pause', turning = m === 'turn' || m === 'hold', going = m === 'play' || m === 'turn' || m === 'open'; $('filmGo').hidden = m !== 'wait'; play.classList.toggle('on', going); play.setAttribute('aria-label', going ? P.pause : P.play);
     const add = paused && !o.kg && !!hi; $('ckAdd').hidden = !add; $('ckStep').hidden = !paused && m !== 'hold'; $('ckSlow').hidden = paused || m === 'hold'; if (paused && !met) { met = tipped.tap = true; if (on.seen) on.seen(); }
-    if (m === 'wait') tip(); else if (m === 'open') tip('skip', P.skip); else if (turning) tip('turn', P.turnTip); else if (paused) add ? tip() : tip('grab', D.free ? (C.sets[0].mode === 'ball' ? C.T.grabBall : C.T.grab) : P.grabTip); else tip('tap', hi ? P.tapHint : P.tapStop);
+    if (m === 'wait') tip(); else if (m === 'open') tip('skip', P.skip); else if (turning) tip('turn', P.turnTip); else if (paused) add ? tip() : tip('grab', D.free ? ({ ball: C.T.grabBall, elbow: C.T.grabElbow }[C.sets[0].mode] || C.T.grab) : P.grabTip); else tip('tap', hi ? P.tapHint : P.tapStop);
     if (add) { const q = C.hook(pl.T); $('ckAdd').classList.toggle('left', !!q && q[0] > C.W * 0.55); }   // 방망이 끝을 가리지 않는 쪽에
     box.classList.toggle('turning', turning); sides.hidden = !turning; turnBtn.hidden = m === 'open' || !C || !C.canTurn; turnBtn.classList.toggle('back', turning); { const back = D && D.blank ? P.flatDemo : P.flat; turnBtn.lastElementChild.textContent = turning ? back : P.turn; turnBtn.setAttribute('aria-label', turning ? back : P.turnA); }
     const f = cv.getBoundingClientRect(), z = C && f.width ? C.W / f.width : 0; box.classList.toggle('slim', paused && z > 0 && C.VH / z - Math.max(0, hid) < 230);   // 영상이 낮게 보이는 화면에서는 멈춘 동안 단추를 그림만 남긴다

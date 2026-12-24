@@ -1,7 +1,7 @@
 // reel.js — 저장하는 영상의 짜임과 소리.
 // 짧은 영상(15초쯤): 가장 무거운 순간 → 몸이 서서 한 바퀴 → 영상으로 돌아와 이어지는 스윙을 원래 속도로 → 방망이가 하나씩 찍히는 연속 사진.
 // 소리는 스윙이 정한다: 방망이가 떨어질 때 바람, 가장 무거운 순간에 북. 녹음 파일 없이 music.js가 그 자리에서 만든다.
-import { poster, over } from './strobe.js?v=11';
+import { poster, over } from './strobe.js?v=12';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = u => { u = clamp(u); return u * u * (3 - 2 * u); }, W = 1080, H = 1920;
 
 // 가장 무거운 순간 하나: 떨어지는 바람 뒤에 북

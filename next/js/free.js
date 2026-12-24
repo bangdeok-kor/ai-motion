@@ -1,17 +1,18 @@
 // free.js — 어느 도구를 어느 쪽에서 찍었든 쓰는 결과 화면을 그린다. 위: 숫자판(중심화 % · 속도 · 높이 · 회마다 여덟 가지가 같은가 · 관절 각도), 아래: 올린 영상 위에 관절선 · 각도 · 지나온 길 · 내 가운데 길.
 // 정답과 견주지 않는다. 그림은 모두 시각 t의 함수라 보는 화면과 저장한 영상이 똑같고, 못 잰 값은 그리지 않는다. 겉에서 부르는 모양은 coach.js의 makeCoach와 같다.
-import { EVEN } from './move.js?v=11';
-import { wordsFor, valueOf } from './freewords.js?v=11';
-import { placeBadges } from './badges.js?v=11';
-import { PANEL } from './coach.js?v=11';
+import { EVEN } from './move.js?v=12';
+import { wordsFor, valueOf } from './freewords.js?v=12';
+import { placeBadges } from './badges.js?v=12';
+import { PANEL } from './coach.js?v=12';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, u) => a + (b - a) * u, ease = u => { u = clamp(u); return u * u * (3 - 2 * u); }, fin = Number.isFinite;
 const C = { bone: '#F5F2EB', soft: 'rgba(245,242,235,.66)', dim: 'rgba(245,242,235,.38)', mace: '#63CDF6', good: '#8FE26C', warn: '#FFB43C', bad: '#FF5B6B', ink: '#0C1016' };
 const TONE = [C.bad, C.warn, C.good], n0 = v => String(Math.round(v)), n1 = v => v.toFixed(1), n2 = v => v.toFixed(2);
 const BONE = [[11, 12, 'head'], [11, 23, 'trunk'], [12, 24, 'trunk'], [23, 24, 'hips'], [23, 25, 'hips'], [25, 27, 'hips'], [24, 26, 'hips'], [26, 28, 'hips'], [11, 13, 'path'], [13, 15, 'path'], [12, 14, 'path'], [14, 16, 'path']];
 
+// only = 이 장 한 장만 그릴 것이다(번호표 자리를 한 세트 통째로 정하지 않는다)
 // video: { w, h } = 보여 줄 그림의 크기(잘라 본 영상이면 잘라 낸 자리의 크기) · sets0: [{ id, src, M(move.js), dark }] · getImg(세트, 장) → 그릴 수 있는 그림, 또는 { src: 원본 그림, cam: 가상 카메라, T: 그 장의 변환 }
-export function makeFree(video, sets0, getImg, { lang = 'en', W = 912, top = 14, tall = 0, vh = [780, 1080], hold = 1.8, mx = 26, kg = 0, panel: hasPanel = true, ui = false, fin: done = false, foot = 0, ex = 'free' } = {}) {
+export function makeFree(video, sets0, getImg, { lang = 'en', W = 912, top = 14, tall = 0, vh = [780, 1080], hold = 1.8, mx = 26, kg = 0, panel: hasPanel = true, ui = false, fin: done = false, foot = 0, ex = 'free', only = null } = {}) {
   const T = wordsFor(lang, sets0.some(o => o.M && o.M.side)), KO = lang === 'ko', ES = lang === 'es', YV = hasPanel ? top + PANEL : top, U = video.h, d_ = s => (ES ? s.replace(/(\d)\.(\d)/g, '$1,$2') : s);
   const sets = sets0.filter(o => o.M && !o.M.empty).map(o => {
     const M = o.M, F = M.F, pad = Math.round(0.4 * F), many = M.reps.length > 1, k0 = many ? Math.max(M.i0, M.reps[0].a - pad) : M.i0, n = Math.max(k0 + 8, many ? Math.min(M.i1 + 1, M.reps[M.reps.length - 1].b + pad) : M.i1 + 1);
@@ -61,11 +62,13 @@ export function makeFree(video, sets0, getImg, { lang = 'en', W = 912, top = 14,
   // 각도를 적는 관절: 팔꿈치 둘은 늘, 무릎은 많이 접었다 펴는 쪽만
   for (const S of sets) { cur = S; const M = S.M, wide = q => (fin(M.span[q][0]) ? M.span[q][1] - M.span[q][0] : 0); S.knee = ['knL', 'knR'].filter(q => wide(q) > 28).sort((a, b) => wide(b) - wide(a)).slice(0, M.side ? 1 : 2);
     S.cx = M.ank.slice(S.k0, S.n).map((p, i) => (M.legs ? p[0] : M.hip[S.k0 + i][0])).sort((a, b) => a - b)[(S.n - S.k0) >> 1];
-    S.rule = Math.min(VB - 30, foot ? Math.max(VB - 30, 0) : H - 30); const F = [];
-    for (let k = S.k0; k < S.n; k++) { const P = j => pr(M.P[k][j]), on = j => aOf(M, j, k) > 0.3, m = M.trails[0], g = pr(M.main === 'ball' ? mid2(M.P[k][15], M.P[k][16]) : m.X[k]), b = pr(m.X[k]), neck = [0, 1].map(d => (P(11)[d] + P(12)[d]) / 2);
+    S.rule = Math.min(VB - 30, foot ? Math.max(VB - 30, 0) : H - 30);
+    const key = [W, VH, YV, S.rule, mx, S.s, S.ox, S.oy, S.k0, S.n].map(v => +v.toFixed(3)).join(), old = M.spots && M.spots.get(key), ka = only == null ? S.k0 : clamp(Math.floor(only) - 1, S.k0, S.n - 1), kb = old ? ka : only == null ? S.n : Math.min(S.n, ka + 4), F = [];
+    for (let k = ka; k < kb; k++) { const P = j => pr(M.P[k][j]), on = j => aOf(M, j, k) > 0.3, m = M.trails[0], g = pr(M.main === 'ball' ? mid2(M.P[k][15], M.P[k][16]) : m.X[k]), b = pr(m.X[k]), neck = [0, 1].map(d => (P(11)[d] + P(12)[d]) / 2);
       F.push({ grip: g, ball: b, R: ringOf(S), el: P(13), elOn: false, elL: seenAng(M, 'elL', k) > 0.3 ? P(13) : null, elR: seenAng(M, 'elR', k) > 0.3 ? P(14) : null, trunk: trunkAt(M, k), head: pr(M.head[k]), neck, hipEnd: [pr(M.hip[k])[0] + 40, pr(M.hip[k])[1] + 34], joints: [11, 12, 13, 14, 15, 16, 23, 24].filter(on).map(j => [j, ...P(j)]), lines: BONE.filter(([a, b]) => b < 25 && on(a) && on(b)).map(([a, b]) => [P(a), P(b)]).concat([[neck, pr(M.head[k])]]) }); }
     S.band = M.trails.map((t, i) => { const v = S.good.map(r => (r.off ? r.off[i] : NaN)).filter(fin).sort((a, b) => a - b); return !M.dim && v.length > 2 && v[v.length >> 1] < (M.main === 'ball' ? 0.2 : 0.11) ? clamp(0.045 * t.size * U * S.s, 8, 24) : 0; });   // 길이 고르고 손이 잘 보일 때만 가운데 길을 띠로 보인다
-    S.spot = placeBadges(F, { left: mx - 26, right: W - mx + 26, top: YV, foot: S.rule - 90 });
+    S.spot = old || []; if (!old) placeBadges(F, { left: mx - 26, right: W - mx + 26, top: YV, foot: S.rule - 90 }).forEach((o, i) => { S.spot[ka - S.k0 + i] = o; });
+    if (!old && only == null) { M.spots = M.spots || new Map(); if (M.spots.size > 3) M.spots.delete(M.spots.keys().next().value); M.spots.set(key, S.spot); }   // 한 세트를 푸는 데 몇 초가 걸린다. 말 · 무게만 바꾸거나 저장 화면을 다시 만들 때는 다시 풀지 않는다
   }
   function mid2(a, b) { return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
   function ringOf(S) { return S.mode === 'ball' ? S.M.R * U * S.s + 7 : Math.max(24, 0.2 * S.M.T * U * S.s); }
@@ -133,7 +136,7 @@ export function makeFree(video, sets0, getImg, { lang = 'en', W = 912, top = 14,
         let to = null; for (const s of [away, -away]) { const X0 = hot.p[0] + s * (R + 14), a = s > 0 ? X0 : X0 - w; if (a < 8 || a + w > W - 8) continue; const gap = Math.min(...pads.map(([px, py, hx, hy]) => Math.max(Math.abs(a + w / 2 - px) - hx - w / 2, Math.abs(Y0 - 14 - py) - hy - 18))); if (!to || (to.gap < 6 && gap > to.gap)) to = { s, X0, gap }; }
         if (to) { x.save(); x.globalAlpha = hot.on * clamp(v / 0.6 - 0.4) * clamp(to.gap / 14); const g = to.s > 0, dw = digits(x, str, to.X0 + (g ? 0 : -44), Y0, 40, 700, '#fff', g ? 'left' : 'right', 7); edge(x, 'm/s', g ? to.X0 + dw + 5 : to.X0, Y0, 26, g ? 'left' : 'right'); x.restore(); }
       }
-      if (r.mid && S.good.length > 2 && S.band.some(Boolean)) { const w = (font(x, T.own, 28, 600), x.measureText(T.own).width), near = Math.min(...mains.map(o => Math.hypot(Math.max(0, W - mx - w - o.p[0]), YV + 32 - o.p[1]))); x.save(); x.globalAlpha = clamp((near - R - 20) / 30); edge(x, T.own, W - mx, YV + 42, 28, 'right'); x.restore(); }
+      if (r.mid && S.good.length > 2 && S.band.some(Boolean)) { const wc = M.side ? -1e4 : pr([S.cx, 0])[0] + 14 + (font(x, T.centre, 29, 600), x.measureText(T.centre).width), w = (font(x, T.own, 28, 600), x.measureText(T.own).width), y = YV + (wc + 18 > W - mx - w ? 80 : 42), near = Math.min(...mains.map(o => Math.hypot(Math.max(0, W - mx - w - o.p[0]), y - 10 - o.p[1]))); x.save(); x.globalAlpha = clamp((near - R - 20) / 30); edge(x, T.own, W - mx, y, 28, 'right'); x.restore(); }   // 「중심선」과 부딪히면 한 줄 아래에
       if (still > 0) plate(x, S, k, r, hot, ease(still), p, R);
     }
     x.restore();
@@ -156,7 +159,7 @@ export function makeFree(video, sets0, getImg, { lang = 'en', W = 912, top = 14,
     const title = T.title[ex] || T.title.free; if (KO) { let s = 62; do { x.font = `800 ${s}px ${PT}`; s -= 2; } while (x.measureText(title).width > Lw - 4 && s > 40); x.fillStyle = C.bone; x.textAlign = 'left'; x.fillText(title, Lx - 3, y + 92); } else txt(x, title, Lx - 2, y + 92, 70, 700, C.bone, 'left', Lw - 8);
     txt(x, [T.view[M.view], S.mode === 'ball' || S.mode === 'grip' || S.mode === 'elbow' ? T.mode[S.mode] : T.mode[M.trails.length > 1 ? 'two' : 'one']].join(', '), Lx, y + 134, 30, 500, C.soft, 'left', Lw);
     const has = S.pct != null, num = has ? String(S.pct) : S.reps.length ? String(end > 0 ? S.good.length : past.length) : ''; if (has) { txt(x, '%', Rr, y + 112, 56, 600, C.soft, 'right'); digits(x, num, Rr - 48, y + 112, 148, 700, C.bone, 'right'); txt(x, M.cen.guess ? T.pctR : T.pct, Rx, y + 74, 32, 600, C.bone, 'left', 210); txt(x, end > 0 || !S.reps.length ? T.set : r.gap ? T.rest : T.of(idx + 1, shown.length), Rx, y + 112, 32, 500, C.soft, 'left', 200); }
-    else if (num) { const wu = (font(x, T.unit, 44, 600), x.measureText(T.unit).width); txt(x, T.unit, Rr, y + 112, 44, 600, C.soft, 'right'); digits(x, num, Rr - wu - 10, y + 112, 148, 700, C.bone, 'right'); txt(x, r.gap && end <= 0 ? T.rest : end > 0 ? T.set : T.of(idx + 1, shown.length), Rx, y + 74, 32, 600, C.bone, 'left', 210); txt(x, M.short ? T.need(M.least) : T.nopct, Rx, y + 112, 28, 500, C.soft, 'left', 230); }
+    else if (num) { const wu = (font(x, T.unit, 44, 600), x.measureText(T.unit).width); txt(x, T.unit, Rr, y + 112, 44, 600, C.soft, 'right'); digits(x, num, Rr - wu - 10, y + 112, 148, 700, C.bone, 'right'); txt(x, r.gap && end <= 0 ? T.rest : end > 0 ? T.set : T.of(idx + 1, shown.length), Rx, y + 74, 32, 600, C.bone, 'left', 210); txt(x, M.quiet ? T.quiet : M.short ? T.need(M.least) : T.nopct, Rx, y + 112, 28, 500, C.soft, 'left', 230); }
     else txt(x, T.range, Rx, y + 112, 40, 600, C.bone, 'left', Rr - Rx);
     if (has) { const L = ['axis', 'path', 'rhythm'].map(q => M.cen.comp[q].s), g = 6, w = (232 - 2 * g) / 3; L.forEach((v, i) => { const X = Rr - 232 + i * (w + g); x.fillStyle = 'rgba(255,255,255,.17)'; rr(x, X, y + 124, w, 9, 2.5); x.fill(); x.fillStyle = v > 0.66 ? C.good : v > 0.33 ? C.warn : C.bad; rr(x, X, y + 124, Math.max(6, w * v), 9, 2.5); x.fill(); }); }
     // 지금 빠르기의 눈금
@@ -198,7 +201,7 @@ export function makeFree(video, sets0, getImg, { lang = 'en', W = 912, top = 14,
     const tip = tipAt(S, k, end), tc = tip.s == null ? null : TONE[tip.s], by = y + 708; x.fillStyle = 'rgba(255,255,255,.09)'; rr(x, Lx, by, CW, 50, 6); x.fill(); if (tc) { x.save(); rr(x, Lx, by, CW, 50, 6); x.clip(); x.fillStyle = tc; x.fillRect(Lx, by, 5, 50); x.restore(); x.beginPath(); x.arc(Lx + 27, by + 25, 8, 0, 7); x.fillStyle = tc; x.fill(); } txt(x, tip.t, Lx + (tc ? 48 : 18), by + 36, 36, 600, C.bone, 'left', CW - (tc ? 62 : 36)); x.restore();
   };
   const tipAt = (S, k, end) => {
-    const M = S.M; if (!S.even) return { t: T.only, s: null }; if (end > 0) return M.fix ? { t: T.next[M.fix.q], s: 1 } : { t: T.allsame, s: 2 };
+    const M = S.M; if (!S.even) return { t: T.only, s: null }; if (end > 0) return M.fix ? { t: T.next[M.fix.q], s: 1 } : M.allEven ? { t: T.allsame, s: 2 } : { t: S.good.length > 2 ? T.mostly : T.P.fewH(M.need), s: null };
     const r = faceAt(S, k); if (r.gap || !over(r, k)) return { t: T.cue, s: null }; const bad = EVEN.filter(q => r.c[q].s != null && r.c[q].s < 2).sort((a, b) => r.c[b].from - r.c[a].from)[0], n = numOf(S, r); return bad ? { t: d_(T.tip[bad](n, bad === 'path' ? r.v.path * M.trails[0].size * M.cm : r.v[bad], r.c[bad].m)), s: r.c[bad].s } : { t: T.clean(n), s: 2 };
   };
 

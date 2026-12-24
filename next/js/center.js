@@ -2,7 +2,7 @@
 // 중심화 = 세 가지를 함께 본 값(기하평균): 축(몸 가운데가 제자리에 있나) · 궤적(한 회 한 회가 같은 길을 가나) · 리듬(같은 박자로 이어지나).
 // 손목 점만 본다. 방망이 자체는 재지 못한다. 2D 화면에서 어림한 값이고, 건강이나 부상을 판단하지 않는다.
 // 100%의 기준은 힘의집 시연 영상에서 잰 값이다(아래 REF, 임시 기준). 기준이 바뀌면 STANDARD 이름도 바꾼다.
-import { FPS, ok, mid, mean, median, quantile, fillGaps, detrend, movavg, period, analyze } from './metrics.js?v=11';
+import { FPS, ok, mid, mean, median, quantile, fillGaps, detrend, movavg, period, analyze } from './metrics.js?v=12';
 
 export const STANDARD = 'himuzip-2026.12a';
 export const MIN_REPS = 8;      // 이보다 적으면 %를 내지 않는다(연습 기록)
@@ -232,7 +232,7 @@ function axisOf(an, EV) {
 }
 
 // 따라갈 점 고르기: 손목이 내내 보이면 손목, 아니면 팔꿈치. 두 손이 한 도구를 같이 잡았으면 그 가운데 한 점
-function armsOf(an) {
+export function armsOf(an) {
   const W = { l: track(an, 15), r: track(an, 16) }, E = { l: track(an, 13), r: track(an, 14) };
   const wOK = s => cover(W[s]) >= 0.8, eOK = s => cover(E[s]) >= 0.6;
   const act = ['l', 'r'].filter(s => (eOK(s) && sizeOf(E[s]) >= JOINT.elbow.still) || (wOK(s) && sizeOf(W[s]) >= JOINT.wrist.still));
@@ -243,6 +243,8 @@ function armsOf(an) {
   if (joint === 'wrist' && tracks.length === 2) { const G = gripTrack(W.l, W.r); if (G) tracks = [{ name: 'grip', joint, P: G }]; }
   return { reason: tracks.length ? '' : 'hidden', seen, joint, tracks };
 }
+// 쉬지 않고 이어진 가장 긴 줄. H = 회마다 { a, b }(장). 앞 회의 끝에서 바로 이어지지 않으면 그 사이에 쉰 것이다
+export const unbroken = H => { const L = []; for (const h of H) { const p = L[L.length - 1]; if (p && h.a - p[p.length - 1].b <= 1) p.push(h); else L.push([h]); } return L.sort((a, b) => b.length - a.length)[0] || []; };
 const score = (comp) => (['axis', 'path', 'rhythm'].every(k => fin(comp[k].s)) ? 100 * Math.exp(['axis', 'path', 'rhythm'].reduce((s, k) => s + W8[k] * Math.log(Math.max(0.02, comp[k].s)), 0)) : NaN);
 
 // ---------- 어림값: 회 수가 모자란 영상 ----------
@@ -265,7 +267,7 @@ export function rough(an, segs, ex = 'free') {
   return { n: segs.length, comp, pctRaw, pct: fin(pctRaw) ? clamp(Math.round(pctRaw / STEP) * STEP, 0, ROUGH_TOP) : null };
 }
 
-// 결과 화면에 적는 중심화 { pct, guess(어림인가), n, comp }: 회가 넉넉하면 아래 centering의 값, 모자라면 어림값. 못 내면 null
+// 결과 화면에 적는 중심화 { pct, guess(어림인가), n, run(쉬지 않고 이어진 회), comp }: 회가 넉넉하면 아래 centering의 값, 모자라면 어림값. 못 내면 null
 export const TOP = 99;   // 다 찼다고 하지 않는다
 export function centred(C, an, segs, ex) {
   if (C && C.ok && C.pct != null) return { pct: Math.min(TOP, C.pct), guess: false, n: segs.length, comp: C.comp };
@@ -275,11 +277,12 @@ export function centred(C, an, segs, ex) {
 export function ofSwings(sets, ex = 'mace') {
   const L = sets.map(({ A }) => {
     const st = Math.max(1, Math.round(A.F / FPS)), fr = []; for (let k = 0; k < A.n; k += st) { const p = Array.from({ length: 33 }, () => [0, 0, 0]); for (const j in A.P[k]) p[j] = [...A.P[k][j], A.arm && A.arm[j] ? A.arm[j][k] : 1]; fr.push({ t: k / A.F, p }); }
-    const an = analyze(fr, 1), H = A.hearts.filter(h => h.whole !== false), segs = H.map(h => ({ t0: h.a / A.F, t1: h.b / A.F, side: A.alt ? Math.sign(h.dir) : 1 })); if (segs.length < 3) return null;
+    const an = analyze(fr, 1), ok1 = h => h.whole !== false, segs = A.hearts.filter(ok1).map(h => ({ t0: h.a / A.F, t1: h.b / A.F, side: A.alt ? Math.sign(h.dir) : 1 })), H = unbroken(A.hearts).filter(ok1); if (segs.length < 3) return null; if (!H.length) return rest1(null);
+    function rest1(C) { const q = centred(C, an, segs, ex); if (q) q.run = H.length; return q; }
     const one = A.alt ? H.filter(h => (h.dir > 0) === (H[0].dir > 0)) : H, end = H[H.length - 1], cuts = one.map(h => h.a / A.F).concat(A.alt && one[one.length - 1] === end ? [] : [end.b / A.F]);
-    return centred(cuts.length > needReps(median(cuts.slice(1).map((c, i) => c - cuts[i]))) ? centering(an, { ex, cuts }) : null, an, segs, ex);
+    return rest1(cuts.length > needReps(median(cuts.slice(1).map((c, i) => c - cuts[i]))) ? centering(an, { ex, cuts }) : null);
   }).filter(Boolean), n = L.reduce((s, q) => s + q.n, 0); if (!n) return null;
-  const avg = f => L.reduce((s, q) => s + q.n * f(q), 0) / n; return { pct: Math.round(avg(q => q.pct) / STEP) * STEP || 0, guess: L.some(q => q.guess), n, run: Math.max(...L.map(q => q.n)), comp: Object.fromEntries(['axis', 'path', 'rhythm'].map(k => [k, { s: avg(q => q.comp[k].s) }])) };
+  const avg = f => L.reduce((s, q) => s + q.n * f(q), 0) / n; return { pct: Math.round(avg(q => q.pct) / STEP) * STEP || 0, guess: L.some(q => q.guess), n, run: Math.max(...L.map(q => q.run)), comp: Object.fromEntries(['axis', 'path', 'rhythm'].map(k => [k, { s: avg(q => q.comp[k].s) }])) };
 }
 
 // ---------- 합치기 ----------

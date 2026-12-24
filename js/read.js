@@ -1,9 +1,9 @@
 // read.js — 메이스벨 영상 한 편을 받아 스스로 읽는다: 훑기(장면이 바뀌는 곳 · 온몸이 보이는 곳) → 잴 곳 고르기 → 장마다 관절과 방망이 끝 찾기.
 // 같은 영상이면 같은 결과가 나오게 영상을 틀어 놓고 따라가지 않고, 1/30초 자리마다 그 장면으로 옮겨서 본다.
-import { newPose, toP, toW, seekTo, shown, Stop } from './extract.js?v=11';
-import { sideFlips, swapSides } from './metrics.js?v=11';
-import { W0, NA, NR, S1, NG, toLin, background, foreground, pack, unpack, integral, emit, viterbi, velOf, refine, radius } from './track.js?v=11';
-import { swings } from './swing.js?v=11';
+import { newPose, toP, toW, seekTo, shown, Stop } from './extract.js?v=12';
+import { sideFlips, swapSides } from './metrics.js?v=12';
+import { W0, NA, NR, S1, NG, toLin, background, foreground, pack, unpack, integral, emit, viterbi, velOf, refine, radius } from './track.js?v=12';
+import { swings } from './swing.js?v=12';
 
 export const RATE = 30;                // 1초에 30장씩 잰다
 export const MAX_SCAN = 90, MAX_READ = 30;   // 훑는 길이 · 장마다 재는 길이의 한도(초)
@@ -11,10 +11,10 @@ const LEAST = 3;                      // 처음부터 끝까지 보인 스윙이
 export class Slow extends Error {}    // 장면 하나 옮기는 데 너무 오래 걸리는 영상
 // 느린 휴대폰에서는 재는 길이를 줄인다(재는 꼼꼼함은 그대로). ms = 훑을 때 잰 한 장의 시간, was = 이 기기가 지난번에 쓴 길이
 const LEVEL = [MAX_READ, 20, 12], WAIT = 90e3;
-export function reach(ms, was = 0) {
-  const need = sec => ms * RATE * sec, i = LEVEL.indexOf(was);
-  if (i >= 0 && need(was) < 1.5 * WAIT && (!i || need(LEVEL[i - 1]) > 0.7 * WAIT)) return was;   // 잴 때마다 길이가 바뀌지 않게
-  return LEVEL.find(sec => need(sec) <= WAIT) || LEVEL[LEVEL.length - 1];
+export function reach(ms, was = 0, L = LEVEL, wait = WAIT) {
+  const need = sec => ms * RATE * sec, i = L.indexOf(was);
+  if (i >= 0 && need(was) < 1.5 * wait && (!i || need(L[i - 1]) > 0.7 * wait)) return was;   // 잴 때마다 길이가 바뀌지 않게
+  return L.find(sec => need(sec) <= wait) || L[L.length - 1];
 }
 const sorted = a => a.slice().sort((x, y) => x - y);
 const med = a => { a = sorted(a); return a.length ? a[a.length >> 1] : NaN; };

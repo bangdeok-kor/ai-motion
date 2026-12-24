@@ -38,5 +38,7 @@ export function beats(P, on, sho, hip, T, F) {
   const next = (o, way) => { let q = null, w = 9; for (const t of left) { const g = way * (t.s - o.s) / one; if (g < 0.6 || g > 1.45 || !fits(t) || (two === 'mirror' && t.side === o.side)) continue; const e = t.v + 0.8 * Math.abs(g - 1); if (e < w) { w = e; q = t; } } return q; };
   for (;;) { const from = left.filter(fits).sort((a, b) => a.v - b.v)[0]; if (!from) break; const r = [from]; for (const way of [1, -1]) for (let o = from; (o = next(o, way)); ) way > 0 ? r.push(o) : r.unshift(o); const a = r[0].s - 0.6 * one, b = r[r.length - 1].s + 0.6 * one; left = left.filter(o => o.s < a || o.s > b); if (r.length > 1) rows.push(r); }
   const most = Math.max(0, ...rows.map(r => r.length)); if (most < 2) return null; for (let i = rows.length; i--; ) if (rows[i].length < Math.min(3, most)) rows.splice(i, 1); rows.sort((a, b) => a[0].s - b[0].s);
-  return { T: one * st, rows: rows.map(r => r.map(o => o.s * st)), two: !!two, how: two, half, mirror, like: D[P0], turn: P0 * st };
+  // 줄마다 첫 회가 어느 쪽인가(1 = 본과 같은 쪽, -1 = 반대쪽). 쉬었다 다시 시작해도 좌우가 뒤섞이지 않게 한다. 옆모습은 짝수째와 홀수째 가운데 본과 더 닮은 쪽이 1이다
+  const mean = L => L.reduce((a, b) => a + b, 0) / (L.length || 1), sides = rows.map(r => (two === 'mirror' ? r[0].side : two !== 'half' || mean(r.filter((_, i) => i % 2 === 0).map(o => o.v)) <= mean(r.filter((_, i) => i % 2).map(o => o.v)) ? 1 : -1));
+  return { T: one * st, rows: rows.map(r => r.map(o => o.s * st)), sides, two: !!two, how: two, half, mirror, like: D[P0], turn: P0 * st };
 }

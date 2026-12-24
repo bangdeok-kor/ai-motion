@@ -1,5 +1,5 @@
 // pack.js — 결과를 파일로: 숫자 표(CSV)와 예시 데이터(demo/mace.json)를 싸고 푸는 일.
-import { solid } from './solid.js?v=11';
+import { solid } from './solid.js?v=12';
 const f = (v, d) => (Number.isFinite(v) ? v.toFixed(d).replace(/^-(0(?:\.0+)?)$/, '$1') : ''), PH = ['front', 'drop', 'bottom', 'throw'];
 
 // 장마다 한 줄. 못 잰 칸은 비운다. sets = makeCoach(…).sets

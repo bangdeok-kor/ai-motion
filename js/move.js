@@ -1,10 +1,10 @@
 // move.js — 어느 도구를 어느 쪽에서 찍었든 재는 값: 다듬은 관절 · 관절 각도 · 손(또는 도구 끝)이 지나간 길 · 빠르기 · 높이 · 회차 · 「매번 같은가」 여덟 가지.
 // 정답이 있는 운동으로 보지 않는다: 이 사람의 가운데 값에서 회마다 얼마나 벗어났는지만 본다. 화면에 기대지 않는 계산이라 브라우저와 Node에서 같이 돈다.
 // 자리의 단위는 영상 세로 길이 = 1(가로는 asp를 곱해 맞춘다). cm는 키로 어림한다.
-import { fit, angles, swings } from './swing.js?v=11';
-import { analyze } from './metrics.js?v=11';
-import { centering, centred } from './center.js?v=11';
-import { beats } from './beat.js?v=11';
+import { fit, angles, swings } from './swing.js?v=12';
+import { analyze } from './metrics.js?v=12';
+import { centering, centred, armsOf, unbroken } from './center.js?v=12';
+import { beats } from './beat.js?v=12';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), fin = Number.isFinite, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 const sorted = a => a.filter(fin).sort((x, y) => x - y), med = a => { a = sorted(a); return a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : NaN; }, pct = (a, p) => { a = sorted(a); return a.length ? a[Math.round(p * (a.length - 1))] : NaN; };
@@ -14,6 +14,8 @@ const NP = 32;
 function ease(x, w, m, F) { const n = x.length, d = Math.min(n - 1, m + 2); if (d < 1) return fit(x, w, m, F); const flip = (a, b) => a.map((v, i) => 2 * a[i] - b[i]), L = Array.from({ length: d }, (_, i) => d - i), pad = v => [...L.map(i => v[i]), ...v, ...L.map((_, i) => v[n - 2 - i])]; return fit([...L.map(i => flip(x[0], x[i])), ...x, ...L.map((_, i) => flip(x[n - 1], x[n - 2 - i]))], pad(w), m, F).slice(d, d + n); }
 // 도구 끝으로 나눈 스윙 → 한 바퀴가 시작하는 시각들. 좌우를 번갈아 하면 좌우 한 번씩이 한 바퀴다
 function turns(W, t0, F) { const H = W.hearts, L = W.alt ? H.filter(h => (h.dir > 0) === (H[0].dir > 0)) : H, end = H[H.length - 1]; return L.map(h => t0 + h.a / F).concat(W.alt && L[L.length - 1] === end ? [] : [t0 + end.b / F]); }
+// 양 끝에서 잘렸거나 거의 못 본 스윙은 뺀다
+const trim = L => { let a = 0, b = L.length; while (a < b && !L[a].full) a++; while (b > a && !L[b - 1].full) b--; return L.slice(a, b); };
 // 도구 끝이 몸이나 다른 사람에게 가린 잠깐(반 초 안)은 앞뒤의 자리와 빠르기를 이어 메운다. 또렷이 본 장은 그대로 둔다
 function bridge(out, F) {
   const n = out.length, see = out.map(o => o.q > 0.3), B = out.map(o => o.head.slice()), v = (k, d) => { const j = clamp(k + 3 * d, 0, n - 1); return j !== k && see[j] ? [0, 1].map(i => (B[k][i] - B[j][i]) / (k - j)) : null; };
@@ -49,7 +51,7 @@ export function movement(J, { ex = 'free', view = 'front', H = 1.7, stage = null
   const cm = sc * 100, half = J.raw.filter((_, k) => F < 20 || k % 2 === 0).map((p, i) => ({ t: J.t0 + (F < 20 ? i : 2 * i) / F, p })), an = analyze(half, asp);
   // 회 나누기: 도구 끝을 따라갔으면 스윙마다, 아니면 온몸이 같은 모양(번갈아 하면 거울 모양)으로 돌아오는 자리마다. 고르게 이어진 가장 긴 줄로 중심화 %를 잰다
   const tool = !!W && W.hearts.length > 1, B = tool ? null : beats(P, arm, sho, hip, T, F), rows = B ? B.rows : [], alt = tool ? W.alt : !!B && B.two;
-  const run = (rows.slice().sort((a, b) => b.length - a.length)[0] || []).filter((_, i) => !alt || i % 2 === 0), cuts = tool ? (W.hearts.length > 2 ? turns(W, J.t0, F) : null) : run.length > 2 ? run.map(k => J.t0 + k / F) : null;
+  const chain = tool ? trim(unbroken(W.hearts)) : rows.slice().sort((a, b) => b.length - a.length)[0] || [], row = tool ? chain.length : Math.max(0, chain.length - 1), run = tool ? [] : chain.filter((_, i) => !alt || i % 2 === 0), cuts = tool ? (row > 2 ? turns({ ...W, hearts: chain }, J.t0, F) : null) : run.length > 2 ? run.map(k => J.t0 + k / F) : null;   // row = 쉬지 않고 이어진 회
   const C = cuts ? centering(an, { ex, stage, cuts }) : { ok: false, reason: 'few', n: 0, pct: null, comp: {}, reps: [], hands: [] }, one = C.ok && C.mode === 'one';
   const hands = [15, 16].map(j => (arm[j].filter(v => v > 0.5).length > 0.5 * n ? j : 0)).filter(Boolean), gap = med(P.map(p => dist(p[15], p[16]))) / T, both = hands.length === 2 && pct(P.map(p => dist(p[15], p[16])), 0.8) < 0.55 * T;
   // 길: 도구 끝 / 두 손이 같이 쥔 자리 / 두 손 / 보이는 한 손 / 손이 안 보이면 팔꿈치
@@ -60,19 +62,22 @@ export function movement(J, { ex = 'free', view = 'front', H = 1.7, stage = null
   for (const [q, j] of [['knL', 27], ['knR', 28], ['hiL', 25], ['hiR', 26]]) ang[q] = ang[q].map((v, k) => (arm[j][k] > 0.4 ? v : NaN));
   // ── 회차 ──
   const holes = (a, b) => lost.slice(a, b).filter(Boolean).length / Math.max(1, b - a);
-  let reps = tool ? W.hearts.map(h => ({ a: h.a, b: h.b, full: h.full, dir: h.dir })) : rows.flatMap(r => r.slice(1).map((e, i) => ({ a: Math.round(r[i]), b: Math.min(n, Math.round(e)), long: (e - r[i]) / F, full: true, dir: i % 2 ? -1 : 1 })));
+  let reps = tool ? W.hearts.map(h => ({ a: h.a, b: h.b, full: h.full, dir: h.dir })) : rows.flatMap((r, j) => r.slice(1).map((e, i) => ({ a: Math.round(r[i]), b: Math.min(n, Math.round(e)), long: (e - r[i]) / F, full: true, dir: alt ? B.sides[j] * (i % 2 ? -1 : 1) : 1 })));
   reps = reps.filter(r => r.b - r.a > 0.25 * F).map(r => ({ ...r, full: r.full && holes(r.a, r.b) < (tool ? 0.4 : 0.25) })); const good = reps.filter(r => r.full);
   const wide = (X, r, d) => { const v = X.slice(r.a, r.b).map(p => p[d]); return Math.max(...v) - Math.min(...v); }, line32 = (r, t) => Array.from({ length: NP }, (_, i) => { const u = r.a + (r.b - 1 - r.a) * i / (NP - 1), k = Math.floor(u), z = u - k, q = Math.min(n - 1, k + 1), B = main.j === 'ball' ? med(ank.map(p => p[0])) : null, g = k => [t.X[k][0] - (B == null ? sho[k][0] : B), t.X[k][1] - (B == null ? sho[k][1] : 0)], a = g(k), b = g(q); return [a[0] + (b[0] - a[0]) * z, a[1] + (b[1] - a[1]) * z]; });
   for (const r of reps) {
     const s = (X, p) => pct(X.slice(r.a, r.b), p), bend = q => Math.min(...['L', 'R'].map(z => { const v = ang[q + z].slice(r.a, r.b).filter(fin); return v.length > 0.6 * (r.b - r.a) ? pct(v, 0.03) : 999; }));
-    r.fast = r.a; for (let k = r.a; k < r.b; k++) if (sp[k] > sp[r.fast]) r.fast = k; r.top = r.a; for (let k = r.a; k < r.b; k++) if (hgt[k] > hgt[r.top]) r.top = k; r.k = r.fast;
+    r.fast = r.a; for (let k = r.a; k < r.b; k++) if (sp[k] > sp[r.fast]) r.fast = k; r.top = r.a; for (let k = r.a; k < r.b; k++) if (hgt[k] > hgt[r.top]) r.top = k;
+    // 점검마다 그 값이 다 드러난 장: 폭은 두 끝을 다 지난 순간, 기울기는 가장 기운 순간, 박자는 회가 끝난 순간. 길은 아래에서 가장 벗어난 자리로 고친다
+    const late = g => { let a = r.a, b = r.a; for (let k = r.a; k < r.b; k++) { if (g(k) < g(a)) a = k; if (g(k) > g(b)) b = k; } return Math.max(a, b); }, far = X => { const d = wide(X, r, 0) >= wide(X, r, 1) ? 0 : 1; return late(k => X[k][d]); }, big = use.reduce((a, t) => (wide(t.X, r, 0) > wide(a.X, r, 0) ? t : a)); let bow = r.a; for (let k = r.a; k < r.b; k++) if (Math.abs(ang.trunk[k]) > Math.abs(ang.trunk[bow])) bow = k;
+    r.at = { path: r.fast, head: far(head), hips: far(hip), trunk: bow, top: r.top, width: late(k => big.X[k][0]), tempo: r.b - 1, speed: r.fast };
     r.v = { tempo: r.long || (r.b - r.a) / F, path: NaN, top: s(hgt, 0.98), width: Math.max(...use.map(t => wide(t.X, r, 0))) * cm, trunk: s(ang.trunk, 0.97) - s(ang.trunk, 0.03), head: Math.hypot(wide(head, r, 0), wide(head, r, 1)) * cm, hips: Math.hypot(wide(hip, r, 0), wide(hip, r, 1)) * cm, speed: s(sp, 0.97) };
     r.low = { knee: bend('kn'), hip: bend('hi'), elbow: bend('el') };
   }
   const mids = {};
   if (good.length > 1) {
     // 길: 회마다 32점으로 고르게 뽑아 겹치고, 가운데 길에서 벗어난 거리(길 전체 크기 = 1)
-    for (const t of use) for (const S of alt ? [1, -1].map(d => good.filter(r => (r.dir > 0) === (d > 0))) : [good]) { if (S.length < 2) continue; const L = S.map(r => line32(r, t)), m = L[0].map((_, i) => [med(L.map(l => l[i][0])), med(L.map(l => l[i][1]))]); S.forEach((r, i) => { r.off = (r.off || []).concat(L[i].reduce((s, p, q) => s + dist(p, m[q]), 0) / NP / t.size); r.mid = r.mid || []; r.mid.push({ j: t.j, m }); }); }
+    for (const t of use) for (const S of alt ? [1, -1].map(d => good.filter(r => (r.dir > 0) === (d > 0))) : [good]) { if (S.length < 2) continue; const L = S.map(r => line32(r, t)), m = L[0].map((_, i) => [med(L.map(l => l[i][0])), med(L.map(l => l[i][1]))]); S.forEach((r, i) => { r.off = (r.off || []).concat(L[i].reduce((s, p, q) => s + dist(p, m[q]), 0) / NP / t.size); L[i].forEach((p, q) => { const d = dist(p, m[q]) / t.size; if (d > (r.far || 0)) { r.far = d; r.at.path = Math.round(r.a + (r.b - 1 - r.a) * q / (NP - 1)); } }); r.mid = r.mid || []; r.mid.push({ j: t.j, m }); }); }
     for (const r of good) r.v.path = r.off ? r.off.reduce((a, b) => a + b, 0) / r.off.length : NaN;
     for (const q of EVEN) { const m = q === 'path' ? 0 : med(good.map(r => r.v[q])); mids[q] = m; }
   }
@@ -83,11 +88,13 @@ export function movement(J, { ex = 'free', view = 'front', H = 1.7, stage = null
   for (const r of reps) { r.c = {}; for (const q of EVEN) { const m = own(r, q), { rel, more } = SAME[q], lim = SAME[q].lim.map((x, i) => loose(q) * (more && fin(m) ? Math.max(x, more[i] * Math.abs(m)) : x)), v = r.v[q], d = rel ? (v - m) / m : v - m, ok = r.full && fin(d); r.c[q] = { v, m, d, s: ok ? (Math.abs(d) <= lim[0] ? 2 : Math.abs(d) <= lim[1] ? 1 : 0) : null, from: Math.abs(d) / lim[0] }; } }
   // 다음엔 이것 하나: 가장 자주 · 가장 크게 벗어난 것. 셋은 되어야 견준다
   let fix = null; if (good.length > 2) for (const q of EVEN) { if (dim && (q === 'width' || q === 'speed')) continue; const v = good.map(r => Math.min(3, r.c[q].from)).filter(fin), s = v.reduce((a, b) => a + b, 0) / v.length, bad = good.filter(r => r.c[q].s != null && r.c[q].s < 2); if (bad.length && (!fix || s > fix.s)) fix = { q, s, n: bad.length, of: good.length, lo: Math.min(...good.map(r => r.v[q])), hi: Math.max(...good.map(r => r.v[q])), mid: mids[q], worst: bad.reduce((a, r) => (r.c[q].from > a.c[q].from ? r : a)) }; }
+  if (fix) fix.k = fix.worst.at[fix.q];   // 가장 벗어난 회에서 그 점검이 드러난 장
+  const allEven = good.length > 2 && good.every(r => EVEN.every(q => r.c[q].s == null || r.c[q].s === 2));   // 여덟 가지에 다른 색이 하나도 없다
   // 관절마다 움직인 폭. 가장 많이 움직인 관절에 각도를 적는다
   const span = {}; for (const q of ['el', 'sh', 'kn', 'hi']) for (const z of ['L', 'R']) { const v = ang[q + z].filter(fin); span[q + z] = v.length > 0.35 * n ? [pct(v, 0.03), pct(v, 0.97)] : [NaN, NaN]; } span.trunk = [pct(ang.trunk, 0.03), pct(ang.trunk, 0.97)]; span.sho = [pct(ang.sho, 0.03), pct(ang.sho, 0.97)]; span.hip = [pct(ang.hip, 0.03), pct(ang.hip, 0.97)];
   // 체감 무게: 앞 · 뒤에서 찍은 메이스벨에서 도구 끝이 또렷이 보이는 순간만. 몸에 가린 순간은 비운다
   const felt = W && !side ? W.load.map((v, k) => { let q = 1; for (let i = Math.max(0, k - f(0.1)); i <= Math.min(n - 1, k + f(0.1)); i++) q = Math.min(q, W.q[i]); return q > 0.35 && v < 9 ? v : NaN; }) : null;
-  const cen = centred(C, an, good.map(r => ({ t0: J.t0 + r.a / F, t1: J.t0 + r.b / F, side: alt ? Math.sign(r.dir) : 1 })), ex);   // 회가 모자라면 어림값
+  const cen = centred(C, an, good.map(r => ({ t0: J.t0 + r.a / F, t1: J.t0 + r.b / F, side: alt ? Math.sign(r.dir) : 1 })), ex), arms = armsOf(an); if (cen) cen.run = row;   // 회가 모자라면 어림값
   const need = (C.need || (B && B.turn / F >= 2.5 ? 6 : 8)) * (alt ? 2 : 1);   // 번갈아 하면 스윙마다 센다. 중심화 %는 좌우 한 번씩을 한 바퀴로 본다
-  return { F, n, i0, i1, t0: J.t0, an, cen, need, least: alt ? 4 : 3, short: good.length < (alt ? 4 : 3), asp, sc, cm, T, H, legs, square, side, view: seenView, turned: seenView !== view, alt, B, P, arm, head, sho, hip, ank, ang, span, trails: use, main: main.j, sp, hgt, felt, pull: W && W.pull, R: J.R, W, reps, good, mids, fix, C, one, both, dim, sight, gap, lost, enough: C.ok && C.pct != null };
+  return { F, n, i0, i1, t0: J.t0, an, cen, need, least: alt ? 4 : 3, short: good.length < (alt ? 4 : 3), asp, sc, cm, T, H, legs, square, side, view: seenView, turned: seenView !== view, alt, B, P, arm, head, sho, hip, ank, ang, span, trails: use, allEven, quiet: !cen && arms.reason === 'still', by: arms.joint, main: main.j, sp, hgt, felt, pull: W && W.pull, R: J.R, W, reps, good, mids, fix, C, one, both, dim, sight, gap, lost, enough: C.ok && C.pct != null };
 }

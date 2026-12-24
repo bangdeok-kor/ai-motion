@@ -4,36 +4,36 @@
 //   나머지 모두(다른 도구 · 앞과 옆 · 손에 들고 찍은 영상 · 사람이 많은 곳) = follow.js + move.js: 회마다 같은지를 자기 가운데 값과 견준다
 // 첫 길로 못 읽은 메이스벨도 둘째 길로 읽는다. 사람이 3초 넘게 보이면 빈손으로 돌려보내지 않는다.
 // 영상은 이 기기 밖으로 나가지 않는다(서버 없음, index.html의 보안 규칙이 바깥 연결도 막는다). 기록도 이 기기(localStorage)에만 남긴다.
-import { swapSides } from './metrics.js?v=11';
-import { warm, peek, seekTo, shown, able, arrived, Stop } from './extract.js?v=11';
-import { NOISE, STANDARD } from './center.js?v=11';
-import { logPlot } from './draw.js?v=11';
-import { drumPlan, schedule, renderMusic, renderBeats, drummer, STEP_UP } from './music.js?v=11';
-import { reelPlan, fullBeats, strobeScene, nameCard, TAIL } from './reel.js?v=11';
-import { canFilm, makeFilm } from './mp4.js?v=11';
-import { texts, pickLang, nf, LANGS } from './i18n.js?v=11';
-import { read, Slow } from './read.js?v=11';
-import { hunt, span, sway, trace } from './follow.js?v=11';
-import { movement } from './move.js?v=11';
-import { wordsFor } from './freewords.js?v=11';
-import { makeCoach } from './coach.js?v=11';
-import { coachView, fontsReady } from './coachview.js?v=11';
-import { calm } from './player.js?v=11';
-import { playOpening } from './player.js?v=11';
-import { depths, solid } from './solid.js?v=11';
-import { cutout, poster, pickSwing } from './strobe.js?v=11';
-import { makeHero } from './hero.js?v=11';
-import { arcx } from './arcx.js?v=11';
-import { crowd, watcher } from './watch.js?v=11';
-import { coachCSV, freeCSV, unpackSet } from './pack.js?v=11';
-import { PAGE, FILM } from './words.js?v=11';
-import { CHECKS, toFix } from './grade.js?v=11';
-import { fixPlan, grab } from './fixpic.js?v=11';
-import { EMBED, BACK, preset, tell } from './embed.js?v=11';
+import { swapSides } from './metrics.js?v=12';
+import { warm, peek, seekTo, shown, able, arrived, Stop } from './extract.js?v=12';
+import { NOISE, STANDARD } from './center.js?v=12';
+import { logPlot } from './draw.js?v=12';
+import { drumPlan, schedule, renderMusic, renderBeats, drummer, STEP_UP } from './music.js?v=12';
+import { reelPlan, fullBeats, strobeScene, nameCard, TAIL } from './reel.js?v=12';
+import { canFilm, makeFilm } from './mp4.js?v=12';
+import { texts, pickLang, nf, LANGS } from './i18n.js?v=12';
+import { read, reach, Slow } from './read.js?v=12';
+import { hunt, span, sway, trace } from './follow.js?v=12';
+import { movement } from './move.js?v=12';
+import { wordsFor } from './freewords.js?v=12';
+import { makeCoach } from './coach.js?v=12';
+import { coachView, fontsReady } from './coachview.js?v=12';
+import { calm } from './player.js?v=12';
+import { playOpening } from './player.js?v=12';
+import { depths, solid } from './solid.js?v=12';
+import { cutout, poster, pickSwing } from './strobe.js?v=12';
+import { makeHero } from './hero.js?v=12';
+import { arcx } from './arcx.js?v=12';
+import { crowd, watcher } from './watch.js?v=12';
+import { coachCSV, freeCSV, unpackSet } from './pack.js?v=12';
+import { PAGE, FILM } from './words.js?v=12';
+import { CHECKS, toFix } from './grade.js?v=12';
+import { fixPlan, grab } from './fixpic.js?v=12';
+import { EMBED, BACK, preset, tell } from './embed.js?v=12';
 
 const TAKE_S = 30, TAKE8 = 15, COUNT_S = 10, LEN = { min: 4, max: 90 };   // 찍는 길이(되풀이를 세는 도구 · 뒤에서 찍은 메이스벨) · 세기 · 받는 영상의 길이(초)
-const ENG8 = 'v9.0', STD8 = 'himuzip-mace-2026.12', NOISE8 = 5, ENG = 'v11.0';   // 스윙 점수의 엔진 판 · 기준 · 비슷함의 폭, 중심화 %의 엔진 판
-const WIN = { tool: [12, 24], hand: [14, 30] }, SHAKE = 3;   // 한 번에 재는 토막의 가장 짧은 · 가장 긴 길이(초) · 휴대폰이 움직였다고 보는 어긋남(가로 320 그림의 px)
+const ENG8 = 'v9.0', STD8 = 'himuzip-mace-2026.12', NOISE8 = 5, ENG = 'v12.0';   // 스윙 점수의 엔진 판 · 기준 · 비슷함의 폭, 중심화 %의 엔진 판
+const WIN = { tool: [[24, 17, 12], 8e4], hand: [[30, 21, 14], 7e4] }, SHAKE = 3;   // 한 번에 재는 토막의 길이(초) 셋과 읽는 데 써도 될 시간(ms) · 휴대폰이 움직였다고 보는 어긋남(가로 320 그림의 px)
 const SOURCE_URL = 'https://github.com/bangdeok-kor/ai-motion';   // 소스 코드(공개 저장소)
 const EXS = ['mace', 'cbell', 'meel', 'iclub', 'free'];
 const KEY_SET = 'aiMotionSet.v1', KEY_LOG = 'aiMotionLog.v1', KEY_DRUM = 'aiMotionDrum.v1';
@@ -71,11 +71,11 @@ let aborted = false, wake = null, devOpts = null, isDemo = false;
 let shot = null, shotBlob = null, shotUrl = '', pic = '', filmKind = 'short';   // 연속 사진(strobe.js) · 저장 창에서 고른 그림 · 만든 영상이 짧은 것인가(short) 세트 전부인가(full)
 let cardBlob = null, cardUrl = '', videoBlob = null, outUrl = '', mimeUsed = '', stamp = '';
 let msgKey = '', msgArgs = [], iabApp = '', vsText = '';
-let oneQ = '', oneFree = false, oneWas = null;   // 이번에 고치기로 한 점검(찍는 화면에 적어 둔다)과 그 점검이 어느 화면 것인가 · 지난번에 꼽은 하나가 이번에 어떻게 됐나 { q, a, b }
+let oneQ = '', oneFree = false, oneFor = '', oneWas = null;   // 이번에 고치기로 한 점검(찍는 화면에 적어 둔다) · 그 점검이 어느 화면, 어느 도구 · 방향의 것인가 · 지난번에 꼽은 하나가 이번에 어떻게 됐나 { q, a, b }
 let entry = null;   // 지금 보는 결과로 남긴 기록(무게를 고치면 여기도 고친다)
 const isCoach = o => o.ex === 'mace' && o.view === 'back';   // 뒤에서 찍은 메이스벨만 스윙 점수를 매긴다
 const view = coachView(v, { kg: d => { const k = kgStep(d, take.kg); take.kg = k; videoBlob = null; if (!isDemo) logKg(k); view.set({ kg: k }); if (isDemo) $('ckDemo').textContent = tx.demoKg(k || 8); drawShot().catch(e => dlog('shot', e)); }, seen: () => { if (!set.seen) { set.seen = 1; store(KEY_SET, set); } },
-  again: q => { ensureAudio(); gen++; mode = 'cam'; drumN = 0; oneQ = q; oneFree = !!(view.C && view.C.free); if (take && !isDemo) { set.ex = take.ex; set.view = take.view; } openCam(); },
+  again: q => { ensureAudio(); gen++; mode = 'cam'; drumN = 0; oneQ = q; oneFree = !!(view.C && view.C.free); if (take && !isDemo) { set.ex = take.ex; set.view = take.view; } oneFor = set.ex + set.view; openCam(); },
   sure: () => { if (busy || !file) return; take = { ...take, sure: true }; run(); } });   // 뒤에서 찍은 것이 맞다: 앞뒤를 묻지 않고 다시 읽는다
 
 // ---------- 소리(Web Audio). 휴대폰은 누른 순간에만 소리를 켤 수 있어서 단추마다 깨운다 ----------
@@ -112,7 +112,7 @@ function applyText() {
 }
 arcx($('arcx'), { calm: calm() });   // 첫 화면 맨 위: ArcX가 0에서 99%까지 차오른다
 // 그 아래 메이스벨 칸에서 움직이는 방망이: 화면이 다 뜨고 한가할 때 불러온다
-const stageHero = makeHero($('hero'), new URL('../demo/mace.json?v=11', import.meta.url), calm(), () => drawMine());
+const stageHero = makeHero($('hero'), new URL('../demo/mace.json?v=12', import.meta.url), calm(), () => drawMine());
 // 그 옆의 숫자: 이 스윙에서 가장 무거울 때 × 내 메이스벨. 여기서 고른 무게는 다음 화면으로 이어진다
 let mineKg = set.kg.mace >= 3 && set.kg.mace <= 12 ? Math.round(set.kg.mace) : 8;
 function drawMine() { $('mineKg').textContent = `${mineKg} kg`; $('mineN').textContent = String(Math.round(stageHero.peak * mineKg)); $('mineDown').disabled = mineKg <= 3; $('mineUp').disabled = mineKg >= 12; }
@@ -180,7 +180,7 @@ function kgStep(dir, from) {
   let k = from == null ? kgNow() : +from || 0;
   const st = (dir > 0 ? k >= 5 : k > 5) ? 1 : 0.5;
   k = !k && dir > 0 && set.ex === 'mace' ? 4 : clamp(Math.round((k + dir * st) * 2) / 2, 0, 100);
-  set.kg[from == null ? set.ex : take.ex] = k; store(KEY_SET, set); if (screen === 'setup') drawSetup();
+  if (from == null || !isDemo) { set.kg[from == null ? set.ex : take.ex] = k; store(KEY_SET, set); } if (screen === 'setup') drawSetup();   // 예시에서 바꾼 무게는 내 무게로 남기지 않는다
   return k;
 }
 const KGS = [4, 6, 8, 10, 12]; let kgOpen = false;   // 메이스벨: 많이 쓰는 다섯 + 다른 무게(단추로 맞춘다) + 모름(0). 아직 고르지 않았으면 값이 없다
@@ -216,7 +216,7 @@ function drawSetup() {
   $('kgLab').textContent = c8 ? tx.kgQ : tx.kgLabel; $('kgStepper').hidden = c8 && !odd; $('kgChips').hidden = !c8;
   if (c8) $('kgChips').replaceChildren(...[...KGS.map(q => [`${q} kg`, !odd && k8 === q, () => pickKg(q)]), [tx.kgOther, odd, () => { if (!(k8 > 0)) set.kg.mace = 8; kgOpen = true; store(KEY_SET, set); drawSetup(); }], [tx.kgNone, !odd && k8 === 0, () => pickKg(0)]].map(([s, on, f]) => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: s }); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(on)); b.addEventListener('click', f); return b; }));
   $('kgHint').textContent = c8 ? tx.kgHint8 : tx.kgHint; $('kgHint').classList.remove('ask');
-  $('cmVal').textContent = `${set.cm} cm`;
+  $('cmVal').textContent = `${set.cm} cm`; $('cmHint').textContent = c8 ? tx.cmHint : tx.cmHint0;   // 손에 걸리는 무게는 메이스벨에서만 계산한다
 }
 
 // ---------- 지난 기록(이 기기에만) ----------
@@ -226,8 +226,8 @@ const sameCond = (a, b) => !a.kind && a.ex === b.ex && a.view === b.view && a.jo
 function logFree() {
   entry = null; vsText = ''; oneWas = null; if (isDemo) return;
   const S = view.C.sets[0], M = S.M, R = M.C, r = x => (fin(x) ? Math.round(x * 100) : null), c = M.cen ? M.cen.comp : { axis: {}, path: {}, rhythm: {} }, f = (x, d) => (fin(x) ? +x.toFixed(d) : null);
-  const e = { at: Date.now(), ex: take.ex, kg: take.kg, cm: take.cm, view: M.view, joint: S.mode, pct: M.cen && !M.cen.guess ? M.cen.pct : null, est: M.cen && M.cen.guess ? M.cen.pct : null, n: S.reps.length, per: R.ok ? f(R.period, 2) : null, rep: f(S.G.med.tempo, 2), top: f(S.peak, 2),
-    axis: r(c.axis.s), path: r(c.path.s), rhythm: r(c.rhythm.s), drum: take.drum ? take.drum.n : 0, std: STANDARD, eng: ENG, how: take.how };
+  const e = { at: Date.now(), ex: take.ex, kg: take.kg, cm: take.cm, view: M.view, joint: S.mode, pct: M.cen && !M.cen.guess ? M.cen.pct : null, est: M.cen && M.cen.guess ? M.cen.pct : null, n: S.reps.length, per: R.ok ? f(R.period, 2) : f(S.G.med.tempo * (M.alt ? 2 : 1), 2), rep: f(S.G.med.tempo, 2), top: f(S.peak, 2),
+    axis: r(c.axis.s), path: r(c.path.s), rhythm: r(c.rhythm.s), alt: !!M.alt, drum: take.drum ? take.drum.n : 0, std: STANDARD, eng: ENG, how: take.how };   // per = 한 바퀴(좌우를 번갈아 하면 좌우 한 번씩), rep = 한 회
   if (e.n > 1) {
     const a = logAll();
     if (e.pct != null) {   // 지난번 대비: 같은 조건(도구 · 방향 · 따라간 곳 · 기준 · 엔진 판)의 바로 앞 기록과만 견준다. NOISE 안쪽 차이는 「비슷함」
@@ -247,7 +247,7 @@ function vsLine() {
 function logCoach() {
   entry = null; if (isDemo) return;
   const C = view.C, a = logAll(), top = view.heavy(), score = view.average();
-  const e = { at: Date.now(), kind: 'coach', ex: take.ex, kg: take.kg, cm: take.cm, view: take.view, score, n: C.total, per: +view.tempo().toFixed(2), sets: C.sets.map(S => `${S.A.one ? 1 : 2}${S.A.alt ? 'a' : 'o'}`).join('+'), load: top ? +top.v.toFixed(3) : null, drum: take.drum ? take.drum.n : 0, std: STD8, eng: ENG8, how: take.how, one: view.one(), miss: view.miss(), cen: view.cen ? view.cen.pct : null, rough: view.cen ? view.cen.guess : null };
+  const e = { at: Date.now(), kind: 'coach', ex: take.ex, kg: take.kg, cm: take.cm, view: take.view, score, n: C.total, per: +view.tempo().toFixed(2), sets: C.sets.map(S => `${S.A.one ? 1 : 2}${S.A.alt ? 'a' : 'o'}`).join('+'), load: top ? +top.v.toFixed(3) : null, alt: C.sets.some(S => S.A.alt), drum: take.drum ? take.drum.n : 0, std: STD8, eng: ENG8, how: take.how, one: view.one(), miss: view.miss(), cen: view.cen ? view.cen.pct : null, rough: view.cen ? view.cen.guess : null };
   const last = a.slice().reverse().find(x => x.kind === 'coach' && x.miss && x.ex === e.ex && x.std === e.std && x.eng === e.eng), w = last && last.one; oneWas = w && last.miss[w] > 0 && e.miss[w] != null ? { q: w, a: last.miss[w], an: last.n, b: e.miss[w], bn: e.n } : null;
   const prev = a.slice().reverse().find(x => x.kind === 'coach' && x.ex === e.ex && x.sets === e.sets && !!x.drum === !!e.drum && x.std === e.std && x.eng === e.eng), d = prev ? score - prev.score : 0;
   vsText = !prev ? (a.some(x => x.kind === 'coach') ? 'first' : '') : Math.abs(d) < NOISE8 ? 'same' : d > 0 ? `up:${d}` : `down:${-d}`;
@@ -266,8 +266,8 @@ const lum = Object.assign(document.createElement('canvas'), { width: 16, height:
 function drawCamText() {
   for (const s of $('chk').children) s.textContent = tx.chk[s.dataset.k];
   $('recBtn').textContent = camState === 'idle' ? tx.recStart : camState === 'count' ? tx.cancel : tx.recStop;
-  const one = oneQ && (oneFree ? wordsFor(lang).P : PAGE[lang]).fix[oneQ];
-  $('camNote').textContent = drumN ? tx.drumNote : one ? `${PAGE[lang].oneL('')}: ${one[0]}` : isCoach(set) ? tx.recNote8 : tx.recNote;
+  const one = oneQ && oneFor === set.ex + set.view && (oneFree ? wordsFor(lang).P : PAGE[lang]).fix[oneQ];
+  $('camNote').textContent = drumN ? tx.drumNote(drumMine().alt) : one ? `${PAGE[lang].oneL('')}: ${one[0]}` : isCoach(set) ? tx.recNote8 : tx.recNote;
   $('camBeats').hidden = !(drumN && camState === 'rec');
   $('camFlip').hidden = camState !== 'idle';
   $('chk').hidden = camState === 'rec' || camState === 'stop';   // 찍는 동안은 검사를 멈추니 표시도 내린다
@@ -372,7 +372,7 @@ async function startTake() {
   // 북소리: 곡을 예약하고, 곡이 스피커에서 나오기 시작한 때를 영상 시각으로 적어 둔다
   let plan = null, m0 = 0, len = (devOpts && devOpts.take) || (isCoach(set) ? TAKE8 : TAKE_S);
   if (drumN && ac) {
-    plan = drumPlan(drumN, drumOwn());
+    plan = drumPlan(drumN, drumMine().own);
     const sch = schedule(ac, ac.destination, plan, ac.currentTime + 0.4, { count: true });
     drumOut = sch.out;
     // getOutputTimestamp는 이미 스피커로 나간 소리의 시각이라 늦음이 들어 있다. 없을 때만 outputLatency를 더한다
@@ -579,8 +579,8 @@ async function scanFree(my, was) {
     const eye = crowd(cv, v.videoWidth, v.videoHeight); ratio();
     F = await hunt(v, a0, a1, { log: dlog, stopped, say: u => say(0.35 * u, 'find'), onFrame: (img, L) => { if (stale(my)) return; eye.draw(img, L); counted(eye.read); } }); if (stale(my)) return;
     if (!F.who) return fail('errNobody'); if (F.who.val < 0.25) return fail('errFar');   // 잠깐씩만 보인 사람은 재지 않는다. 엉뚱한 사람을 재는 것보다 낫다
-    // 기기가 느리면 성기게 보지 않고 토막을 줄인다. 1초 30장보다 성기면 가장 빠른 순간이 느리게 나온다
-    const [a, b] = span(F.who, clamp((tool ? 8e4 : 7e4) / (30 * 1.7 * F.ms), ...(tool ? WIN.tool : WIN.hand))); if (b - a < 2.5) return fail('errFar');
+    // 기기가 느리면 성기게 보지 않고 토막을 줄인다. 1초 30장보다 성기면 가장 빠른 순간이 느리게 나온다. 길이는 셋 중 하나이고 기억해 둔다: 같은 영상을 다시 읽으면 같은 토막을 잰다
+    const way = tool ? 'tool' : 'hand', was1 = (set.len || {})[way], len = reach(1.7 * F.ms, was1, ...WIN[way]), [a, b] = span(F.who, len); if (b - a < 2.5) return fail('errFar'); if (was1 !== len) { set.len = { ...set.len, [way]: len }; store(KEY_SET, set); }
     let w = null, pic = null; J = await trace(v, F, a, b, { fps: 30, tool, view: side, sure: !!tk.sure, log: dlog, stopped, say: u => say(0.35 + 0.63 * u, 'read'), onFrame: (img, p, cam, k) => {
       if (stale(my)) return; if (!w) { const z = Math.min(1, 1080 / Math.max(cam.w, cam.h)); pic = Object.assign(document.createElement('canvas'), { width: Math.round(cam.w * z), height: Math.round(cam.h * z) }); w = watcher(cv, cam.w, cam.h); ratio(); }
       cam.draw(pic.getContext('2d'), img, cam.at(k), pic.width, pic.height); w.draw(pic, p, true); counted(eye.read + w.read);
@@ -590,7 +590,7 @@ async function scanFree(my, was) {
   if (DEV) window.__dev.raw = () => [J];
   const M = movement(J, { ex: tk.ex, view: J.view || side, H: tk.cm / 100, stage: tk.drum ? { rep: tk.drum.rep, m0: tk.drum.m0 } : null }); if (M.empty) return fail(M.empty === 'arms' ? 'errArms' : 'errNobody');
   dlog('move', { reps: M.reps.length, good: M.good.length, main: M.main, view: M.view, pct: M.C.pct, why: M.C.reason, need: M.need, fix: M.fix && M.fix.q });
-  let still = null; if (M.fix) try { await shown(); await seekTo(v, J.t0 + (M.fix.worst.k + 0.5) / J.fps); still = freeze(J.cam, M.fix.worst.k); } catch (e) { dlog('fix', e); } if (stale(my)) return;
+  let still = null; if (M.fix) try { await shown(); await seekTo(v, J.t0 + (M.fix.k + 0.5) / J.fps); still = freeze(J.cam, M.fix.k); } catch (e) { dlog('fix', e); } if (stale(my)) return;
   setBar(1); dropShot();
   const data = { free: true, video: J.cam ? { w: J.cam.w, h: J.cam.h } : { w: v.videoWidth, h: v.videoHeight }, sets: [{ id: 1, src: J.t0, M, cam: J.cam || null, dark: J.dark }], part: a1 - a0 - (J.t1 - J.t0) > 3 ? [J.t0, J.t1] : null, crowd: !!(F && F.who.crowd), was: was ? was.why : '', fallback: tool, still };
   if (!await openView(my, data)) return;
@@ -606,7 +606,7 @@ const deep = o => { try { return solid(o.A, depths(o.A, o.J && o.J.wld, { tall: 
 const coachOpt = () => {
   const P = PAGE[lang], D = view.D, free = !!(D && D.free), n = take.drum ? take.drum.n : 0;
   return { lang, ex: take.ex, kg: take.kg, cm: take.cm || set.cm, tipOff: !!set.seen, demo: isDemo, vs: isDemo ? '' : vsLine(), was: isDemo || !oneWas ? '' : P.was(FILM[lang].check[oneWas.q], oneWas.a, oneWas.an, oneWas.b, oneWas.bn),
-    drum: !n || isDemo ? '' : free ? (drumPass ? tx.drumClear(n) + (n < 4 ? ` ${tx.drumOpen(n + 1)}` : '') : tx.drumFail) : drumPass ? P.drumOk(n) : P.drumNo, part: D && !D.demo && !free && D.whole - D.read > 3 ? P.part(Math.round(D.whole), Math.round(D.read)) : '' };
+    drum: !n || isDemo ? '' : free ? (drumPass ? tx.drumClear(n) + (n < 4 ? ` ${tx.drumOpen(n + 1)}` : '') : drumWhy(D.sets[0].M)) : drumPass ? P.drumOk(n) : P.drumNo, part: D && !D.demo && !free && D.whole - D.read > 3 ? P.part(Math.round(D.whole), Math.round(D.read)) : '' };
 };
 const tried = () => { if (!set.tried) { set.tried = 1; store(KEY_SET, set); } };
 function drawCoach() {
@@ -619,6 +619,7 @@ function drawCoach() {
 // 북소리 통과: 평균 70점(중심화 70%) 이상이고 내 박자가 북소리에서 4% 넘게 벗어나지 않았을 때
 function drumDone(ok) { drumPass = ok; if (ok) { const p = load(KEY_DRUM, {}); p[take.ex] = Math.max(+p[take.ex] || 0, take.drum.n); store(KEY_DRUM, p); } }
 function drumCoach() { if (take.drum) drumDone(view.average() >= 70 && Math.abs(view.tempo() / take.drum.rep - 1) <= 0.04); }
+const drumWhy = M => (M.C.pct != null ? tx.drumFail : M.quiet ? '' : (M.cen ? M.cen.run : M.good.length) < M.need ? tx.drumFew(M.need) : tx.drumHid);   // 통과하지 못한 까닭: 점수 · 박자 / 회가 모자람 / 몸이 가려짐
 function drumFree() { const C = view.C.sets[0].M.C; if (take.drum) drumDone(!!C.stage && C.pct >= 70 && Math.abs(C.stage.drift) <= 4); }
 // 저장용 화면(1080×1920). 보는 화면과 같은 그림을 인스타 안전 영역에 맞춰 다시 그린다
 const FILM8 = { W: 1080, top: 240, tall: 1920, mx: 110, foot: 360 };
@@ -750,10 +751,10 @@ $('logClear').addEventListener('click', () => {
 // ---------- 북소리: 내 박자에서 시작해 한 단마다 5%씩 빨라진다 ----------
 let drumSel = 1, drumOut = null, listenTo = 0, drumPass = false;
 const drumMax = () => clamp(+(load(KEY_DRUM, {})[set.ex]) || 0, 0, 4);
-// 내 박자 = 같은 도구로 북소리 없이 찍은 가장 최근 기록의 한 회 시간
-function drumOwn() {
+// 내 박자 = 같은 도구로 북소리 없이 찍은 가장 최근 기록의 한 바퀴 시간(own). alt = 좌우를 번갈아 했나: 그러면 한 바퀴가 좌우 한 번씩, 곧 두 회다
+function drumMine() {
   const e = logAll().slice().reverse().find(x => x.ex === set.ex && !x.drum && x.n >= 4 && x.per > 0);
-  return e ? e.per : 0;
+  return e ? { own: e.per, alt: e.alt != null ? !!e.alt : e.kind ? /a/.test(e.sets || '') : e.per > 1.6 * e.rep } : { own: 0, alt: false };
 }
 function stopDrum() {
   clearTimeout(listenTo); listenTo = 0;
@@ -762,14 +763,14 @@ function stopDrum() {
   if (screen === 'drum') $('drumListen').textContent = tx.listen;
 }
 function drawDrum() {
-  const own = drumOwn(), max = drumMax();
-  $('drumLead').textContent = own ? tx.drumLead(nf(lang, own, 1)) : tx.drumNeed;
+  const { own, alt } = drumMine(), max = drumMax();
+  $('drumLead').textContent = own ? tx.drumLead(nf(lang, own, 1), alt) : tx.drumNeed; $('drumNote').textContent = tx.drumNote(alt);
   drumSel = clamp(drumSel, 1, Math.min(4, max + 1));
   $('stepList').replaceChildren(...[1, 2, 3, 4].map(n => {
     const b = Object.assign(document.createElement('button'), { type: 'button' }), open = n <= max + 1 && own > 0;
     const rep = own ? own / (1 + STEP_UP * (n - 1)) : 0;
     b.append(Object.assign(document.createElement('b'), { textContent: tx.stepN(n) }),
-      Object.assign(document.createElement('span'), { textContent: own ? tx.stepSub(Math.round(100 * (1 + STEP_UP * (n - 1))), nf(lang, 60 / rep, 0)) : '' }),
+      Object.assign(document.createElement('span'), { textContent: own ? tx.stepSub(Math.round(100 * (1 + STEP_UP * (n - 1))), nf(lang, (alt ? 120 : 60) / rep, 0)) : '' }),
       Object.assign(document.createElement('span'), { textContent: open || !own ? '' : tx.locked }));
     b.disabled = !open;
     b.setAttribute('aria-pressed', String(open && n === drumSel));
@@ -782,7 +783,7 @@ function drawDrum() {
 }
 $('drumListen').addEventListener('click', () => {
   if (drumOut) return stopDrum();
-  const ac = ensureAudio(), own = drumOwn();
+  const ac = ensureAudio(), { own } = drumMine();
   if (!ac || !own) return;
   const sch = schedule(ac, ac.destination, { ...drumPlan(drumSel, own), bars: 4 }, ac.currentTime + 0.1, { count: false });
   drumOut = sch.out;
@@ -915,15 +916,15 @@ $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSh
 
 // ---------- 예시 결과(힘의집 코치의 실제 영상을 같은 계산으로 잰 값. 영상은 싣지 않는다) ----------
 async function openDemo() {
+  const my = ++gen, was = screen, b = $('goDemo'); b.textContent = tx.goDemo;
   try {
-    const my = ++gen, was = screen;
-    const d = await (await fetch(new URL('../demo/mace.json?v=11', import.meta.url))).json();
+    const r = await fetch(new URL('../demo/mace.json?v=12', import.meta.url)); if (!r.ok) throw new Error('demo ' + r.status); const d = await r.json();
     if (stale(my) || busy || screen !== was) return;
     entry = null; take = { ex: 'mace', kg: 8, cm: d.cm, view: 'back', drum: null, how: 'demo' }; isDemo = true; vsText = ''; videoBlob = null; stamp = stampNow();
     show('coach');
     dropShot(); if (!await view.open({ demo: true, blank: true, video: d.video, sets: d.sets.map(unpackSet) }, coachOpt()) || stale(my)) return view.close();
     tried(); drawCoach();
-  } catch (e) { dlog('demo', e); }
+  } catch (e) { dlog('demo', e); if (stale(my)) return; if (screen !== was) { view.close(); show('home'); } b.textContent = tx.demoFail; }
 }
 
 // ---------- 화면 꺼짐 막기 · 다른 화면으로 넘어갔을 때 ----------

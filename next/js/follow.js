@@ -1,10 +1,10 @@
 // follow.js — 어디서 어떻게 찍은 영상이든 운동하는 사람 하나를 따라간다(앞 · 옆에서 찍은 영상, 손에 들고 찍은 영상, 사람이 많은 곳).
 // 찾기: 카메라가 움직인 만큼 되돌려 놓고 → 보이는 사람을 모두 찾아 → 손과 몸을 가장 크게 움직인 사람을 고르고 → 가장 많이 움직인 토막을 고른다.
 // 재기: 그 사람 둘레만 크게 잘라 장마다 관절을 찾고, 도구가 하나인 운동(메이스벨)은 움직임으로 도구 끝을 찾은 뒤 그 색을 익혀 한 번 더 찾는다.
-import { newPose, seekTo, shown, Stop } from './extract.js?v=11';
-import { swapSides } from './metrics.js?v=11';
-import { NA, NR, S1, NG, pack, unpack, integral, emit, viterbi, velOf, refine, radius } from './track.js?v=11';
-import { Cam, ID, LONG, mul, inv, put, pyramid, corners, register } from './steady.js?v=11';
+import { newPose, seekTo, shown, Stop } from './extract.js?v=12';
+import { swapSides } from './metrics.js?v=12';
+import { NA, NR, S1, NG, pack, unpack, integral, emit, viterbi, velOf, refine, radius } from './track.js?v=12';
+import { Cam, ID, LONG, mul, inv, put, pyramid, corners, register } from './steady.js?v=12';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sorted = a => a.slice().sort((x, y) => x - y), med = a => { a = sorted(a.filter(Number.isFinite)); return a.length ? a[a.length >> 1] : NaN; };
 const pct = (a, p) => { a = sorted(a); return a.length ? a[Math.min(a.length - 1, Math.floor(p * a.length))] : 0; }, wide = a => pct(a, 0.9) - pct(a, 0.1);
@@ -148,7 +148,7 @@ export function span(who, max) {
 async function stand(v, n, at, h, save, fixed) {
   const vw = v.videoWidth, vh = v.videoHeight, lw = vw >= vh ? LONG : Math.round(LONG * vw / vh), lh = vw >= vh ? Math.round(LONG * vh / vw) : LONG, k = vw / lw, g = canvas(lw, lh).getContext('2d', { willReadFrequently: true });
   const look = src => { g.drawImage(src, 0, 0, lw, lh); return pyramid(g.getImageData(0, 0, lw, lh).data, lw, lh); }, up = T => [T[0], T[1], T[2] * k, T[3] * k], down = T => [T[0], T[1], T[2] / k, T[3] / k], P = [], keep = [], Q = [], m = n >> 1, T = new Array(n).fill(null);
-  for (let i = 0; i < n; i++) { check(h); await shown(); await seekTo(v, at(i)); if (!fixed) P.push(look(v)); keep.push(save ? save(v) : null); if (h.say) h.say(0.1 * i / n); }
+  for (let i = 0; i < n; i++) { check(h); await shown(); await seekTo(v, at(i)); if (!fixed) P.push(look(v)); keep.push(save ? save(v, i) : null); if (h.say) h.say(0.1 * i / n); }
   if (fixed) return { moved: false, T: keep.map(() => ID), keep, held: 0 };
   T[m] = ID; let lost = 0; Q[m] = corners(P[m]);
   for (const d of [1, -1]) for (let i = m + d; i >= 0 && i < n; i += d) { Q[i] = corners(P[i]); const r = register(P[i], P[i - d], Q[i]); if (!r) lost++; T[i] = r ? mul(T[i - d], r.T) : T[i - d]; const e = register(P[i], P[m], Q[i], T[i]); if (e && e.n > 20) T[i] = e.T; if (i % 5 === 0) { check(h); await rest(); } }
@@ -175,10 +175,11 @@ export async function trace(v, F0, a, b, h = {}) {
   const g = canvas(w, H).getContext('2d', { willReadFrequently: true }), bg2 = canvas(w, H).getContext('2d', { willReadFrequently: true });
   // 작은 그림(몸통 = 44px까지, 가로세로 비율은 그대로): 감마로 편 색 세 판과 그림이 닿은 자리
   const small = (src, T) => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, H); g.imageSmoothingQuality = 'high'; const [x0, y0] = cam.box; g.setTransform(sx * T[0], sx * T[1], -sx * T[1], sx * T[0], sx * (T[2] - x0), sx * (T[3] - y0)); g.drawImage(src, 0, 0, vw, vh); const d = g.getImageData(0, 0, w, H).data, c = [0, 1, 2].map(() => new Float32Array(N)), ok = new Uint8Array(N), q = new Uint16Array(N); for (let i = 0; i < N; i++) { c[0][i] = GAM[d[i * 4]]; c[1][i] = GAM[d[i * 4 + 1]]; c[2][i] = GAM[d[i * 4 + 2]]; ok[i] = d[i * 4 + 3] > 250 ? 1 : 0; q[i] = (Math.min(31, Math.round(c[0][i] / 8.2)) << 11) | (Math.min(63, Math.round(c[1][i] / 4.05)) << 5) | Math.min(31, Math.round(c[2][i] / 8.2)); } return { c: c.map(p => blur(p, w, H, new Float32Array(N))), ok, q }; };
-  const st = !who.moved && !h.tool ? { moved: false, held: 0 } : await stand(v, NS, at, { ...h, say: u => say(u) }, h.tool ? src => { const zz = Math.min(1, 1.5 * sx), c = canvas(vw * zz, vh * zz), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(src, 0, 0, c.width, c.height); return c; } : null, !who.moved);
+  const few = Math.min(31, NS), pick = new Set(Array.from({ length: few }, (_, i) => Math.round(i * (NS - 1) / (few - 1))));   // 배경을 만들 표본. 이 장들만 그림째 들고 있는다: 휴대폰은 큰 그림을 많이 들고 있지 못한다
+  const st = !who.moved && !h.tool ? { moved: false, held: 0 } : await stand(v, NS, at, { ...h, say: u => say(u) }, h.tool ? (src, i) => { if (!pick.has(i)) return null; const zz = Math.min(1, 1.5 * sx, Math.sqrt(1.05e6 / (vw * vh))), c = canvas(vw * zz, vh * zz), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(src, 0, 0, c.width, c.height); return c; } : null, !who.moved);
   if (st.moved) cam.T = new Array(n).fill(null);
   // 배경: 표본의 가운데 값(그림이 닿은 자리만)
-  let bg = null; if (h.tool) { const L = []; for (let i = 0; i < NS; i += Math.max(1, Math.floor(NS / 31))) { L.push(small(st.keep[i], st.T[i])); if (i % 6 === 5) await rest(); } for (const c of st.keep) if (c) c.width = c.height = 1; bg = [0, 1, 2].map(j => { const o = new Float32Array(N), q = []; for (let i = 0; i < N; i++) { q.length = 0; for (const s of L) if (s.ok[i]) q.push(s.c[j][i]); if (q.length < 0.25 * L.length) { o[i] = NaN; continue; } q.sort((x, y) => x - y); o[i] = q[q.length >> 1]; } return o; }); }
+  let bg = null; if (h.tool) { const L = []; for (const i of pick) { L.push(small(st.keep[i], st.T[i])); if (L.length % 6 === 0) await rest(); } for (const c of st.keep) if (c) c.width = c.height = 1; bg = [0, 1, 2].map(j => { const o = new Float32Array(N), q = []; for (let i = 0; i < N; i++) { q.length = 0; for (const s of L) if (s.ok[i]) q.push(s.c[j][i]); if (q.length < 0.25 * L.length) { o[i] = NaN; continue; } q.sort((x, y) => x - y); o[i] = q[q.length >> 1]; } return o; }); }
   tm.push(performance.now());
 
   // ── 관절: 사람 둘레만 잘라 보여 준다. 다른 사람이 잡히면 버리고, 자꾸 그러면 추정기를 비운다 ──
