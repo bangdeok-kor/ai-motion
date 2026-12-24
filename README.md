@@ -74,11 +74,42 @@
 2. **흔들림 되돌리기**: 손에 들고 찍은 영상은 배경의 점들을 장마다 맞춰 카메라가 움직인 만큼을 되돌립니다(`js/steady.js`). 결과 화면의 영상도 그 자리에 멈춰 있는 것처럼 보입니다.
 3. **그 사람만 따라가기**: 고른 토막(방망이 끝까지 따라가면 24 · 17 · 12초 가운데 하나, 나머지는 30 · 21 · 14초 가운데 하나. 이 기기가 읽는 빠르기를 재어 고르고 다음에도 그 길이를 씁니다)을 1/30초마다 보며 관절을 찾습니다. 추정기가 한 사람만 물고 가게 하고, 앞을 지나가는 사람에게 옮겨붙지 않게 자리 · 크기 · 옷 색을 함께 봅니다. 메이스벨은 방망이 끝도 따라갑니다.
 4. **회 나누기**: 온몸의 움직임이 스스로와 얼마나 닮았는지를 보고 되풀이를 찾습니다(`js/beat.js`). 좌우를 번갈아 하는 동작은 한 번 한 번을 따로 세고, 견줄 때는 같은 쪽끼리 견줍니다(`js/move.js`). 회마다 같은 길 · 머리 · 골반 · 몸통 · 높이 · 폭 · 박자 · 속도 여덟 가지를 그 영상의 가운데 값과 견줍니다. 정답은 없습니다.
-5. **손에 걸리는 무게**: 메이스벨을 앞이나 뒤에서 찍었고 방망이 끝이 또렷이 보인 순간에만 냅니다. 옆에서 찍은 영상에서는 속도만 보여 줍니다.
+5. **손에 걸리는 무게**: 방망이 끝이 또렷이 보이는 메이스벨은 끝의 움직임으로, 클럽벨 · 인디언클럽 · 케틀벨 스내치는 팔이 펴져 매달린 순간에만 아래팔의 연장선으로 계산합니다(아래 「체감 무게」). 그럴 수 없는 영상에서는 도구의 모양으로 계산한 값을 「계산값」이라고 적어 보여 줍니다.
 
 - 사람을 못 찾으면 그때만 결과가 없습니다. 사람이 3초 넘게 보이면 되풀이가 없어도 관절선 · 속도 · 각도가 나옵니다.
 - 손이 몸에 가려지는 때가 많은 영상(두 손 도구를 뒤에서 찍은 것)은 길 · 폭 · 속도를 더 너그럽게 보고, 까닭을 적습니다.
 - 카메라 쪽으로 오가는 움직임은 화면에 다 보이지 않아 실제보다 작게 나옵니다.
+
+### 뜻 · 기준 · 훈련 (`js/learn.js`)
+
+숫자마다 세 가지를 붙입니다: 무슨 뜻인가, 기준은 얼마인가, 그래서 무엇을 하면 되는가.
+
+**체감 무게** (`js/load.js`)
+
+- 움직이는 도구는 가만히 들고 있을 때보다 무겁게 걸립니다(관성 과부하). 도는 물건을 붙잡는 힘은 무게 × 빠르기² ÷ 반지름이라, 같은 빠르기라면 원이 클수록 가벼워집니다.
+- 도구 끝을 따라가지 못하는 종목은 팔이 펴져 매달린 순간에만 잽니다. 그때는 도구가 아래팔의 연장선에 놓이므로, 그 위의 무게중심이 얼마나 빠르게 · 얼마나 작은 원으로 돌았는지로 계산합니다. 도구 무게 · 도구 길이 · 팔 길이를 고치면 다시 셉니다(`js/tools.js`에 처음 값).
+- 클럽벨 영상 한 편에서 도구 끝을 직접 따라간 값과 여덟 번 견주었습니다. 일곱 번이 13% 안, 한 번이 23% 차이였습니다. 팔이 접히는 등 뒤에서는 재지 않습니다. 센서와 견준 적은 없습니다.
+- 「지금, 보통」은 회마다 가장 무거웠던 값의 가운데이고, 「여기까지」는 **내 회 가운데 가장 가벼웠던 값**입니다. 남의 값이나 바람이 아니라 방금 스스로 해낸 값입니다. 두 회의 원 크기 · 빠르기 · 손으로 더 당긴 몫을 견주어 차이의 까닭을 적습니다.
+- 「손을 한자리에 두면」은 맨 위에서 떨어뜨린 도구가 맨 아래를 지날 때의 계산값입니다. 영상에서 잰 값이 아닙니다.
+
+**관절**
+
+- 종목마다 셋을 골라 그 순간의 장면 위에 선과 각도를 그리고, 뜻 · 기준 · 훈련을 적습니다. 기준은 힘의집 시연을 이 앱으로 잰 값(2026-12, 종목마다 영상 한두 편)이고, 카메라 한 대의 오차를 생각해 10°까지는 같은 것으로 봅니다. 케틀벨은 「팔을 다 펴고 멈춘 것을 한 번으로 센다」는 대회 규칙이 기준입니다.
+- 기준이 없는 종목(상 · 스톤 · 카바데 · 쉐나 · 맨손)은 없다고 적고 뜻만 보여 줍니다.
+- 관절 아홉 곳의 막대에 그은 세로 선은 건강한 성인(20~44세)이 평균으로 움직일 수 있는 끝입니다.
+
+**훈련**은 힘의집 메이스벨 · 클럽벨 · 인디언클럽 강의에서 가져왔습니다. 몇 번 하라고 정해 주지 않고, 다시 찍어 무엇이 달라지는지 보게 합니다.
+
+**근거**
+
+- 건강한 성인의 관절 범위: [미국 질병통제예방센터(CDC)](https://archive.cdc.gov/www_cdc_gov/ncbddd/jointrom/index.html)
+- 케틀벨 스내치의 힘과 고정 자세: [Ross 외, PeerJ 2017, 5:e3111](https://doi.org/10.7717/peerj.3111), 남자 동호인 12명 · 24kg · 6분
+- 엘리트 선수의 되풀이: [Ross 외, Int J Sports Sci Coaching 2015](https://doi.org/10.1260/1747-9541.10.2-3.439), 네 명
+- 원을 도는 물체의 힘: [OpenStax University Physics 1권 6.3](https://openstax.org/books/university-physics-volume-1/pages/6-3-centripetal-force)
+
+### 종목
+
+고대중심운동(케틀벨 저크 · 케틀벨 프레스 · 상 · 스톤리프팅), 고대진자운동(메이스벨 · 케틀벨 스내치 · 페르시안밀 · 인디언클럽 · 클럽벨 · 카바데), 고대리듬운동(쉐나), 도구 없이. 메이스벨 · 페르시안밀 · 인디언클럽 · 클럽벨 밖의 종목은 아직 시험 중입니다. 앱의 고르는 화면에도 그렇게 적습니다.
 
 ### 중심화 %
 
@@ -113,8 +144,8 @@
 ### 못 재는 것
 
 - 카메라 한 대 · 화면 안(좌우 · 위아래)만 봅니다. 앞뒤 방향의 움직임은 빠집니다.
-- 관절이나 허리에 걸리는 힘, 근육이 내는 힘은 재지 않습니다. 메이스벨의 체감 무게는 손이 버티는 힘을 어림한 값입니다.
-- 메이스벨이 아닌 도구(페르시안밀 · 인디언클럽 · 클럽벨)의 끝은 아직 따라가지 못합니다. 손이 지나간 길을 잽니다.
+- 관절이나 허리에 걸리는 힘, 근육이 내는 힘은 재지 않습니다. 체감 무게는 손이 버티는 힘을 어림한 값입니다.
+- 메이스벨이 아닌 도구의 끝은 아직 따라가지 못합니다. 손이 지나간 길을 잽니다. 클럽벨 · 인디언클럽 · 케틀벨 스내치의 체감 무게는 팔이 펴진 순간에만 나옵니다.
 - 손목만 돌리는 작은 동작(인디언클럽 손목 서클 등)은 팔이 거의 움직이지 않아 아직 잴 수 없습니다.
 - ArcX 그림 속의 글자(MEDITATIVE CAPACITY · STRENGTH PERFORMANCE)는 그 작품의 일부입니다. 이 앱이 재는 것은 중심화뿐입니다.
 
@@ -131,7 +162,7 @@
 - 빌드 과정 없이 정적 파일만 있습니다. 내 컴퓨터에서 돌려 보려면 이 폴더에서 `python3 -m http.server 8000`을 실행하고 http://localhost:8000 을 엽니다.
 - 다른 사이트로 옮기기: 모든 경로가 상대 경로라 폴더째 하위 주소(예: `/ai-motion/`)에 올리면 그대로 돕니다. 서버가 `.wasm`을 `application/wasm`으로 보내야 합니다. 페이지의 보안 정책이 바깥 연결을 막으니, 기록을 사이트로 보내려면 정책과 코드를 함께 고쳐야 합니다.
 - 다른 앱 안에 끼워 넣기: 같은 주소(origin) 안에서 `index.html#embed=1&lang=ko&ex=mace&view=back&kg=8&cm=175`로 엽니다. 창틀(iframe)이면 결과가 나올 때마다 숫자만 `postMessage`로 알리고(`js/embed.js`), 한 화면으로 열면 `&back=/돌아갈/길/`로 「닫기」가 생깁니다. 영상 · 그림은 보내지 않습니다.
-- 새 판을 낼 때는 파일을 부르는 자리의 판 번호(`?v=11`)를 모두 같은 새 번호로 바꿉니다. 하나라도 다르면 옛 파일과 섞여 화면이 안 열릴 수 있습니다.
+- 새 판을 낼 때는 파일을 부르는 자리의 판 번호(`?v=13`)를 모두 같은 새 번호로 바꿉니다. 하나라도 다르면 옛 파일과 섞여 화면이 안 열릴 수 있습니다.
 - 첫 화면과 결과의 중심화 그림은 한얼의 ArcX 원본 영상입니다(`demo/arcx.mp4`). 다시 그리거나 고치지 않고, 원본의 배경만 화면 색에 맞췄습니다. 원본은 20%에서 시작해 99%까지 차서, 큰 숫자는 0%부터 셉니다. 이 그림을 쓰는 곳에는 「ArcX · Created by 한얼」을 함께 적습니다. 이 영상은 Apache License 2.0에 들어가지 않습니다(`NOTICE`).
 - 링크를 보낼 때 뜨는 그림(`demo/og.jpg`)은 온 주소로 적혀 있습니다. 다른 곳에 올리면 `index.html`의 `og:url` · `og:image`를 그 주소로 바꿉니다.
 
@@ -199,8 +230,17 @@ Everything runs on your own device; the video is never uploaded (no server, and 
 - **Hand-held videos:** background points are matched frame by frame and the shake is undone (`js/steady.js`), on the result screen too.
 - **Following:** the chosen stretch (12–24 s when the mace head is followed, up to 30 s otherwise) is read at up to 30 frames per second. Place, size and clothing color keep the tracker from jumping to someone who walks past.
 - **Reps:** found by how much the whole body's movement resembles itself (`js/beat.js`); alternating swings are counted one by one and compared with swings on the same side (`js/move.js`). Each is compared with the middle value of the same video on eight points: path, head, hips, trunk, height, width, tempo and speed.
-- **Felt weight** is shown only for a mace from the front or behind, and only while its head is clearly visible. A side view shows speed only.
+- **Felt weight:** for a mace whose head is clearly visible it comes from the head's movement. For clubbells, Indian clubs and kettlebell snatches it is read only while the arm hangs long, when the tool lies in line with the forearm. Otherwise a value worked out from the shape of the tool is shown and labeled "calculated".
 - If no person is found there is no result. If someone is visible for more than 3 seconds you get joints, speed and angles even without repeats.
+
+### Meaning, mark, drill (`js/learn.js`)
+
+Every number comes with what it means, the mark to compare it with, and what to do next.
+
+- **Felt weight** (`js/load.js`): the force that holds a turning object is mass × speed² ÷ radius, so at the same speed a bigger circle means less weight in the hand. "Now, usually" is the middle of the heaviest moments of your reps; "down to here" is **your own lightest rep**, not someone else's number. The circle size, speed and extra pull of the two reps are compared to say why they differ. Tool weight, tool length and arm length can be changed on the screen. In one clubbell video the method was compared eight times with the tracked end of the club: seven within 13%, one 23% off. It has not been compared with a sensor.
+- **Joints:** three per exercise, drawn on your own video. The marks were measured with this app on one or two Himuzip demonstrations per tool (December 2026); up to 10° counts as the same. For kettlebells the mark is the competition rule: arm straight and still overhead. Exercises without a mark say so.
+- **Drills** come from Himuzip lessons. **Sources:** [CDC joint range of motion](https://archive.cdc.gov/www_cdc_gov/ncbddd/jointrom/index.html), [Ross et al. 2017](https://doi.org/10.7717/peerj.3111), [Ross et al. 2015](https://doi.org/10.1260/1747-9541.10.2-3.439), [OpenStax University Physics 6.3](https://openstax.org/books/university-physics-volume-1/pages/6-3-centripetal-force).
+- **Exercises:** centering (kettlebell jerk and press, sang, stone lifting), pendulum (macebell, kettlebell snatch, Persian meel, Indian club, clubbell, kabbadeh), rhythm (shena), or no tool. Everything except the macebell, meel, Indian club and clubbell is still being tested, and the app says so.
 
 ### Centering %
 

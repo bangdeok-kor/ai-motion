@@ -1,11 +1,11 @@
 // coach.js — 코치 화면을 그린다. 위: 숫자판(점수 · 단계 · 체감 무게 · 속도 · 높이 그래프 · 회마다 8가지 점검 · 관절 각도), 아래: 올린 영상 위에 관절선 · 각도 · 번호표 · 방망이 길 · 체감 무게 · 코치 그림자.
 // 모든 그림이 시각 t의 함수라 보는 화면과 저장한 영상이 똑같다. 못 잰 값은 그리지 않고, 앞뒤가 잘린 스윙은 채점하지 않는다.
-import { gradeSet, CHECKS, phaseAt, handAt, toFix } from './grade.js?v=12';
-import { placeBadges } from './badges.js?v=12';
-import { shadowOf, HID } from './shadow.js?v=12';
-import { FILM } from './words.js?v=12';
-import { drawOrbit, drawFloor, lens } from './orbit.js?v=12';
-import { feel, haftOf } from './solid.js?v=12';
+import { gradeSet, CHECKS, phaseAt, handAt, toFix } from './grade.js?v=13';
+import { placeBadges } from './badges.js?v=13';
+import { shadowOf, HID } from './shadow.js?v=13';
+import { FILM } from './words.js?v=13';
+import { drawOrbit, drawFloor, lens } from './orbit.js?v=13';
+import { feel, haftOf } from './solid.js?v=13';
 
 export const FPS = 30, PANEL = 776;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, u) => a + (b - a) * u, ease = u => { u = clamp(u); return u * u * (3 - 2 * u); };

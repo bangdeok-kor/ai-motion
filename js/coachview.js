@@ -1,14 +1,16 @@
 // coachview.js — 코치 화면의 단추 · 시간 막대 · 멈춘 순간의 무게 · 리포트. 그림은 coach.js, 재생은 player.js, 글은 words.js가 맡는다.
-import { makeCoach, PANEL } from './coach.js?v=12';
-import { makePlayer, calm } from './player.js?v=12';
-import { CHECKS, handAt, isLow, toFix, worstOf } from './grade.js?v=12';
-import { fixPlan, paint } from './fixpic.js?v=12';
-import { PAGE } from './words.js?v=12';
-import { makeFree } from './free.js?v=12';
-import { freePage } from './freeview.js?v=12';
-import { h, svg } from './dom.js?v=12';
-import { arcx, arcCard } from './arcx.js?v=12';
-import { ofSwings } from './center.js?v=12';
+import { makeCoach, PANEL } from './coach.js?v=13';
+import { makePlayer, calm } from './player.js?v=13';
+import { CHECKS, handAt, isLow, toFix, worstOf } from './grade.js?v=13';
+import { fixPlan, paint } from './fixpic.js?v=13';
+import { PAGE } from './words.js?v=13';
+import { makeFree } from './free.js?v=13';
+import { freePage } from './freeview.js?v=13';
+import { h, svg } from './dom.js?v=13';
+import { arcx, arcCard, lowName } from './arcx.js?v=13';
+import { ofSwings } from './center.js?v=13';
+import { makeKit, feltPart, jointPart, sources, live } from './learn.js?v=13';
+import { GROUPS } from './tools.js?v=13';
 
 const $ = id => document.getElementById(id), n0 = v => String(Math.round(v)), n1 = v => v.toFixed(1), n2 = v => v.toFixed(2);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), med = a => { a = a.slice().sort((x, y) => x - y); return a.length ? a[a.length >> 1] : NaN; };
@@ -16,7 +18,7 @@ const TONE = ['r', 'a', 'g'];
 let fonts = null;   // 캔버스 글자는 글꼴이 다 온 뒤에 그려야 한다
 export const fontsReady = () => (fonts = fonts || Promise.race([Promise.all(['600 20px "AIM KR"', '700 20px "AIM KR"', '800 20px "AIM KR"', '500 20px "Barlow Condensed"', '600 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map(f => document.fonts.load(f, '가A1'))), new Promise(r => setTimeout(r, 5000))]).catch(() => {}));
 
-// on: { kg(방향) 무게 단추, seen() 처음 멈췄을 때, again(점검) 이것만 고쳐서 다시 찍기, sure() 뒤에서 찍은 영상이 맞다 }
+// on: { kg(방향) 무게 단추, tool(len · arm, 방향) 도구 길이 · 팔 길이, drum() 북소리로, seen() 처음 멈췄을 때, again(점검) 이것만 고쳐서 다시 찍기, sure() 뒤에서 찍은 영상이 맞다 }
 export function coachView(v, on = {}) {
   const film = $('film'), turnBtn = $('ckTurn'), sides = $('ckSides'), cv = $('filmCv'), line = $('ckLine'), lc = $('ckCv'), play = $('ckPlay'), report = $('report');
   let D = null, C = null, P = PAGE.ko, lang = 'ko', o = {}, dim = null, lit = null, hi = null, slow = false, met = false, tipped = {}, tipKey = '', tipAt = 0, width = 0;
@@ -43,14 +45,17 @@ export function coachView(v, on = {}) {
   // 중심화: 한얼의 ArcX 원본 영상이 내 %까지 차오르고 멈춘다. 말이나 무게만 바꿨으면 처음부터 다시 틀지 않는다
   let arc = null, cen = null; const dial = fresh => {
     const e = $('ckArc'), had = !fresh && !!arc && arc.done; if (arc) arc.off(); arc = null; if (fresh) cen = D.free ? C.sets[0].M.cen : ofSwings(D.sets, 'mace'); e.hidden = !cen; if (!cen) return e.replaceChildren();
-    e.replaceChildren(...arcCard(lang, cen, D.free ? { need: C.sets[0].M.need } : { need: C.sets.some(S => S.A.alt) ? 12 : 8, own: true })); arc = arcx(e.querySelector('.arcx'), { to: cen.pct, calm: calm(), quick: had });
+    e.replaceChildren(...arcCard(lang, cen, { kit, swing: GROUPS[1][1].includes(o.ex), ...(D.free ? { need: C.sets[0].M.need } : { need: C.sets.some(S => S.A.alt) ? 12 : 8, own: true }) })); arc = arcx(e.querySelector('.arcx'), { to: cen.pct, calm: calm(), quick: had });
   };
+  // 뜻 · 기준 · 훈련(learn.js). 중심화 칸이 맨 위라 훈련도 거기서부터 한 번씩만 적는다
+  let kit = null; const newKit = () => (kit = makeKit(lang, { set: (key, d) => (key === 'kg' ? on.kg(d) : on.tool && on.tool(key, d)), drum: o.demo || !on.drum ? null : () => on.drum() }));
   function build(fresh) {
+    if (D.free) live(D.sets, o);
     const c = make({ lang, kg: o.kg || 0, cm: o.cm, vh: [Math.min(780, room()), room()], open: true, ui: true });
     if (c.empty) return false;
-    C = c; hi = null; width = innerWidth; if (D.free) { words(); sets(); const { one, parts } = freePage({ C, D, o, lang, to: k => see(C.sets[0], k), again: q => on.again && on.again(q), sure: () => on.sure && on.sure() }); $('ckOne').replaceChildren(...one.filter(Boolean)); report.replaceChildren(...parts); dial(fresh); drawLine(); pl.load(C, { blank: D.blank, fresh }); state(pl.mode); time(pl.T); return true; }
+    C = c; hi = null; width = innerWidth; newKit(); if (D.free) { words(); sets(); dial(fresh); const { one, parts } = freePage({ C, D, o, lang, kit, to: k => see(C.sets[0], k), again: q => on.again && on.again(q), sure: () => on.sure && on.sure() }); $('ckOne').replaceChildren(...one.filter(Boolean)); report.replaceChildren(...parts); drawLine(); pl.load(C, { blank: D.blank, fresh }); state(pl.mode); time(pl.T); return true; }
     for (const S of C.sets) for (const r of S.reps) if (r.hi >= 0 && (!hi || S.felt[r.hi] > hi.v)) hi = { S, r, k: r.hi, v: S.felt[r.hi] };
-    words(); sets(); write(); dial(fresh); drawLine(); pl.load(C, { blank: D.blank, fresh }); state(pl.mode); time(pl.T);
+    words(); sets(); dial(fresh); write(); drawLine(); pl.load(C, { blank: D.blank, fresh }); state(pl.mode); time(pl.T);
     return true;
   }
 
@@ -181,6 +186,8 @@ export function coachView(v, on = {}) {
       parts.push(h('section', '', h('h2', '', P.feltH), h('p', '', P.feltP(say(hi.v), hi.S.ph[hi.k]), light < 1 ? ' ' + P.feltL : ''), curve(hi), h('p', 's', P.feltC(i + 1, many() ? name(hi.S) : '')),
         n > 1 ? [h('h3', 'sub', P.eachH, h('small', '', ` (${P.eachU(o.kg)})`)), heads(), grid(two ? 'qs each way' : 'qs each', cells(S => S.reps.map((r, j) => { const ok = r.hi >= 0, v = ok ? S.felt[r.hi] : 0, b = h('button', { type: 'button', cls: ok ? (r === hi.r ? 'most' : '') : 'x', disabled: !ok, 'aria-label': `${P.which([j + 1], many() ? name(S) : '')}: ${ok ? say(v) : P.none}`, click: () => see(S, r.hi) }, h('b', 'n', ok ? C.feltT(v)[0] : '–'), h('i', ''), two ? svg('svg', { viewBox: '0 0 14 8', class: 'dir' }, S.A.alt ? svg('path', { d: r.dir > 0 ? 'M1 4H13M9.6 .8L13 4L9.6 7.2' : 'M13 4H1M4.4 .8L1 4L4.4 7.2' }) : '') : ''); b.style.setProperty('--h', `${Math.round(100 * v / hi.v)}%`); return b; }))), h('p', 's', P.eachP(two, both))] : '', h('details', 'why', h('summary', '', P.why), work ? h('p', '', num(P.work(n1(work), o.kg, say(hi.v)))) : '', h('p', 's', P.feltQ))));
     }
+    // 지금 → 여기까지, 관절의 뜻 · 기준 · 훈련
+    { const lo = { lang, snaps: D.snaps, demo: !!D.blank || !!D.demo, bars: false, low: lowName(lang, cen), name: i => (many() ? name(C.sets[i]) : ''), to: (i, k) => see(C.sets[i], k) }; for (const s of [feltPart(kit, C.sets, o, lo), jointPart(kit, C.sets, o, lo)]) if (s) parts.push(s); }
     if (pick.length) parts.push(h('section', '', h('h2', '', P.fixH(pick.length)), h('ol', 'fixes', ...pick.map(f => {
       const { q, S } = f, bad = S.reps.filter(r => low(r, q)), w = worst(f), [title, what, cue, goal] = P.fix[q];
       return h('li', '', h('div', '', h('h3', '', title), h('p', '', what(P.which((arm(q) ? bad : [w]).map(r => S.reps.indexOf(r) + 1), many() ? name(S) : ''), w.c[q], S.G.med) + (bad.length > 1 && !arm(q) ? P.more(bad.length) : '') + (q === 'width' && bad.some(r => r.c.speed.s < 2) ? P.also(n0(-100 * Math.min(...bad.map(r => r.c.speed.d)))) : '')), pick.length > 1 && arm(q) ? h('p', 'do', cue) : '', pick.length > 1 ? h('p', '', ...bracket(goal(S.G.med))) : '', h('button', { type: 'button', cls: 'see', click: () => seeCheck(S, w, q) }, P.see)));
@@ -190,7 +197,7 @@ export function coachView(v, on = {}) {
     const value = q => { const L = all.filter(({ r }) => r.c[q].s != null).map(({ r }) => r); if (!L.length) return P.none; if (q === 'hands') return P.val(q, label(q, L.reduce((a, r) => (r.c[q].v < a.c[q].v ? r : a)))); const f = q === 'pause' ? n2 : n0, X = L.map(r => (q === 'tempo' ? Math.abs(r.c[q].d) * 100 : arm(q) ? (1 + r.c[q].d) * 100 : r.c[q].v));   /* 박자는 세트마다 빠르기가 달라 초로 섞으면 헷갈린다. 중간값과의 차이로 */ return num(P.val(q, [f(Math.min(...X)), f(Math.max(...X))])); };
     parts.push(h('section', '', h('h2', '', P.chkH), h('p', '', P.chkP), P.chkS ? h('p', 's', P.chkS) : '', all.some(({ r }) => CHECKS.some(q => r.c[q].s == null)) ? h('p', 's', P.chkGap) : '', h('div', 'checks', heads(),
       ...CHECKS.map((q, i) => h('div', 'chk-row', h('h3', '', i < 4 ? h('i', 'n', String(i + 1)) : '', T.check[q]), h('span', 'v n', value(q) === P.none ? '' : h('small', '', P.got), value(q)), h('p', 's', P.rule(P.aim[q])), grid('qs', cells(S => S.reps.map((r, j) => { const s = r.c[q].s; return h('button', { type: 'button', cls: s == null ? 'x' : TONE[s], disabled: s == null, 'aria-label': P.sq(name(S), j + 1, T.check[q], s == null ? P.none : P.tone[s]), click: () => seeCheck(S, r, q) }); }))))))));
-    parts.push(h('section', 'how', h('h2', '', P.howH), ...P.how(o.cm, o.kg).map(s => h('p', 's', s))));
+    parts.push(h('section', 'how', h('h2', '', P.howH), ...P.how(o.cm, o.kg).map(s => h('p', 's', s)), h('details', 'why', h('summary', '', kit.T.srcH), ...sources(lang, 'mace').map(s => h('p', 's', s)))));
     report.replaceChildren(...parts);
   }
   // 영상이 화면 밖으로 밀려나면 그리기를 쉰다(리포트를 읽는 동안 배터리와 열을 아낀다)

@@ -1,10 +1,11 @@
 // move.js — 어느 도구를 어느 쪽에서 찍었든 재는 값: 다듬은 관절 · 관절 각도 · 손(또는 도구 끝)이 지나간 길 · 빠르기 · 높이 · 회차 · 「매번 같은가」 여덟 가지.
 // 정답이 있는 운동으로 보지 않는다: 이 사람의 가운데 값에서 회마다 얼마나 벗어났는지만 본다. 화면에 기대지 않는 계산이라 브라우저와 Node에서 같이 돈다.
 // 자리의 단위는 영상 세로 길이 = 1(가로는 asp를 곱해 맞춘다). cm는 키로 어림한다.
-import { fit, angles, swings } from './swing.js?v=12';
-import { analyze } from './metrics.js?v=12';
-import { centering, centred, armsOf, unbroken } from './center.js?v=12';
-import { beats } from './beat.js?v=12';
+import { fit, angles, swings } from './swing.js?v=13';
+import { analyze } from './metrics.js?v=13';
+import { centering, centred, armsOf, unbroken } from './center.js?v=13';
+import { beats } from './beat.js?v=13';
+import { hangs } from './load.js?v=13';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), fin = Number.isFinite, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 const sorted = a => a.filter(fin).sort((x, y) => x - y), med = a => { a = sorted(a); return a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : NaN; }, pct = (a, p) => { a = sorted(a); return a.length ? a[Math.round(p * (a.length - 1))] : NaN; };
@@ -96,5 +97,5 @@ export function movement(J, { ex = 'free', view = 'front', H = 1.7, stage = null
   const felt = W && !side ? W.load.map((v, k) => { let q = 1; for (let i = Math.max(0, k - f(0.1)); i <= Math.min(n - 1, k + f(0.1)); i++) q = Math.min(q, W.q[i]); return q > 0.35 && v < 9 ? v : NaN; }) : null;
   const cen = centred(C, an, good.map(r => ({ t0: J.t0 + r.a / F, t1: J.t0 + r.b / F, side: alt ? Math.sign(r.dir) : 1 })), ex), arms = armsOf(an); if (cen) cen.run = row;   // 회가 모자라면 어림값
   const need = (C.need || (B && B.turn / F >= 2.5 ? 6 : 8)) * (alt ? 2 : 1);   // 번갈아 하면 스윙마다 센다. 중심화 %는 좌우 한 번씩을 한 바퀴로 본다
-  return { F, n, i0, i1, t0: J.t0, an, cen, need, least: alt ? 4 : 3, short: good.length < (alt ? 4 : 3), asp, sc, cm, T, H, legs, square, side, view: seenView, turned: seenView !== view, alt, B, P, arm, head, sho, hip, ank, ang, span, trails: use, allEven, quiet: !cen && arms.reason === 'still', by: arms.joint, main: main.j, sp, hgt, felt, pull: W && W.pull, R: J.R, W, reps, good, mids, fix, C, one, both, dim, sight, gap, lost, enough: C.ok && C.pct != null };
+  return { F, n, i0, i1, t0: J.t0, an, cen, need, least: alt ? 4 : 3, short: good.length < (alt ? 4 : 3), asp, sc, cm, T, H, legs, square, side, view: seenView, turned: seenView !== view, alt, B, P, arm, head, sho, hip, ank, ang, span, trails: use, hands: hangs(raw, lost, arm, sc, H, F), allEven, quiet: !cen && arms.reason === 'still', by: arms.joint, main: main.j, sp, hgt, felt, pull: W && W.pull, R: J.R, W, reps, good, mids, fix, C, one, both, dim, sight, gap, lost, enough: C.ok && C.pct != null };
 }

@@ -1,9 +1,9 @@
 // free.js — 어느 도구를 어느 쪽에서 찍었든 쓰는 결과 화면을 그린다. 위: 숫자판(중심화 % · 속도 · 높이 · 회마다 여덟 가지가 같은가 · 관절 각도), 아래: 올린 영상 위에 관절선 · 각도 · 지나온 길 · 내 가운데 길.
 // 정답과 견주지 않는다. 그림은 모두 시각 t의 함수라 보는 화면과 저장한 영상이 똑같고, 못 잰 값은 그리지 않는다. 겉에서 부르는 모양은 coach.js의 makeCoach와 같다.
-import { EVEN } from './move.js?v=12';
-import { wordsFor, valueOf } from './freewords.js?v=12';
-import { placeBadges } from './badges.js?v=12';
-import { PANEL } from './coach.js?v=12';
+import { EVEN } from './move.js?v=13';
+import { wordsFor, valueOf } from './freewords.js?v=13';
+import { placeBadges } from './badges.js?v=13';
+import { PANEL } from './coach.js?v=13';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, u) => a + (b - a) * u, ease = u => { u = clamp(u); return u * u * (3 - 2 * u); }, fin = Number.isFinite;
 const C = { bone: '#F5F2EB', soft: 'rgba(245,242,235,.66)', dim: 'rgba(245,242,235,.38)', mace: '#63CDF6', good: '#8FE26C', warn: '#FFB43C', bad: '#FF5B6B', ink: '#0C1016' };
@@ -19,7 +19,7 @@ export function makeFree(video, sets0, getImg, { lang = 'en', W = 912, top = 14,
     const S = { ...o, M, A: { F, n, R: M.R, sc: M.sc }, k0, n, reps: M.reps, good: M.good, all: [], hgt: M.hgt, sp: M.sp, felt: M.felt || M.sp.map(() => NaN), mode: M.main === 'ball' ? 'ball' : M.main === 'grip' ? 'grip' : M.main === 13 || M.main === 14 ? 'elbow' : 'hand' };
     let z = k0; for (const r of S.reps) { if (r.a > z) S.all.push({ a: z, b: r.a, gap: true, full: false, c: {} }); S.all.push(r); z = r.b; } if (z < n) S.all.push({ a: z, b: n, gap: true, full: false, c: {} });
     S.fast = k0; for (let k = k0; k < n; k++) if (S.sp[k] > S.sp[S.fast]) S.fast = k; for (const r of S.reps) r.hi = r.fast; S.peak = [...S.sp.slice(k0, n)].sort((a, b) => a - b)[Math.floor(0.985 * (n - 1 - k0))] || 1;
-    S.even = S.good.length > 1; S.kgOn = !!M.felt && M.felt.slice(k0, n).filter(fin).length > 0.35 * (n - k0); S.G = { med: { tempo: S.good.length ? M.mids.tempo || S.good[0].v.tempo : NaN }, avg: M.cen ? M.cen.pct : null }; S.pct = S.G.avg; return S;
+    S.even = S.good.length > 1; S.kgOn = !!M.felt && (!!M.feltWho || M.felt.slice(k0, n).filter(fin).length > 0.35 * (n - k0)); S.G = { med: { tempo: S.good.length ? M.mids.tempo || S.good[0].v.tempo : NaN }, avg: M.cen ? M.cen.pct : null }; S.pct = S.G.avg; return S;
   });
   if (!sets.length) return { empty: true }; const total = sets.reduce((a, S) => a + S.reps.length, 0);
 
@@ -49,7 +49,7 @@ export function makeFree(video, sets0, getImg, { lang = 'en', W = 912, top = 14,
   const small = document.createElement('canvas'); small.width = 48; small.height = 27; const sx = small.getContext('2d'), mid = document.createElement('canvas'); mid.width = 192; mid.height = 118; const mdx = mid.getContext('2d');
   let held = false, rest = false; const slowK = (S, k) => { if (held) return Math.round(k); const z = Math.max(1, Math.round(S.A.F / 15)); return z * Math.floor(k / z + 1e-6); };   // 빠르게 바뀌는 숫자는 1초에 15번만 고쳐 읽히게 한다
   const feltT = v => (kg ? [n0(v * kg), 'kg'] : [d_(n1(v)), T.unitX]), feltSay = v => { const [a, b] = feltT(v); return b === 'kg' ? (KO ? a + 'kg' : a + ' kg') : a + b; }, feltLine = v => (kg ? T.ofKg(n1(v), kg) : T.ofMace);
-  const lastFelt = (M, k) => { for (let i = k; i >= Math.max(0, k - 0.8 * M.F); i--) if (fin(M.felt[i])) return M.felt[i]; return NaN; };   // 방망이 끝이 몸에 가려진 동안은 바로 앞의 값을 흐리게 둔다
+  const lastFelt = (M, k) => { for (let i = k; i >= Math.max(0, k - (M.feltWho ? 3 : 0.8) * M.F); i--) if (fin(M.felt[i])) return M.felt[i]; return NaN; };   // 방망이 끝이 몸에 가려졌거나 팔이 접힌 동안은 바로 앞의 값을 흐리게 둔다
   const repAt = (S, k) => S.all.find(r => k >= r.a && k < r.b) || S.all[S.all.length - 1], numOf = (S, r) => S.reps.indexOf(r) + 1;
   // 판정은 그 회가 끝날 때 나온다. 멈춘 화면과 저장한 사진은 그 회가 끝난 뒤의 판정으로 그린다
   const over = (r, k) => r.full && (k >= r.b - 1 || done || rest), seen = (r, q, k) => r.full && r.c[q] && r.c[q].s != null && (k >= r.b - 1 || ((done || rest) && k >= r.a)), tone = (r, q, k) => (r && !r.gap && seen(r, q, k) && r.c[q].s < 2 ? TONE[r.c[q].s] : C.bone);
@@ -131,10 +131,12 @@ export function makeFree(video, sets0, getImg, { lang = 'en', W = 912, top = 14,
         x.save(); x.globalAlpha = al; digits(x, n0(v) + '°', clamp(p[j][0] + s * 74, 50, W - 50), p[j][1] + 13, 38, 700, '#fff', 'center', 7); x.restore(); }
       { const v = ang(M, 'trunk', kq), q = trunkAt(M, k); if (fin(v)) { const s = n0(Math.abs(v)) + '°', w = 34 + 18 * s.length; x.fillStyle = 'rgba(8,10,14,.82)'; rr(x, q[0] - w / 2, q[1] - 23, w, 46, 10); x.fill(); digits(x, s, q[0] + 3, q[1] + 13, 38, 700, face && tone(face, 'trunk', k) !== C.bone ? tone(face, 'trunk', k) : '#fff', 'center'); } }
       // 가장 빠른 손 옆의 속도
-      if (hot && hot.on > 0.3 && !fin(felt)) {   // 몸 바깥쪽에 적고, 다른 숫자에 닿으면 반대쪽으로 옮기거나 비켜 준다
-        const v = M.sp[clamp(kq, 0, M.n - 1)], str = d_(n1(v)), w = 56 + 19 * str.length, q = trunkAt(M, k), Y0 = clamp(hot.p[1] - R * 0.2, YV + 80, VB - 100), pads = [[...q, 46, 27]], away = hot.p[0] >= hs[0] ? 1 : -1; for (const [e, s] of [['elL', 'L'], ['elR', 'R']]) { const a = sp(s); if (a && seenAng(M, e, k) > 0.05) pads.push([a[0] + 8, a[1], 50, 26]); } for (const s of [2, 3]) { const a = sp(s); if (a && S.even) pads.push([...a, 27, 27]); }
+      // 도구를 따라가지 못하는 종목은 팔이 펴진 순간의 무게를 그 손 옆에 크게 적는다
+      const own = fin(felt) && M.feltWho ? mains.find(o => o.t.j === 15 + M.feltWho[clamp(kq, 0, M.n - 1)]) || hot : hot;
+      if (own && own.on > 0.3 && (S.mode !== 'ball' || !fin(felt))) {   // 몸 바깥쪽에 적고, 다른 숫자에 닿으면 반대쪽으로 옮기거나 비켜 준다
+        const hot = own, v = M.sp[clamp(kq, 0, M.n - 1)], kgs = fin(felt), [str, unit] = kgs ? feltT(felt) : [d_(n1(v)), 'm/s'], zz = kgs ? 1.75 : 1, w = zz * ((kgs ? 40 : 56) + 19 * str.length), q = trunkAt(M, k), Y0 = clamp(hot.p[1] - R * 0.2 + (kgs ? 16 : 0), YV + 80, VB - 100), pads = [[...q, 46, 27]], away = hot.p[0] >= hs[0] ? 1 : -1; for (const [e, s] of [['elL', 'L'], ['elR', 'R']]) { const a = sp(s); if (a && seenAng(M, e, k) > 0.05) pads.push([a[0] + 8, a[1], 50, 26]); } for (const s of [2, 3]) { const a = sp(s); if (a && S.even) pads.push([...a, 27, 27]); }
         let to = null; for (const s of [away, -away]) { const X0 = hot.p[0] + s * (R + 14), a = s > 0 ? X0 : X0 - w; if (a < 8 || a + w > W - 8) continue; const gap = Math.min(...pads.map(([px, py, hx, hy]) => Math.max(Math.abs(a + w / 2 - px) - hx - w / 2, Math.abs(Y0 - 14 - py) - hy - 18))); if (!to || (to.gap < 6 && gap > to.gap)) to = { s, X0, gap }; }
-        if (to) { x.save(); x.globalAlpha = hot.on * clamp(v / 0.6 - 0.4) * clamp(to.gap / 14); const g = to.s > 0, dw = digits(x, str, to.X0 + (g ? 0 : -44), Y0, 40, 700, '#fff', g ? 'left' : 'right', 7); edge(x, 'm/s', g ? to.X0 + dw + 5 : to.X0, Y0, 26, g ? 'left' : 'right'); x.restore(); }
+        if (to) { x.save(); x.globalAlpha = hot.on * (kgs ? 1 : clamp(v / 0.6 - 0.4)) * clamp(to.gap / 14); font(x, unit, Math.round(26 * (kgs ? 1.35 : 1)), 600); const g = to.s > 0, dw = digits(x, str, to.X0 + (g ? 0 : kgs ? -8 - x.measureText(unit).width : -44), Y0, Math.round(40 * zz), 700, '#fff', g ? 'left' : 'right', kgs ? 10 : 7); edge(x, unit, g ? to.X0 + dw + 5 : to.X0, Y0, Math.round(26 * (kgs ? 1.35 : 1)), g ? 'left' : 'right'); x.restore(); }
       }
       if (r.mid && S.good.length > 2 && S.band.some(Boolean)) { const wc = M.side ? -1e4 : pr([S.cx, 0])[0] + 14 + (font(x, T.centre, 29, 600), x.measureText(T.centre).width), w = (font(x, T.own, 28, 600), x.measureText(T.own).width), y = YV + (wc + 18 > W - mx - w ? 80 : 42), near = Math.min(...mains.map(o => Math.hypot(Math.max(0, W - mx - w - o.p[0]), y - 10 - o.p[1]))); x.save(); x.globalAlpha = clamp((near - R - 20) / 30); edge(x, T.own, W - mx, y, 28, 'right'); x.restore(); }   // 「중심선」과 부딪히면 한 줄 아래에
       if (still > 0) plate(x, S, k, r, hot, ease(still), p, R);
@@ -165,8 +167,8 @@ export function makeFree(video, sets0, getImg, { lang = 'en', W = 912, top = 14,
     // 지금 빠르기의 눈금
     const v = end > 0 ? S.peak : Math.max(0, M.sp[kq]), gx = Lx, gw = Lw; { const Y = y + 162, z = clamp(v / (1.04 * S.peak)); x.fillStyle = 'rgba(255,255,255,.1)'; rr(x, gx, Y, gw, 34, 6); x.fill(); x.save(); rr(x, gx, Y, gw, 34, 6); x.clip(); x.fillStyle = C.mace; x.fillRect(gx, Y, gw * z, 34); if (!r.gap && end <= 0) { let m = 0; for (let i = r.a; i <= ki; i++) m = Math.max(m, M.sp[i]); x.fillStyle = '#fff'; x.fillRect(gx + gw * clamp(m / (1.04 * S.peak)) - 2, Y, 4, 34); } x.restore(); }
     // 왼쪽 큰 숫자: 손에 걸리는 무게(앞 · 뒤에서 찍은 메이스벨) 또는 속도. 오른쪽: 높이
-    const useKg = S.kgOn, f = useKg ? (end > 0 ? Math.max(...M.felt.slice(S.k0, S.n).filter(fin)) : M.felt[kq]) : NaN, Sx = Lx + 206, h = end > 0 ? (fin(M.mids.top) ? M.mids.top : Math.max(...S.reps.length ? S.reps.map(o => o.v.top) : [Math.max(...M.hgt.slice(S.k0, S.n))])) : M.hgt[kq], big = (t, a, b, sub, al = 1) => { txt(x, t, Lx, y + 246, 30, 600, C.bone, 'left', 196); x.font = `700 104px ${BC}`; const w9 = [...a].reduce((s, c) => s + (/\d/.test(c) ? x.measureText('0').width * 1.02 : x.measureText(c).width), 0); font(x, b || ' ', 34, 600); const s0 = Math.min(1, 192 / (w9 + 8 + x.measureText(b || ' ').width)); x.save(); x.globalAlpha *= al; const dw = digits(x, a, Lx - 2, y + 334, Math.round(104 * s0), 700, C.bone); if (b) txt(x, b, Lx + dw + 6, y + 334, Math.round(34 * s0), 600, C.soft); x.restore(); if (sub) txt(x, sub, Lx, y + 366, 27, 500, C.soft, 'left', 196); };
-    if (useKg) { const g = fin(f) ? f : lastFelt(M, kq), [a, b] = fin(g) ? feltT(g) : ['–', '']; big(T.felt, a, b, fin(f) ? (end > 0 ? T.set : feltLine(f)) : T.hid, fin(f) ? 1 : 0.34); } else big(T.speed[S.mode], d_(n1(v)), 'm/s', end > 0 ? T.max : `${T.max} ${d_(n1(S.peak))}`);
+    const useKg = S.kgOn, f = useKg ? (end > 0 ? M.feltTop || Math.max(...M.felt.slice(S.k0, S.n).filter(fin)) : M.felt[kq]) : NaN, Sx = Lx + 206, h = end > 0 ? (fin(M.mids.top) ? M.mids.top : Math.max(...S.reps.length ? S.reps.map(o => o.v.top) : [Math.max(...M.hgt.slice(S.k0, S.n))])) : M.hgt[kq], big = (t, a, b, sub, al = 1) => { txt(x, t, Lx, y + 246, 30, 600, C.bone, 'left', 196); x.font = `700 104px ${BC}`; const w9 = [...a].reduce((s, c) => s + (/\d/.test(c) ? x.measureText('0').width * 1.02 : x.measureText(c).width), 0); font(x, b || ' ', 34, 600); const s0 = Math.min(1, 192 / (w9 + 8 + x.measureText(b || ' ').width)); x.save(); x.globalAlpha *= al; const dw = digits(x, a, Lx - 2, y + 334, Math.round(104 * s0), 700, C.bone); if (b) txt(x, b, Lx + dw + 6, y + 334, Math.round(34 * s0), 600, C.soft); x.restore(); if (sub) txt(x, sub, Lx, y + 366, 27, 500, C.soft, 'left', 196); };
+    if (useKg) { const g = fin(f) ? f : lastFelt(M, kq), [a, b] = fin(g) ? feltT(g) : ['–', '']; big(T.felt, a, b, fin(f) ? (end > 0 ? T.set : feltLine(f)) : M.feltWho ? T.bent : T.hid, fin(f) ? 1 : 0.34); } else big(T.speed[S.mode], d_(n1(v)), 'm/s', end > 0 ? T.max : `${T.max} ${d_(n1(S.peak))}`);
     if (useKg) { txt(x, T.speed[S.mode], Sx, y + 246, 28, 500, C.soft, 'left', Lw - 206); const dw = digits(x, d_(n1(v)), Sx - 1, y + 310, 66, 700, C.bone); txt(x, 'm/s', Sx + dw + 7, y + 310, 30, 500, C.soft); txt(x, `${h < 0 ? T.under : T.over} ${n0(Math.abs(h))} cm`, Sx, y + 350, 30, 600, C.mace, 'left', Lw - 206); }
     else { txt(x, T.height[S.mode], Sx, y + 246, 28, 500, C.soft, 'left', Lw - 206); const dw = digits(x, n0(Math.abs(h)), Sx - 1, y + 310, 66, 700, C.bone); txt(x, 'cm', Sx + dw + 7, y + 310, 30, 500, C.soft); txt(x, h < 0 ? T.under : T.over, Sx, y + 350, 30, 600, C.mace, 'left', Lw - 206); }
     // 그래프 둘: 높이 · 속도(또는 손에 걸리는 무게)

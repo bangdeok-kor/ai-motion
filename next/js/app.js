@@ -4,38 +4,39 @@
 //   나머지 모두(다른 도구 · 앞과 옆 · 손에 들고 찍은 영상 · 사람이 많은 곳) = follow.js + move.js: 회마다 같은지를 자기 가운데 값과 견준다
 // 첫 길로 못 읽은 메이스벨도 둘째 길로 읽는다. 사람이 3초 넘게 보이면 빈손으로 돌려보내지 않는다.
 // 영상은 이 기기 밖으로 나가지 않는다(서버 없음, index.html의 보안 규칙이 바깥 연결도 막는다). 기록도 이 기기(localStorage)에만 남긴다.
-import { swapSides } from './metrics.js?v=12';
-import { warm, peek, seekTo, shown, able, arrived, Stop } from './extract.js?v=12';
-import { NOISE, STANDARD } from './center.js?v=12';
-import { logPlot } from './draw.js?v=12';
-import { drumPlan, schedule, renderMusic, renderBeats, drummer, STEP_UP } from './music.js?v=12';
-import { reelPlan, fullBeats, strobeScene, nameCard, TAIL } from './reel.js?v=12';
-import { canFilm, makeFilm } from './mp4.js?v=12';
-import { texts, pickLang, nf, LANGS } from './i18n.js?v=12';
-import { read, reach, Slow } from './read.js?v=12';
-import { hunt, span, sway, trace } from './follow.js?v=12';
-import { movement } from './move.js?v=12';
-import { wordsFor } from './freewords.js?v=12';
-import { makeCoach } from './coach.js?v=12';
-import { coachView, fontsReady } from './coachview.js?v=12';
-import { calm } from './player.js?v=12';
-import { playOpening } from './player.js?v=12';
-import { depths, solid } from './solid.js?v=12';
-import { cutout, poster, pickSwing } from './strobe.js?v=12';
-import { makeHero } from './hero.js?v=12';
-import { arcx } from './arcx.js?v=12';
-import { crowd, watcher } from './watch.js?v=12';
-import { coachCSV, freeCSV, unpackSet } from './pack.js?v=12';
-import { PAGE, FILM } from './words.js?v=12';
-import { CHECKS, toFix } from './grade.js?v=12';
-import { fixPlan, grab } from './fixpic.js?v=12';
-import { EMBED, BACK, preset, tell } from './embed.js?v=12';
+import { swapSides } from './metrics.js?v=13';
+import { warm, peek, seekTo, shown, able, arrived, Stop } from './extract.js?v=13';
+import { NOISE, STANDARD } from './center.js?v=13';
+import { logPlot } from './draw.js?v=13';
+import { drumPlan, schedule, renderMusic, renderBeats, drummer, STEP_UP } from './music.js?v=13';
+import { reelPlan, fullBeats, strobeScene, nameCard, TAIL } from './reel.js?v=13';
+import { canFilm, makeFilm } from './mp4.js?v=13';
+import { texts, pickLang, nf, LANGS } from './i18n.js?v=13';
+import { read, reach, Slow } from './read.js?v=13';
+import { hunt, span, sway, trace } from './follow.js?v=13';
+import { movement } from './move.js?v=13';
+import { wordsFor } from './freewords.js?v=13';
+import { makeCoach } from './coach.js?v=13';
+import { coachView, fontsReady } from './coachview.js?v=13';
+import { calm } from './player.js?v=13';
+import { playOpening } from './player.js?v=13';
+import { depths, solid } from './solid.js?v=13';
+import { cutout, poster, pickSwing } from './strobe.js?v=13';
+import { makeHero } from './hero.js?v=13';
+import { arcx } from './arcx.js?v=13';
+import { crowd, watcher } from './watch.js?v=13';
+import { coachCSV, freeCSV, unpackSet } from './pack.js?v=13';
+import { PAGE, FILM } from './words.js?v=13';
+import { CHECKS, toFix } from './grade.js?v=13';
+import { fixPlan, grab } from './fixpic.js?v=13';
+import { EMBED, BACK, preset, tell } from './embed.js?v=13';
+import { GROUPS, TOOLS, EXS, lenOf } from './tools.js?v=13';
+import { moments, feltPlan, armCm } from './learn.js?v=13';
 
 const TAKE_S = 30, TAKE8 = 15, COUNT_S = 10, LEN = { min: 4, max: 90 };   // 찍는 길이(되풀이를 세는 도구 · 뒤에서 찍은 메이스벨) · 세기 · 받는 영상의 길이(초)
-const ENG8 = 'v9.0', STD8 = 'himuzip-mace-2026.12', NOISE8 = 5, ENG = 'v12.0';   // 스윙 점수의 엔진 판 · 기준 · 비슷함의 폭, 중심화 %의 엔진 판
+const ENG8 = 'v9.0', STD8 = 'himuzip-mace-2026.12', NOISE8 = 5, ENG = 'v13.0';   // 스윙 점수의 엔진 판 · 기준 · 비슷함의 폭, 중심화 %의 엔진 판
 const WIN = { tool: [[24, 17, 12], 8e4], hand: [[30, 21, 14], 7e4] }, SHAKE = 3;   // 한 번에 재는 토막의 길이(초) 셋과 읽는 데 써도 될 시간(ms) · 휴대폰이 움직였다고 보는 어긋남(가로 320 그림의 px)
 const SOURCE_URL = 'https://github.com/bangdeok-kor/ai-motion';   // 소스 코드(공개 저장소)
-const EXS = ['mace', 'cbell', 'meel', 'iclub', 'free'];
 const KEY_SET = 'aiMotionSet.v1', KEY_LOG = 'aiMotionLog.v1', KEY_DRUM = 'aiMotionDrum.v1';
 const SCREENS = ['home', 'setup', 'cam', 'work', 'coach', 'log', 'drum'];
 
@@ -60,6 +61,7 @@ let screen = 'home', busy = '';          // busy: '' · scanning · rendering
 let set = { ex: 'mace', kg: {}, view: 'back', cm: 170, ...load(KEY_SET, {}) };
 if (!EXS.includes(set.ex)) set.ex = 'mace';
 if (!set.kg || typeof set.kg !== 'object') set.kg = {};
+if (!set.tl || typeof set.tl !== 'object') set.tl = {};   // 도구마다 고친 길이(cm)
 if (!(set.cm >= 120 && set.cm <= 220)) set.cm = 170;
 set = preset(set, EXS);                   // 다른 앱 안에서 열렸으면 그 앱이 넘긴 도구 · 무게 · 키로 시작한다
 let mode = 'cam';                         // cam(여기서 찍기) · file(영상 고르기)
@@ -76,6 +78,8 @@ let entry = null;   // 지금 보는 결과로 남긴 기록(무게를 고치면
 const isCoach = o => o.ex === 'mace' && o.view === 'back';   // 뒤에서 찍은 메이스벨만 스윙 점수를 매긴다
 const view = coachView(v, { kg: d => { const k = kgStep(d, take.kg); take.kg = k; videoBlob = null; if (!isDemo) logKg(k); view.set({ kg: k }); if (isDemo) $('ckDemo').textContent = tx.demoKg(k || 8); drawShot().catch(e => dlog('shot', e)); }, seen: () => { if (!set.seen) { set.seen = 1; store(KEY_SET, set); } },
   again: q => { ensureAudio(); gen++; mode = 'cam'; drumN = 0; oneQ = q; oneFree = !!(view.C && view.C.free); if (take && !isDemo) { set.ex = take.ex; set.view = take.view; } oneFor = set.ex + set.view; openCam(); },
+  // 도구 길이 · 팔 길이: 고치면 체감 무게만 다시 셈한다. 팔 길이는 키로 어림한 값에서 시작한다
+  tool: (key, d) => { if (key === 'len') { set.tl = { ...set.tl, [take.ex]: clamp(lenOf(take.ex, set.tl) + 5 * d, 20, 150) }; } else set.arm = clamp((set.arm || armCm(take.cm || set.cm)) + d, 35, 90); store(KEY_SET, set); view.set(coachOpt()); if (entry) { entry.felt = feltNow(); logKg(entry.kg); } }, drum: () => { ensureAudio(); set.ex = take.ex; show('drum'); },
   sure: () => { if (busy || !file) return; take = { ...take, sure: true }; run(); } });   // 뒤에서 찍은 것이 맞다: 앞뒤를 묻지 않고 다시 읽는다
 
 // ---------- 소리(Web Audio). 휴대폰은 누른 순간에만 소리를 켤 수 있어서 단추마다 깨운다 ----------
@@ -112,7 +116,7 @@ function applyText() {
 }
 arcx($('arcx'), { calm: calm() });   // 첫 화면 맨 위: ArcX가 0에서 99%까지 차오른다
 // 그 아래 메이스벨 칸에서 움직이는 방망이: 화면이 다 뜨고 한가할 때 불러온다
-const stageHero = makeHero($('hero'), new URL('../demo/mace.json?v=12', import.meta.url), calm(), () => drawMine());
+const stageHero = makeHero($('hero'), new URL('../demo/mace.json?v=13', import.meta.url), calm(), () => drawMine());
 // 그 옆의 숫자: 이 스윙에서 가장 무거울 때 × 내 메이스벨. 여기서 고른 무게는 다음 화면으로 이어진다
 let mineKg = set.kg.mace >= 3 && set.kg.mace <= 12 ? Math.round(set.kg.mace) : 8;
 function drawMine() { $('mineKg').textContent = `${mineKg} kg`; $('mineN').textContent = String(Math.round(stageHero.peak * mineKg)); $('mineDown').disabled = mineKg <= 3; $('mineUp').disabled = mineKg >= 12; }
@@ -178,13 +182,13 @@ const kgNow = () => +set.kg[set.ex] || 0;
 // 무게 한 칸: 5kg 아래는 0.5씩, 위는 1씩. 메이스벨은 「모름」에서 4kg부터 시작한다
 function kgStep(dir, from) {
   let k = from == null ? kgNow() : +from || 0;
-  const st = (dir > 0 ? k >= 5 : k > 5) ? 1 : 0.5;
-  k = !k && dir > 0 && set.ex === 'mace' ? 4 : clamp(Math.round((k + dir * st) * 2) / 2, 0, 100);
+  const st = (dir > 0 ? k >= 20 : k > 20) ? 2 : (dir > 0 ? k >= 5 : k > 5) ? 1 : 0.5;
+  k = !k && dir > 0 ? (TOOLS[from == null ? set.ex : take.ex].kg[0] || 1) : clamp(Math.round((k + dir * st) * 2) / 2, 0, 100);
   if (from == null || !isDemo) { set.kg[from == null ? set.ex : take.ex] = k; store(KEY_SET, set); } if (screen === 'setup') drawSetup();   // 예시에서 바꾼 무게는 내 무게로 남기지 않는다
   return k;
 }
-const KGS = [4, 6, 8, 10, 12]; let kgOpen = false;   // 메이스벨: 많이 쓰는 다섯 + 다른 무게(단추로 맞춘다) + 모름(0). 아직 고르지 않았으면 값이 없다
-const pickKg = k => { kgOpen = false; set.kg.mace = k; if (k >= 3 && k <= 12) { mineKg = Math.round(k); stageHero.kg(mineKg); drawMine(); } store(KEY_SET, set); drawSetup(); };
+let kgOpen = false;   // 많이 쓰는 다섯(tools.js) + 다른 무게(단추로 맞춘다) + 모름(0). 아직 고르지 않았으면 값이 없다
+const pickKg = k => { kgOpen = false; set.kg[set.ex] = k; if (set.ex === 'mace' && k >= 3 && k <= 12) { mineKg = Math.round(k); stageHero.kg(mineKg); drawMine(); } store(KEY_SET, set); drawSetup(); };
 function cmStep(dir) { set.cm = clamp(set.cm + dir, 120, 220); store(KEY_SET, set); drawSetup(); }
 // 누르고 있으면 이어서 움직인다
 function hold(id, f) {
@@ -196,27 +200,33 @@ function hold(id, f) {
 }
 function drawSetup() {
   const L = $('exList');
+  // 세 갈래(중심 · 진자 · 리듬)와 그 밖. 갈래마다 이름과 종목 단추
   if (!L.children.length) {
-    for (const ex of EXS) {
-      const b = Object.assign(document.createElement('button'), { type: 'button' });
-      b.dataset.ex = ex; b.setAttribute('role', 'radio');
-      b.addEventListener('click', () => { set.ex = ex; store(KEY_SET, set); drawSetup(); });
-      L.append(b);
+    for (const [g, list] of GROUPS) {
+      const box = document.createElement('div'), t = document.createElement('h3'), row = Object.assign(document.createElement('div'), { className: 'chips' }); t.dataset.g = g; box.append(t, row); L.append(box);
+      for (const ex of list) {
+        const b = Object.assign(document.createElement('button'), { type: 'button' });
+        b.dataset.ex = ex; b.setAttribute('role', 'radio');
+        b.addEventListener('click', () => { set.ex = ex; kgOpen = false; store(KEY_SET, set); drawSetup(); });
+        row.append(b);
+      }
     }
   }
-  for (const b of L.children) { b.textContent = tx.exN[b.dataset.ex]; b.setAttribute('aria-checked', String(b.dataset.ex === set.ex)); }
+  for (const t of L.querySelectorAll('h3')) t.textContent = tx.exG[t.dataset.g];
+  for (const b of L.querySelectorAll('button')) { b.textContent = tx.exN[b.dataset.ex]; b.setAttribute('aria-checked', String(b.dataset.ex === set.ex)); }
   const k = kgNow(), o = $('kgVal');
   o.textContent = k ? `${nf(lang, k, k % 1 ? 1 : 0)} kg` : tx.kgNone;
   o.classList.toggle('none', !k);
   $('viewBack').setAttribute('aria-pressed', String(set.view === 'back'));
   $('viewFront').setAttribute('aria-pressed', String(set.view !== 'back'));
-  const c8 = set.ex === 'mace';   // 메이스벨만 손에 걸리는 무게를 계산하므로 무게를 꼭 묻는다
-  $('exHint').textContent = isCoach(set) ? tx.exHint : tx.exHint0;
-  const k8 = set.kg.mace, odd = c8 && (kgOpen || (k8 > 0 && !KGS.includes(k8)));
-  $('kgLab').textContent = c8 ? tx.kgQ : tx.kgLabel; $('kgStepper').hidden = c8 && !odd; $('kgChips').hidden = !c8;
-  if (c8) $('kgChips').replaceChildren(...[...KGS.map(q => [`${q} kg`, !odd && k8 === q, () => pickKg(q)]), [tx.kgOther, odd, () => { if (!(k8 > 0)) set.kg.mace = 8; kgOpen = true; store(KEY_SET, set); drawSetup(); }], [tx.kgNone, !odd && k8 === 0, () => pickKg(0)]].map(([s, on, f]) => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: s }); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(on)); b.addEventListener('click', f); return b; }));
-  $('kgHint').textContent = c8 ? tx.kgHint8 : tx.kgHint; $('kgHint').classList.remove('ask');
-  $('cmVal').textContent = `${set.cm} cm`; $('cmHint').textContent = c8 ? tx.cmHint : tx.cmHint0;   // 손에 걸리는 무게는 메이스벨에서만 계산한다
+  const tool = TOOLS[set.ex], list = tool.kg, c8 = list.length > 0;   // 체감 무게를 계산하는 종목은 무게를 꼭 묻는다
+  $('kgField').hidden = !c8; $('viewBest').textContent = tool.test ? `${tx.viewTry} ${tx.viewFrom[tool.view]}` : tx.viewBest[tool.view];
+  $('exHint').textContent = isCoach(set) ? tx.exHint : tool.felt ? tx.exHint0 : tx.exHintN;
+  const k8 = set.kg[set.ex], odd = c8 && (kgOpen || (k8 > 0 && !list.includes(k8)));
+  $('kgLab').textContent = tx.kgQ; $('kgStepper').hidden = c8 && !odd; $('kgChips').hidden = !c8;
+  if (c8) $('kgChips').replaceChildren(...[...list.map(q => [`${nf(lang, q, q % 1 ? 1 : 0)} kg`, !odd && k8 === q, () => pickKg(q)]), [tx.kgOther, odd, () => { if (!(k8 > 0)) set.kg[set.ex] = list[2]; kgOpen = true; store(KEY_SET, set); drawSetup(); }], [tx.kgNone, !odd && k8 === 0, () => pickKg(0)]].map(([s, on, f]) => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: s }); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(on)); b.addEventListener('click', f); return b; }));
+  $('kgHint').textContent = tool.felt ? tx.kgHint8 : tx.kgHint; $('kgHint').classList.remove('ask');
+  $('cmVal').textContent = `${set.cm} cm`; $('cmHint').textContent = tool.felt ? tx.cmHint : tx.cmHint0;
 }
 
 // ---------- 지난 기록(이 기기에만) ----------
@@ -227,7 +237,7 @@ function logFree() {
   entry = null; vsText = ''; oneWas = null; if (isDemo) return;
   const S = view.C.sets[0], M = S.M, R = M.C, r = x => (fin(x) ? Math.round(x * 100) : null), c = M.cen ? M.cen.comp : { axis: {}, path: {}, rhythm: {} }, f = (x, d) => (fin(x) ? +x.toFixed(d) : null);
   const e = { at: Date.now(), ex: take.ex, kg: take.kg, cm: take.cm, view: M.view, joint: S.mode, pct: M.cen && !M.cen.guess ? M.cen.pct : null, est: M.cen && M.cen.guess ? M.cen.pct : null, n: S.reps.length, per: R.ok ? f(R.period, 2) : f(S.G.med.tempo * (M.alt ? 2 : 1), 2), rep: f(S.G.med.tempo, 2), top: f(S.peak, 2),
-    axis: r(c.axis.s), path: r(c.path.s), rhythm: r(c.rhythm.s), alt: !!M.alt, drum: take.drum ? take.drum.n : 0, std: STANDARD, eng: ENG, how: take.how };   // per = 한 바퀴(좌우를 번갈아 하면 좌우 한 번씩), rep = 한 회
+    axis: r(c.axis.s), path: r(c.path.s), rhythm: r(c.rhythm.s), alt: !!M.alt, drum: take.drum ? take.drum.n : 0, felt: feltNow(), std: STANDARD, eng: ENG, how: take.how };   // per = 한 바퀴(좌우를 번갈아 하면 좌우 한 번씩), rep = 한 회
   if (e.n > 1) {
     const a = logAll();
     if (e.pct != null) {   // 지난번 대비: 같은 조건(도구 · 방향 · 따라간 곳 · 기준 · 엔진 판)의 바로 앞 기록과만 견준다. NOISE 안쪽 차이는 「비슷함」
@@ -237,6 +247,8 @@ function logFree() {
     a.push(e); store(KEY_LOG, a.slice(-200)); entry = e; tellFree(e);
   }
 }
+// 체감 무게(배): 지금의 가운데 값 · 가장 가벼웠던 회. 영상에서 잰 것만 남긴다
+function feltNow() { const f = view.C && feltPlan(view.C.sets, coachOpt()); return f && f.kind === 'mine' ? { x: +f.now.toFixed(2), low: +f.low.x.toFixed(2) } : null; }
 const tellFree = e => tell('result', { kind: 'centering', ...e });
 function vsLine() {
   if (!vsText) return '';
@@ -591,10 +603,15 @@ async function scanFree(my, was) {
   const M = movement(J, { ex: tk.ex, view: J.view || side, H: tk.cm / 100, stage: tk.drum ? { rep: tk.drum.rep, m0: tk.drum.m0 } : null }); if (M.empty) return fail(M.empty === 'arms' ? 'errArms' : 'errNobody');
   dlog('move', { reps: M.reps.length, good: M.good.length, main: M.main, view: M.view, pct: M.C.pct, why: M.C.reason, need: M.need, fix: M.fix && M.fix.q });
   let still = null; if (M.fix) try { await shown(); await seekTo(v, J.t0 + (M.fix.k + 0.5) / J.fps); still = freeze(J.cam, M.fix.k); } catch (e) { dlog('fix', e); } if (stale(my)) return;
+  const opt = { ex: tk.ex, kg: tk.kg, cm: tk.cm, tl: lenOf(tk.ex, set.tl), arm: set.arm || 0 }, snaps = await snapAll([{ M, reps: M.reps }], opt, async (_, k) => { await seekTo(v, J.t0 + (k + 0.5) / J.fps); return freeze(J.cam, k); }, () => !stale(my)); if (stale(my)) return;
   setBar(1); dropShot();
-  const data = { free: true, video: J.cam ? { w: J.cam.w, h: J.cam.h } : { w: v.videoWidth, h: v.videoHeight }, sets: [{ id: 1, src: J.t0, M, cam: J.cam || null, dark: J.dark }], part: a1 - a0 - (J.t1 - J.t0) > 3 ? [J.t0, J.t1] : null, crowd: !!(F && F.who.crowd), was: was ? was.why : '', fallback: tool, still };
+  const data = { free: true, snaps, video: J.cam ? { w: J.cam.w, h: J.cam.h } : { w: v.videoWidth, h: v.videoHeight }, sets: [{ id: 1, src: J.t0, M, cam: J.cam || null, dark: J.dark }], part: a1 - a0 - (J.t1 - J.t0) > 3 ? [J.t0, J.t1] : null, crowd: !!(F && F.who.crowd), was: was ? was.why : '', fallback: tool, still };
   if (!await openView(my, data)) return;
   drumFree(); logFree(); drawCoach(); if (devOpts && devOpts.save) devSave();
+}
+// 뜻을 말할 때 보일 장들(가장 무거웠던 회 · 가장 가벼웠던 회 · 관절마다 끝까지 간 순간)을 미리 떠 둔다. 못 뜨면 그 그림만 없다
+async function snapAll(sets, opt, at, alive) {
+  const L = []; try { for (const [set, k] of moments(sets, opt)) { await shown(); const cv = await at(set, k); if (!alive()) return []; L.push({ set, k, cv }); } } catch (e) { dlog('snap', e); } return L;
 }
 // 지금 영상에 떠 있는 장을 사진 한 장으로 뜬다(잘라 본 영상이면 잘라 낸 자리만)
 function freeze(cam, k) {
@@ -605,7 +622,7 @@ function freeze(cam, k) {
 const deep = o => { try { return solid(o.A, depths(o.A, o.J && o.J.wld, { tall: v.videoHeight > v.videoWidth, H: (take.cm || set.cm) / 100 })); } catch (e) { dlog('depth', e); return null; } };
 const coachOpt = () => {
   const P = PAGE[lang], D = view.D, free = !!(D && D.free), n = take.drum ? take.drum.n : 0;
-  return { lang, ex: take.ex, kg: take.kg, cm: take.cm || set.cm, tipOff: !!set.seen, demo: isDemo, vs: isDemo ? '' : vsLine(), was: isDemo || !oneWas ? '' : P.was(FILM[lang].check[oneWas.q], oneWas.a, oneWas.an, oneWas.b, oneWas.bn),
+  return { lang, ex: take.ex, kg: take.kg, cm: take.cm || set.cm, tl: lenOf(take.ex, set.tl), arm: set.arm || 0, tipOff: !!set.seen, demo: isDemo, vs: isDemo ? '' : vsLine(), was: isDemo || !oneWas ? '' : P.was(FILM[lang].check[oneWas.q], oneWas.a, oneWas.an, oneWas.b, oneWas.bn),
     drum: !n || isDemo ? '' : free ? (drumPass ? tx.drumClear(n) + (n < 4 ? ` ${tx.drumOpen(n + 1)}` : '') : drumWhy(D.sets[0].M)) : drumPass ? P.drumOk(n) : P.drumNo, part: D && !D.demo && !free && D.whole - D.read > 3 ? P.part(Math.round(D.whole), Math.round(D.read)) : '' };
 };
 const tried = () => { if (!set.tried) { set.tried = 1; store(KEY_SET, set); } };
@@ -629,6 +646,7 @@ async function takeShot(data, alive) {
   dropShot(); if (devOpts && devOpts.noshot) return; let best = null; const go = async (S, k) => { for (let i = 0; i < 3; i++) { await shown(); await seekTo(v, S.src + (k + 0.5) / S.A.F); if (!v.seeking && !document.hidden) return; } throw new Error('seek'); };
   try { const C = makeCoach(data.video, data.sets, () => v, { lang, kg: take.kg, cm: take.cm || set.cm }), fix = C.empty ? null : toFix(C.sets).pick[0]; best = C.empty ? null : pickSwing(C);
     if (fix) try { const p = fixPlan(fix, data.video); await go(p.S, p.k); if (!alive()) return; data.fix = { key: p.key, still: grab(p, v) }; } catch (e) { dlog('fix', e); }
+    if (!C.empty && !isDemo) data.snaps = await snapAll(C.sets, { ex: 'mace', kg: take.kg, cm: take.cm || set.cm }, async (i, k) => { await go(C.sets[i], k); return freeze(null, k); }, alive); if (!alive()) return;
     if (best) shot = await cutout(data.video, v, best, { seek: go, alive }); } catch (e) { dlog('shot', e); shot = null; }
 }
 function dropShot() { if (shot) for (const c of [shot.photo, shot.base, ...Object.values(shot.layers).map(l => l.c)]) c.width = c.height = 1; shot = null; shotBlob = null; shotKey = ''; shotSeen = false; if (shotUrl) URL.revokeObjectURL(shotUrl); shotUrl = ''; $('ckShot').hidden = true; $('shotImg').removeAttribute('src'); }
@@ -918,7 +936,7 @@ $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSh
 async function openDemo() {
   const my = ++gen, was = screen, b = $('goDemo'); b.textContent = tx.goDemo;
   try {
-    const r = await fetch(new URL('../demo/mace.json?v=12', import.meta.url)); if (!r.ok) throw new Error('demo ' + r.status); const d = await r.json();
+    const r = await fetch(new URL('../demo/mace.json?v=13', import.meta.url)); if (!r.ok) throw new Error('demo ' + r.status); const d = await r.json();
     if (stale(my) || busy || screen !== was) return;
     entry = null; take = { ex: 'mace', kg: 8, cm: d.cm, view: 'back', drum: null, how: 'demo' }; isDemo = true; vsText = ''; videoBlob = null; stamp = stampNow();
     show('coach');
@@ -989,7 +1007,7 @@ $('ckDrum').addEventListener('click', () => { ensureAudio(); show('drum'); });
 $('ckHome').addEventListener('click', goHome);
 $('viewBack').addEventListener('click', () => { set.view = 'back'; store(KEY_SET, set); drawSetup(); });
 $('viewFront').addEventListener('click', () => { set.view = 'front'; store(KEY_SET, set); drawSetup(); });
-$('setupNext').addEventListener('click', () => { if (set.ex === 'mace' && set.kg.mace == null) { $('kgHint').textContent = tx.kgPick; $('kgHint').classList.add('ask'); $('kgField').scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); return; } ensureAudio(); if (mode === 'cam') openCam(); else fileIn.click(); });
+$('setupNext').addEventListener('click', () => { if (TOOLS[set.ex].felt && set.kg[set.ex] == null) { $('kgHint').textContent = tx.kgPick; $('kgHint').classList.add('ask'); $('kgField').scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); return; } ensureAudio(); if (mode === 'cam') openCam(); else fileIn.click(); });
 $('setupBack').addEventListener('click', goHome);
 fileIn.addEventListener('change', () => { const f = fileIn.files && fileIn.files[0]; fileIn.value = ''; if (f) useFile(f, {}); });
 $('recBtn').addEventListener('click', () => {
@@ -1037,8 +1055,8 @@ if (DEV) {
   const q = new URLSearchParams(location.search), src = q.get('src');
   devOpts = { t0: +q.get('t0') || 0, t1: +q.get('t1') || 0, auto: q.get('auto') === '1', save: q.get('save') === '1', video: q.get('video') === '1', count: +q.get('count') || 0, take: +q.get('take') || 0, nopic: q.get('nopic') === '1', rec: q.get('rec') === '1', noshot: q.get('noshot') === '1' };
   if (+q.get('cm') && !EMBED) set.cm = +q.get('cm');
-  if (q.has('kg') && !EMBED) set.kg = { ...set.kg, mace: +q.get('kg') };
   if (EXS.includes(q.get('ex'))) set.ex = q.get('ex');
+  if (q.has('kg') && !EMBED) set.kg = { ...set.kg, [set.ex]: +q.get('kg') };
   if (q.has('view')) set.view = q.get('view') === 'front' ? 'front' : 'back';
   window.__dev = { view, hero: stageHero, take: () => take,
     // 읽어 둔 값으로 결과 화면만 연다(시험용)

@@ -1,10 +1,10 @@
 // follow.js — 어디서 어떻게 찍은 영상이든 운동하는 사람 하나를 따라간다(앞 · 옆에서 찍은 영상, 손에 들고 찍은 영상, 사람이 많은 곳).
 // 찾기: 카메라가 움직인 만큼 되돌려 놓고 → 보이는 사람을 모두 찾아 → 손과 몸을 가장 크게 움직인 사람을 고르고 → 가장 많이 움직인 토막을 고른다.
 // 재기: 그 사람 둘레만 크게 잘라 장마다 관절을 찾고, 도구가 하나인 운동(메이스벨)은 움직임으로 도구 끝을 찾은 뒤 그 색을 익혀 한 번 더 찾는다.
-import { newPose, seekTo, shown, Stop } from './extract.js?v=12';
-import { swapSides } from './metrics.js?v=12';
-import { NA, NR, S1, NG, pack, unpack, integral, emit, viterbi, velOf, refine, radius } from './track.js?v=12';
-import { Cam, ID, LONG, mul, inv, put, pyramid, corners, register } from './steady.js?v=12';
+import { newPose, seekTo, shown, Stop } from './extract.js?v=13';
+import { swapSides } from './metrics.js?v=13';
+import { NA, NR, S1, NG, pack, unpack, integral, emit, viterbi, velOf, refine, radius } from './track.js?v=13';
+import { Cam, ID, LONG, mul, inv, put, pyramid, corners, register } from './steady.js?v=13';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sorted = a => a.slice().sort((x, y) => x - y), med = a => { a = sorted(a.filter(Number.isFinite)); return a.length ? a[a.length >> 1] : NaN; };
 const pct = (a, p) => { a = sorted(a); return a.length ? a[Math.min(a.length - 1, Math.floor(p * a.length))] : 0; }, wide = a => pct(a, 0.9) - pct(a, 0.1);
@@ -165,7 +165,7 @@ const LIMB = [[11, 13, 0.20], [13, 15, 0.16], [12, 14, 0.20], [14, 16, 0.16], [2
 // ③ 재기: a~b초에서 그 사람의 관절(그리고 h.tool이면 도구 끝)을 장마다 찾는다. h: { fps, tool, view, say, log, onFrame(그림, p, 가상 카메라, 장) }
 // 돌려주는 모양은 read.js의 track()과 같다. cam = 잘라 본 자리(없으면 원본 그대로)
 export async function trace(v, F0, a, b, h = {}) {
-  const { who, G, T: Ts } = F0, F = h.fps || 30, vw = v.videoWidth, vh = v.videoHeight, n = Math.floor((b - a) * F + 1e-6), tm = [performance.now()], say = u => { if (h.say) h.say(u); };
+  const { who, G, T: Ts } = F0, TL = (h.tool && h.tool.L) || 2.6, TR = (h.tool && h.tool.R) || 0.21, F = h.fps || 30, vw = v.videoWidth, vh = v.videoHeight, n = Math.floor((b - a) * F + 1e-6), tm = [performance.now()], say = u => { if (h.say) h.say(u); };
   const NS = who.moved ? clamp(Math.round((b - a) / 0.4), 21, 75) | 1 : 31, at = i => a + (b - a) * (i + 0.5) / NS, tc = at(NS >> 1), kc = Ts.reduce((m, t, i) => (Math.abs(t - tc) < Math.abs(Ts[m] - tc) ? i : m), 0);
   // 기준 장(가운데)에서 그 사람의 자리와 크기 → 잘라 볼 네모. 사람이 크게 찍혔으면 전체를 본다
   const o0 = who.place(tc), I0 = inv(G[kc]), hip0 = put(I0, ...o0.hip), T0 = o0.T * Math.hypot(I0[0], I0[1]), roam = at0 => put(I0, ...who.place(at0).hip);
@@ -228,7 +228,7 @@ export async function trace(v, F0, a, b, h = {}) {
   const wide2 = raw.filter(Boolean).map(p => (X(p, 11)[0] - X(p, 12)[0]) / T), ahead = wide2.filter(q => q > 0).length / wide2.length; let seen = h.view === 'front' ? 'front' : 'back'; if (med(wide2.map(Math.abs)) < 0.33) seen = 'side'; else if (seen === 'back' && !h.sure && ahead > 0.85 && face[0] < -0.02) seen = 'front'; else if (seen === 'front' && ahead < 0.15 && face[0] > 0.02) seen = 'back';
   let swapped = 0; if (seen === 'side') swapped = keepSides(raw, wld, X, T); else sidesOf(raw, X, seen === 'back' ? 1 : -1).forEach((f, k) => { if (f && raw[k]) { raw[k] = swapSides(raw[k]); if (wld[k]) wld[k] = swapSides(wld[k]); swapped++; } });
   const shade = [med(tones.map(q => q[0])), med(tones.map(q => q[1]))];
-  const base = { view: seen, t0: a, t1: b, fps: F, real: F, w, h: H, asp, cam: cam.plain ? null : cam, moved: st.moved, T: T / H, L: 2.6 * T / H, R: 0.19 * T / H, raw, wld, out: null, swapped, face, shade, dark: shade[0] < 62 };
+  const base = { view: seen, t0: a, t1: b, fps: F, real: F, w, h: H, asp, cam: cam.plain ? null : cam, moved: st.moved, T: T / H, L: TL * T / H, R: 0.19 * T / H, raw, wld, out: null, swapped, face, shade, dark: shade[0] < 62 };
   if (h.log) h.log('trace', { n, F, box, have: have.length, moved: st.moved, held: st.held, blank, twice, swapped, view: seen, ahead: +ahead.toFixed(2), face: face.map(q => +q.toFixed(2)), shade: shade.map(Math.round), crowd: who.crowd, snug, T0: Math.round(T0), cost: cost.map(x => Math.round(x / n)), ms: tm.slice(1).map((t, i) => Math.round(t - tm[i])) });
   if (!h.tool) { say(1); return base; }
 
@@ -236,7 +236,7 @@ export async function trace(v, F0, a, b, h = {}) {
   const P = raw.slice(); let i0 = P.findIndex(Boolean); for (let k = 0; k < i0; k++) P[k] = P[i0];
   for (let k = i0 + 1; k < n; k++) if (P[k]) { for (let i = i0 + 1; i < k; i++) { const u = (i - i0) / (k - i0); P[i] = P[i0].map((q, m) => [q[0] + (P[k][m][0] - q[0]) * u, q[1] + (P[k][m][1] - q[1]) * u, 0.1]); } i0 = k; }
   for (let k = i0 + 1; k < n; k++) P[k] = P[i0];
-  const L = 2.6 * T, body = [], I = new Float64Array((w + 1) * (H + 1)), J = new Float64Array((w + 1) * (H + 1)), f = new Float32Array(N), Gs = P.map(p => { const l = X(p, 15), r = X(p, 16); return [M(l, r), l, r]; });
+  const L = TL * T, body = [], I = new Float64Array((w + 1) * (H + 1)), J = new Float64Array((w + 1) * (H + 1)), f = new Float32Array(N), Gs = P.map(p => { const l = X(p, 15), r = X(p, 16); return [M(l, r), l, r]; });
   for (let k = 0; k < n; k++) {
     const p = P[k], ln = (s, e, wd) => { bg2.lineWidth = wd * T; bg2.beginPath(); bg2.moveTo(...s); bg2.lineTo(...e); bg2.stroke(); }, sh = [X(p, 11), X(p, 12)], hp = [X(p, 23), X(p, 24)]; bg2.fillStyle = '#000'; bg2.fillRect(0, 0, w, H); bg2.fillStyle = bg2.strokeStyle = '#fff'; bg2.lineCap = bg2.lineJoin = 'round';
     bg2.beginPath(); bg2.moveTo(...sh[0]); bg2.lineTo(...sh[1]); bg2.lineTo(...hp[1]); bg2.lineTo(...hp[0]); bg2.closePath(); bg2.fill(); ln(...sh, 0.22); ln(...hp, 0.3); ln(M(...sh), M(...hp), 0.42); bg2.beginPath(); bg2.arc(...X(p, 0), 0.24 * T, 0, 7); bg2.fill(); for (const [s, e, wd] of LIMB) ln(X(p, s), X(p, e), wd);
@@ -245,7 +245,7 @@ export async function trace(v, F0, a, b, h = {}) {
   const score = async (map, R, long, rim, u0, u1) => { const E = []; for (let k = 0; k < n; k++) { const e = new Float32Array(NG * S1); map(k, f); integral(f, w, H, I); integral(body[k], w, H, J); Gs[k].forEach((q, i) => emit(I, J, f, body[k], w, H, q, L, R, e, i * S1, long, rim)); E.push(e); if (k % 12 === 0) { check(h); say(u0 + (u1 - u0) * k / n); await rest(); } } return E; };
   const walk = async E => { let path = await viterbi(E, null, async () => { check(h); await rest(); }); return viterbi(E, velOf(path), async () => { check(h); await rest(); }); }, place = (s, k) => { const q = Gs[k][Math.floor(s / S1)], A = Math.floor((s % S1) / NR) * 2 * Math.PI / NA, r = radius(s % NR, L); return [q[0] + Math.cos(A) * r, q[1] + Math.sin(A) * r]; };
   const tone = new Int32Array(N), colours = k => { const { m, q } = hue565[k]; for (let i = 0, j = 0; i < N; i++) tone[i] = m[i >> 3] >> (i & 7) & 1 ? q[j++] : -1; return tone; };   // 그 장의 색. 배경과 같은 곳은 -1
-  let R = 0.21 * T; const E1 = await score((k, o) => unpack(mv[k], o), R, 0.22, 0.5, 0.72, 0.80), p1 = await walk(E1); say(0.85);
+  let R = TR * T; const E1 = await score((k, o) => unpack(mv[k], o), R, 0.22, 0.5, 0.72, 0.80), p1 = await walk(E1); say(0.85);
   const un = (q, o) => { o[0] = (q >> 11) * 8.2; o[1] = ((q >> 5) & 63) * 4.05; o[2] = (q & 31) * 8.2; return o; }, c3 = [0, 0, 0], sure = Array.from({ length: n }, (_, k) => k).sort((x, y) => E1[y][p1[y]] - E1[x][p1[x]]).slice(0, Math.ceil(n / 3)), cols = [];
   for (const k of sure) { const [x, y] = place(p1[k], k), r = 0.55 * R, L3 = [[], [], []]; const ci = Math.round(y) * w + Math.round(x); if (!(ci >= 0 && ci < N) || body[k][ci]) continue; unpack(mv[k], f); const z = colours(k); for (let Y = Math.max(0, Math.floor(y - r)); Y <= Math.min(H - 1, y + r); Y++) for (let Q = Math.max(0, Math.floor(x - r)); Q <= Math.min(w - 1, x + r); Q++) { if ((Q - x) ** 2 + (Y - y) ** 2 > r * r || f[Y * w + Q] < 0.3 || z[Y * w + Q] < 0) continue; un(z[Y * w + Q], c3); for (let j = 0; j < 3; j++) L3[j].push(c3[j]); } if (L3[0].length > 10) cols.push(L3.map(med)); }
   let path = p1, map = (k, o) => unpack(mv[k], o), hue = null, tight = NaN;
@@ -255,7 +255,7 @@ export async function trace(v, F0, a, b, h = {}) {
     map = (k, o) => { const q = colours(k); for (let i = 0; i < N; i++) { if (q[i] < 0) { t[i] = 0; continue; } un(q[i], c3); const m = (c3[0] + c3[1] + c3[2]) / 3, dl = m - m1; let dc = 0; for (let j = 0; j < 3; j++) dc += (c3[j] - m - (c1[j] - m1)) ** 2; t[i] = Math.exp(-dl * dl / 1156 - dc / 400); } blur(t, w, H, like); unpack(mv[k], o); for (let i = 0; i < N; i++) o[i] = Math.max(0.9 * like[i], 0.45 * o[i]); };
     const E2 = await score(map, R, 0.18, 0.8, 0.86, 0.94); path = await walk(E2); say(0.97);
     // 크기: 찾은 자리 둘레에서 그 색이 차지한 넓이
-    const size = []; for (const k of sure) { const [x, y] = place(path[k], k); if (body[k][clamp(Math.round(y), 0, H - 1) * w + clamp(Math.round(x), 0, w - 1)]) continue; map(k, f); let c = 0; for (let Y = Math.max(0, Math.floor(y - 2.2 * R)); Y <= Math.min(H - 1, y + 2.2 * R); Y++) for (let Q = Math.max(0, Math.floor(x - 2.2 * R)); Q <= Math.min(w - 1, x + 2.2 * R); Q++) if (f[Y * w + Q] > 0.45 && (Q - x) ** 2 + (Y - y) ** 2 < (2.2 * R) ** 2) c++; size.push(Math.sqrt(c / Math.PI)); } const s = med(size); if (s > 0) R = clamp(s, 0.13 * T, 0.36 * T);
+    const size = []; for (const k of sure) { const [x, y] = place(path[k], k); if (body[k][clamp(Math.round(y), 0, H - 1) * w + clamp(Math.round(x), 0, w - 1)]) continue; map(k, f); let c = 0; for (let Y = Math.max(0, Math.floor(y - 2.2 * R)); Y <= Math.min(H - 1, y + 2.2 * R); Y++) for (let Q = Math.max(0, Math.floor(x - 2.2 * R)); Q <= Math.min(w - 1, x + 2.2 * R); Q++) if (f[Y * w + Q] > 0.45 && (Q - x) ** 2 + (Y - y) ** 2 < (2.2 * R) ** 2) c++; size.push(Math.sqrt(c / Math.PI)); } const s = med(size); if (s > 0) R = clamp(s, 0.62 * TR * T, 1.71 * TR * T);
   }
   const out = []; for (let k = 0; k < n; k++) { const s = path[k], hold = Math.floor(s / S1), q = Gs[k][hold], [x, y] = place(s, k); map(k, f); integral(f, w, H, I); const r = refine(I, w, H, x, y, R), c = r[2] > 0.25 ? r : [x, y]; out.push({ t: a + k / F, hold, grip: [q[0] / w, q[1] / H], head: [c[0] / w, c[1] / H], sc: r[2], q: r[2] }); if (k % 60 === 0) { check(h); await rest(); } }
   tm.push(performance.now()); say(1); if (h.log) h.log('tool', { hue: hue && hue.map(Math.round), spread: Math.round(tight), learned: cols.length, R: +(R / T).toFixed(2), q: +med(out.map(o => o.q)).toFixed(2), ms: Math.round(tm[3] - tm[2]) });

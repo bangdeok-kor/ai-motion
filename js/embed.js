@@ -1,6 +1,6 @@
 // embed.js — 다른 앱(힘의집 운동앱) 안에 끼워 넣을 때의 문. 주소에 #embed=1 이 있을 때만 켜지고, 없으면 아무 일도 하지 않는다.
 // 값은 # 뒤에 적는다(? 뒤에 적어도 된다). 브라우저는 파일을 기억할 때 # 뒤를 보지 않으므로, 무게가 바뀌어도 앱을 다시 받지 않는다.
-// 받는 것: lang(ko · en · es) · ex(mace · cbell · meel · iclub · free) · view(back · front) · kg(0.5~100) · cm(120~220). 틀린 값은 버린다.
+// 받는 것: lang(ko · en · es) · ex(tools.js의 이름: kjerk · kpress · sang · stone · mace · ksnatch · meel · iclub · cbell · kabade · shena · free) · view(back · front) · kg(0.5~100) · cm(120~220). 틀린 값은 버린다.
 // 주는 것: 결과가 나올 때마다 부른 창으로 숫자만 알린다. 같은 주소(origin)의 창에만 가고, 영상 · 그림은 보내지 않는다.
 export const ASK = new URLSearchParams(typeof location === 'object' ? location.search.slice(1) + '&' + location.hash.slice(1) : '');
 const q = ASK, num = (k, a, b) => { const x = q.get(k) == null ? NaN : +q.get(k); return x >= a && x <= b ? x : null; };

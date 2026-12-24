@@ -5,10 +5,10 @@
 @font-face { font-family: "Barlow Condensed"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
 @font-face { font-family: "Barlow Condensed"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
 /* AIM KR = Pretendard에서 이 앱에 나오는 글자만 덜어 낸 글꼴(tools/fonts.py) */
-@font-face { font-family: "AIM KR"; font-weight: 500; font-style: normal; font-display: swap; src: url("fonts/aim-kr-500.woff2?v=12") format("woff2"); }
-@font-face { font-family: "AIM KR"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/aim-kr-600.woff2?v=12") format("woff2"); }
-@font-face { font-family: "AIM KR"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/aim-kr-700.woff2?v=12") format("woff2"); }
-@font-face { font-family: "AIM KR"; font-weight: 800; font-style: normal; font-display: swap; src: url("fonts/aim-kr-800.woff2?v=12") format("woff2"); }
+@font-face { font-family: "AIM KR"; font-weight: 500; font-style: normal; font-display: swap; src: url("fonts/aim-kr-500.woff2?v=13") format("woff2"); }
+@font-face { font-family: "AIM KR"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/aim-kr-600.woff2?v=13") format("woff2"); }
+@font-face { font-family: "AIM KR"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/aim-kr-700.woff2?v=13") format("woff2"); }
+@font-face { font-family: "AIM KR"; font-weight: 800; font-style: normal; font-display: swap; src: url("fonts/aim-kr-800.woff2?v=13") format("woff2"); }
 :root {
   --ink: #0D1118;
   --ink2: #161C26;
@@ -345,6 +345,48 @@ body.coach-on .top { padding-top: max(2px, env(safe-area-inset-top)); }
 .qs .a::before { background: var(--warn); }
 .qs .r::before { background: var(--bad); }
 #report .sub + .heads { margin-top: 14px; }
+/* 뜻 · 기준 · 훈련(learn.js) */
+.snap { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; color: var(--soft); text-align: left; }
+.snap canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 10px; background: var(--ink2); }
+.snap > span { display: block; margin-top: 7px; font-size: 15px; line-height: 1.4; font-weight: 600; }
+.snaps { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 18px 0 0; }
+.snaps .snap:only-child { max-width: 340px; }
+#report .can, .arc-card > .can { color: var(--good); font-weight: 600; }
+.arc-card > .can { margin-top: 14px; }
+.tag { display: inline-block; margin-left: 8px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; line-height: 1.4; font-weight: 600; letter-spacing: 0; color: var(--soft); vertical-align: 3px; }
+.lads { display: grid; gap: 13px; margin: 22px 0 0; }
+.lad { display: grid; grid-template-columns: 124px minmax(0, 1fr) 74px; gap: 0 12px; align-items: center; font-size: 15px; line-height: 1.35; color: var(--soft); }
+.lad span small { display: block; font-size: 13px; color: var(--mute); }
+.lad i { height: 16px; }
+.lad i b { display: block; height: 100%; border-radius: 0 5px 5px 0; background: #3B4656; }
+.lad .n { font-size: 25px; line-height: 1; font-weight: 700; text-align: right; white-space: nowrap; color: var(--bone); }
+.lad .n u { margin-left: 3px; font-size: 15px; font-weight: 600; text-decoration: none; color: var(--soft); }
+.lad.m i b { background: var(--warn); } .lad.g i b { background: var(--good); }
+.lad.c i b { background: repeating-linear-gradient(-55deg, #3B4656 0 5px, transparent 5px 9px); box-shadow: inset 0 0 0 1px #3B4656; }
+.each .least i { background: var(--good); } .each .least b { color: var(--bone); } .learn .each .most i { background: var(--warn); }
+.lads + .qs.each { margin-top: 20px; }
+.sets3 { margin: 24px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.set { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; color: var(--soft); }
+.set output { min-width: 74px; }
+.drill[open] { padding-bottom: 14px; } .drill { margin: 16px 0 0; padding: 0 16px; border-radius: 10px; background: var(--ink2); }
+.drill summary { padding: 13px 0; font-size: 18px; line-height: 1.4; font-weight: 700; color: var(--bone); cursor: pointer; }
+.drill summary small { display: block; margin-bottom: 1px; font-size: 13px; font-weight: 600; color: var(--sand); }
+.drill summary::marker { content: none; } .drill summary::-webkit-details-marker { display: none; }
+.drill summary { position: relative; padding-right: 26px; } .drill summary::after { content: ""; position: absolute; right: 4px; top: 50%; width: 8px; height: 8px; margin-top: -6px; border: solid var(--mute); border-width: 0 2px 2px 0; transform: rotate(45deg); } .drill[open] summary::after { margin-top: -2px; transform: rotate(-135deg); }
+.drill ol { margin: 0; padding: 0 0 0 20px; display: grid; gap: 7px; font-size: 16px; line-height: 1.55; color: var(--soft); } .drill li::marker { color: var(--sand); font-weight: 600; }
+.drill .s, #report .drill .s { margin: 10px 0 0; font-size: 14px; line-height: 1.55; color: var(--mute); } .drill .see { margin: 4px 0 -8px; }
+.jcs { display: grid; gap: 26px; margin: 20px 0 0; }
+.jc { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 0 16px; align-items: start; }
+.jc > div:only-of-type:first-child, .jc > .drill { grid-column: 1 / -1; }
+#report .jc p { margin: 4px 0 0; } #report .jc .v small { display: block; font-size: 14px; line-height: 1.4; color: var(--mute); } #report .jc .v b { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 24px; line-height: 1.25; font-weight: 700; color: var(--bone); } .jc .v b span { white-space: nowrap; } .jc .v i { margin-right: 5px; font: 600 14px/1 "AIM KR", sans-serif; color: var(--soft); }
+#report .jc .s { font-size: 15px; line-height: 1.5; color: var(--soft); margin-top: 7px; }
+#report .chip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: 15px; line-height: 1.45; font-weight: 700; } .chip span { font-size: 14px; font-weight: 500; color: var(--mute); }
+#report .jc.g .chip { color: var(--good); } #report .jc.a .chip { color: var(--warn); } #report .jc.r .chip { color: var(--bad); }
+.learn .why:last-child { margin-bottom: 0; } .joints > .why { margin-top: 26px; } .why .rngs { margin: 14px 0 18px; }
+.rng i s { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--bone); opacity: 0.75; }
+/* 종목 고르기: 세 갈래 */
+.exs { display: grid; gap: 18px; } .exs h3 { margin: 0 0 8px; font-size: 14px; line-height: 1.4; font-weight: 600; color: var(--mute); }
+.field small.best { color: var(--soft); }
 .qs.heads { margin: 0 0 10px; align-items: end; font-size: 14px; line-height: 1.3; color: var(--soft); }
 .report-col > .links { margin-top: 30px; }
 @media (min-width: 900px) {
@@ -358,6 +400,7 @@ body.coach-on .top { padding-top: max(2px, env(safe-area-inset-top)); }
   .arc-card .arcx { margin: 0; }
   .arc-card .arcx-n { left: 0; } .arc-card .arcx-by { right: 0; }
   .nums:not(.four) { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr); }
+  .jcs { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 20px; } .jc { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
 @media (min-width: 1100px) { .nums.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
