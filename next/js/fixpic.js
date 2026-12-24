@@ -1,10 +1,10 @@
 // fixpic.js — 「다음 세트에는 이것 하나」 카드의 그림. 올린 영상에서 그 순간 한 장을 떠서, 벗어난 것 하나만 그 위에 그린다.
 // 폭은 같은 방향으로 돈 가장 넓은 스윙(흰색)과 고칠 스윙(점검 색)을 겹쳐, 속도 · 박자는 스윙마다 막대로, 나머지는 잰 곳(점검 색)과 목표(초록)를 보인다. 숫자는 모두 리포트에 나오는 그 값이다.
 // fixPlan = 무엇을 어느 장에 어떤 눈금으로 · grab = 영상 요소에서 그 장을 떠 두기 · paint = 그리기(말이 바뀌면 이것만 다시)
-import { LIMIT, handAt, worstOf } from './grade.js?v=13';
-import { FILM, PAGE } from './words.js?v=13';
-import { drawOrbit } from './orbit.js?v=13';
-import { haftOf } from './solid.js?v=13';
+import { LIMIT, handAt, worstOf } from './grade.js?v=14';
+import { FILM, PAGE } from './words.js?v=14';
+import { drawOrbit } from './orbit.js?v=14';
+import { haftOf } from './solid.js?v=14';
 export const FW = 1040, FH = 780;
 const TONE = ['#FF5B6B', '#FFB43C', '#8FE26C'], GOOD = TONE[2], BONE = '#F5F2EB', LEFT = 0.37 * FW, BC = '"Barlow Condensed","Avenir Next Condensed","Roboto Condensed",sans-serif', PT = '"AIM KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, u) => a + (b - a) * u, span = (r, n) => Array.from({ length: Math.min(r.b, n) - r.a }, (_, i) => r.a + i);

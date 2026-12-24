@@ -5,10 +5,10 @@
 @font-face { font-family: "Barlow Condensed"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
 @font-face { font-family: "Barlow Condensed"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
 /* AIM KR = Pretendard에서 이 앱에 나오는 글자만 덜어 낸 글꼴(tools/fonts.py) */
-@font-face { font-family: "AIM KR"; font-weight: 500; font-style: normal; font-display: swap; src: url("fonts/aim-kr-500.woff2?v=13") format("woff2"); }
-@font-face { font-family: "AIM KR"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/aim-kr-600.woff2?v=13") format("woff2"); }
-@font-face { font-family: "AIM KR"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/aim-kr-700.woff2?v=13") format("woff2"); }
-@font-face { font-family: "AIM KR"; font-weight: 800; font-style: normal; font-display: swap; src: url("fonts/aim-kr-800.woff2?v=13") format("woff2"); }
+@font-face { font-family: "AIM KR"; font-weight: 500; font-style: normal; font-display: swap; src: url("fonts/aim-kr-500.woff2?v=14") format("woff2"); }
+@font-face { font-family: "AIM KR"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/aim-kr-600.woff2?v=14") format("woff2"); }
+@font-face { font-family: "AIM KR"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/aim-kr-700.woff2?v=14") format("woff2"); }
+@font-face { font-family: "AIM KR"; font-weight: 800; font-style: normal; font-display: swap; src: url("fonts/aim-kr-800.woff2?v=14") format("woff2"); }
 :root {
   --ink: #0D1118;
   --ink2: #161C26;
@@ -384,6 +384,13 @@ body.coach-on .top { padding-top: max(2px, env(safe-area-inset-top)); }
 #report .jc.g .chip { color: var(--good); } #report .jc.a .chip { color: var(--warn); } #report .jc.r .chip { color: var(--bad); }
 .learn .why:last-child { margin-bottom: 0; } .joints > .why { margin-top: 26px; } .why .rngs { margin: 14px 0 18px; }
 .rng i s { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--bone); opacity: 0.75; }
+/* 표준 선수와 나란히: 초록 띠 = 표준, 점 = 나 */
+.stds { margin: 16px 0 0; border-bottom: 1px solid var(--line); }
+.std { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; align-items: end; width: 100%; padding: 12px 0 16px; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; } button.std { cursor: pointer; }
+.std > span { font-size: 16px; line-height: 1.4; color: var(--bone); } .std > small { grid-column: 1; grid-row: 2; font-size: 14px; line-height: 1.4; color: var(--mute); } .std > .n { grid-column: 2; grid-row: 1 / span 2; font-size: 23px; line-height: 1.15; font-weight: 700; text-align: right; color: var(--bone); }
+.std > i { position: relative; grid-column: 1 / -1; height: 8px; margin: 11px 8px 0; border-radius: 4px; background: var(--ink2); } .std > i b { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--good); opacity: 0.42; }
+.std > i s { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 3px solid var(--ink); background: var(--bone); } .std.g > i s { background: var(--good); } .std.a > i s { background: var(--warn); } .std.r > i s { background: var(--bad); }
+.std.g > .n { color: var(--good); } .std.a > .n { color: var(--warn); } .std.r > .n { color: var(--bad); }
 /* 종목 고르기: 세 갈래 */
 .exs { display: grid; gap: 18px; } .exs h3 { margin: 0 0 8px; font-size: 14px; line-height: 1.4; font-weight: 600; color: var(--mute); }
 .field small.best { color: var(--soft); }

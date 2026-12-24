@@ -2,9 +2,11 @@
 // 중심화 = 세 가지를 함께 본 값(기하평균): 축(몸 가운데가 제자리에 있나) · 궤적(한 회 한 회가 같은 길을 가나) · 리듬(같은 박자로 이어지나).
 // 손목 점만 본다. 방망이 자체는 재지 못한다. 2D 화면에서 어림한 값이고, 건강이나 부상을 판단하지 않는다.
 // 100%의 기준은 힘의집 시연 영상에서 잰 값이다(아래 REF, 임시 기준). 기준이 바뀌면 STANDARD 이름도 바꾼다.
-import { FPS, ok, mid, mean, median, quantile, fillGaps, detrend, movavg, period, analyze } from './metrics.js?v=13';
+import { FPS, ok, mid, mean, median, quantile, fillGaps, detrend, movavg, period, analyze } from './metrics.js?v=14';
 
 export const STANDARD = 'himuzip-2026.12a';
+// 저크 · 스내치는 세계 정상급 선수의 경기 영상이 기준이다. 기준이 다른 기록끼리는 견주지 않는다
+export const stdOf = ex => (ex === 'kjerk' || ex === 'ksnatch' ? 'athlete-2026.12' : STANDARD);
 export const MIN_REPS = 8;      // 이보다 적으면 %를 내지 않는다(연습 기록)
 export const STEP = 5;          // %는 5 단위로 끊는다
 export const NOISE = 10;        // 지난번과 이만큼은 달라야 「올랐어요 · 내렸어요」라고 한다(그 아래는 「비슷함」)
@@ -16,19 +18,23 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const lin = (x, good, bad) => (fin(x) ? clamp((bad - x) / (bad - good), 0, 1) : NaN);
 const rms = a => Math.sqrt(mean(a.map(x => x * x)));
 
-// 기준값 [100%가 되는 값, 0%가 되는 값]. 임시 기준이다(himuzip-2026.12a).
-// 100% 쪽은 힘의집 코치가 뒤에서 찍은 영상 다섯 개(메이스벨 · 페르시안밀 · 인디언클럽, 2026-12)에서 가장 고르게 나온 값 언저리,
+// 기준값 [100%가 되는 값, 0%가 되는 값].
+// 저크 · 스내치(athlete-2026.12): 100% 쪽은 세계 정상급 선수 두 명의 경기에서 재어 나온 값이다(마지막 힘내기 구간은 뺐다. 잰 값은 README 「표준 선수」).
+// 나머지는 임시 기준이다(himuzip-2026.12a): 100% 쪽은 힘의집 코치가 뒤에서 찍은 영상 다섯 개(메이스벨 · 페르시안밀 · 인디언클럽, 2026-12)에서 가장 고르게 나온 값 언저리,
 // 0% 쪽은 처음 하는 사람 영상이 모이기 전까지 그 값의 대여섯 배로 둔 값이다. 그 다섯 영상은 지금 70~90% 사이로 나온다.
 // 기준 영상이 오면 다시 맞추고 STANDARD 이름을 바꾼다. 자세 모델이 바뀌어도 다시 맞춘다.
-// 앞으로는 종목마다 세계 대회 수준 선수의 영상으로 기준을 넓힌다: 그 영상을 같은 계산으로 재서, 나온 값을 아래 REF의 그 종목 칸에 넣으면 된다.
+// 다른 종목도 세계 대회 수준 선수의 영상으로 기준을 넓힌다: 그 영상을 같은 계산으로 재서, 나온 값을 아래 REF의 그 종목 칸에 넣고 stdOf에 이름을 더하면 된다.
 export const REF = {
   def: { sway: [0.02, 0.14], path: [0.07, 0.45], time: [4, 30], prof: [0.30, 1.00] },
   // 인디언클럽은 팔의 길이 작아(몸통 길이의 0.2~0.3) 같은 흔들림도 비율로는 크게 잡힌다
   iclub: { path: [0.12, 0.55] },
   mace: {}, meel: {}, cbell: {}, free: {},
+  // 스내치는 팔의 길이 커서(엉덩이 뒤 → 머리 위) 같은 흔들림도 비율로는 작게 잡힌다. 저크는 두 번 앉았다 서므로 몸 가운데가 더 움직인다
+  ksnatch: { sway: [0.028, 0.16], path: [0.04, 0.30], time: [3.2, 25], prof: [0.40, 1.00] },
+  kjerk: { sway: [0.05, 0.22], path: [0.07, 0.40], time: [5, 30], prof: [0.45, 1.10] },
 };
-// %를 내는 데 필요한 회차. 한 회가 2.5초 넘는 느린 동작(좌우 한 번씩이 1회인 메이스벨 등)은 30초에 8회가 안 들어가 6회로 본다
-export const needReps = per => (per >= 2.5 ? 6 : MIN_REPS);
+// %를 내는 데 필요한 회차. 한 회가 2.5초 넘는 느린 동작(좌우 한 번씩이 1회인 메이스벨 등)은 30초에 8회가 안 들어가 6회로, 케틀벨을 드는 종목(lift)에서 4초가 넘으면(저크) 5회로 본다
+export const needReps = (per, lift) => (lift && per >= 4 ? 5 : per >= 2.5 ? 6 : MIN_REPS);
 const refOf = ex => ({ ...REF.def, ...(REF[ex] || {}) });
 
 // ---------- 팔의 길: 어깨 가운데 기준, 몸통 길이 = 1 ----------
@@ -155,8 +161,8 @@ function indexEvents(ev) {
   return out;
 }
 
-// 한 회(장 a~b)의 길을 NP점으로. 60% 넘게 보인 회차만
-function resample(P, a, b) {
+// 한 회(장 a~b)의 길을 NP점으로. 60% 넘게 보인 회차만. mk = 점마다 놓을 자리(0~1, lift.js). 없으면 시간을 고르게 나눈다
+function resample(P, a, b, mk) {
   const seg = P.slice(a, b + 1);
   if (seg.length < 5 || seg.filter(Boolean).length < 0.6 * seg.length) return null;
   const F = fill(seg, seg.length);
@@ -166,7 +172,7 @@ function resample(P, a, b) {
   for (let i = i1 + 1; i < F.length; i++) F[i] = F[i1];
   const out = [];
   for (let m = 0; m < NP; m++) {
-    const x = m / (NP - 1) * (F.length - 1), i = Math.floor(x), f = x - i, A = F[i], B = F[Math.min(i + 1, F.length - 1)];
+    const x = (mk ? mk[m] : m / (NP - 1)) * (F.length - 1), i = Math.floor(x), f = x - i, A = F[i], B = F[Math.min(i + 1, F.length - 1)];
     out.push([A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f]);
   }
   return out;
@@ -178,7 +184,7 @@ function trackRows(tr, E, an) {
   const P = tr.P, idx = t => clamp(Math.round((t - an.t0) * FPS), 0, P.length - 1), rows = [];
   for (let k = 0; k + 1 < E.length; k++) {
     const a = idx(E[k].t), b = idx(E[k + 1].t), guess = E[k].g || E[k + 1].g;
-    rows.push({ k, a, b, guess, pts: resample(P, a, b), dev: NaN, pdev: NaN });
+    rows.push({ k, a, b, guess, pts: resample(P, a, b, E[k].mk), dev: NaN, pdev: NaN });
   }
   const live = rows.filter(r => r.pts && !r.guess);
   let tmpl = null, size = NaN;
@@ -211,7 +217,7 @@ function axisOf(an, EV) {
   const n = EV.length - 1, sum = new Array(n).fill(0), cnt = new Array(n).fill(0), means = [];
   tracks.forEach((P, ti) => {
     const rows = [];
-    for (let k = 0; k < n; k++) rows.push(EV[k].g || EV[k + 1].g ? null : resample(P, idx(EV[k].t), idx(EV[k + 1].t)));
+    for (let k = 0; k < n; k++) rows.push(EV[k].g || EV[k + 1].g ? null : resample(P, idx(EV[k].t), idx(EV[k + 1].t), EV[k].mk));
     const live = rows.filter(Boolean);
     if (live.length < 3) return;
     const tmpl = [];
@@ -231,11 +237,11 @@ function axisOf(an, EV) {
   return { raw: live.length >= 3 ? median(live) : NaN, devs, drift };
 }
 
-// 따라갈 점 고르기: 손목이 내내 보이면 손목, 아니면 팔꿈치. 두 손이 한 도구를 같이 잡았으면 그 가운데 한 점
-export function armsOf(an) {
+// 따라갈 점 고르기: 손목이 내내 보이면 손목, 아니면 팔꿈치. 두 손이 한 도구를 같이 잡았으면 그 가운데 한 점. only = 도구를 쥔 손만 볼 때 'l' · 'r'
+export function armsOf(an, only = '') {
   const W = { l: track(an, 15), r: track(an, 16) }, E = { l: track(an, 13), r: track(an, 14) };
   const wOK = s => cover(W[s]) >= 0.8, eOK = s => cover(E[s]) >= 0.6;
-  const act = ['l', 'r'].filter(s => (eOK(s) && sizeOf(E[s]) >= JOINT.elbow.still) || (wOK(s) && sizeOf(W[s]) >= JOINT.wrist.still));
+  const act = ['l', 'r'].filter(s => !only || s === only).filter(s => (eOK(s) && sizeOf(E[s]) >= JOINT.elbow.still) || (wOK(s) && sizeOf(W[s]) >= JOINT.wrist.still));
   const seen = { wl: cover(W.l), wr: cover(W.r), el: cover(E.l), er: cover(E.r) };
   if (!act.length) return { reason: Math.max(seen.el, seen.er, seen.wl, seen.wr) < 0.6 ? 'hidden' : 'still', seen, tracks: [] };
   const joint = act.every(wOK) ? 'wrist' : 'elbow';
@@ -252,17 +258,18 @@ const score = (comp) => (['axis', 'path', 'rhythm'].every(k => fin(comp[k].s)) ?
 // 다만 짧은 영상에는 길게 이어 갈 때 생기는 흐트러짐이 없다. 그래서 ROUGH_TOP까지만 채우고, 화면에도 어림이라고 적는다.
 // segs = 회마다 { t0, t1, side }(번갈아 하면 side = 1 · -1), 좌우 한 번씩을 한 바퀴로 보는 자리는 두 회다
 export const ROUGH_TOP = 90;
-export function rough(an, segs, ex = 'free') {
+export function rough(an, segs, ex = 'free', only = '') {
   const none = { pctRaw: NaN, pct: null, comp: {}, n: segs.length }; if (!an || !an.frames.length || !(an.torso > 0) || an.poseFrac < 0.6 || segs.length < 3) return none;
-  const { tracks } = armsOf(an), ref = refOf(ex), N = an.frames.length, idx = t => clamp(Math.round((t - an.t0) * FPS), 0, N - 1), two = segs.some(s => s.side !== segs[0].side), pairs = [];
+  const { tracks } = armsOf(an, only), ref = refOf(ex), N = an.frames.length, idx = t => clamp(Math.round((t - an.t0) * FPS), 0, N - 1), two = segs.some(s => s.side !== segs[0].side), pairs = [];
   segs.forEach((a, i) => segs.slice(i + 1).forEach((b, j) => { if (a.side === b.side) pairs.push([i, i + 1 + j]); })); if (pairs.length < 2 || !tracks.length) return none;
-  const gapOf = R => pairs.map(([i, j]) => (R[i] && R[j] ? mean(R[i].map((q, m) => Math.hypot(q[0] - R[j][m][0], q[1] - R[j][m][1]))) / Math.SQRT2 : NaN)).filter(fin), cut = P => segs.map(s => resample(P, idx(s.t0), idx(s.t1)));
+  const gapOf = R => pairs.map(([i, j]) => (R[i] && R[j] ? mean(R[i].map((q, m) => Math.hypot(q[0] - R[j][m][0], q[1] - R[j][m][1]))) / Math.SQRT2 : NaN)).filter(fin), cut = P => segs.map(s => resample(P, idx(s.t0), idx(s.t1), s.mk));
   // 궤적과 한 회 안의 빠르기 흐름
   const path = [], prof = []; for (const t of tracks) { const R = cut(t.P), size = median(R.filter(Boolean).map(r => Math.hypot(...[0, 1].map(d => Math.max(...r.map(q => q[d])) - Math.min(...r.map(q => q[d])))))); if (!(size > 0.6 * JOINT[t.joint].still)) continue; path.push(...gapOf(R).map(d => d / size)); const S = R.map(r => { if (!r) return null; const s = speedOf(r), m = mean(s); return m > 0 ? s.map(x => x / m) : null; }); prof.push(...pairs.map(([i, j]) => (S[i] && S[j] ? rms(S[i].map((x, m) => x - S[j][m])) / Math.SQRT2 : NaN)).filter(fin)); }
   // 축: 골반 가운데 · 어깨 가운데. 자리를 옮겨 갔으면 그만큼 벌어진다
   const fr = an.frames, T = an.torso, pt = (i, j) => fill(fr.map(({ p }) => (p && ok(p, i) && ok(p, j) ? [(p[i][0] + p[j][0]) / 2 * an.asp / T, (p[i][1] + p[j][1]) / 2 / T] : null)), Math.round(0.4 * FPS)), axis = [pt(23, 24), pt(11, 12)].flatMap(P => gapOf(cut(P)));
   // 박자: 같은 쪽 회의 걸린 시간이 서로 얼마나 다른가. 시작 시각의 어긋남으로 바꾸면(×.627) 위 centering의 눈금과 같다
-  const dur = segs.map(s => s.t1 - s.t0), per = median(dur) * (two ? 2 : 1), jit = 62.7 * mean(pairs.map(([i, j]) => Math.abs(dur[i] - dur[j]))) / per;
+  // 마지막 회는 다음 회를 들지 않았으니 걸린 시간을 모른다(tail). 박자에서는 뺀다
+  const dur = segs.map(s => (s.tail ? NaN : s.t1 - s.t0)), per = median(dur.filter(fin)) * (two ? 2 : 1), gapT = pairs.map(([i, j]) => Math.abs(dur[i] - dur[j])).filter(fin), jit = gapT.length ? 62.7 * mean(gapT) / per : NaN;
   const ra = median(axis), rp = median(path), rf = median(prof), sT = lin(jit, ...ref.time), sP = lin(rf, ...ref.prof), comp = { axis: { s: lin(ra, ...ref.sway), raw: ra }, path: { s: lin(rp, ...ref.path), raw: rp }, rhythm: { s: fin(sP) ? 0.6 * sT + 0.4 * sP : sT, jit, prof: rf, sT, sP } }, pctRaw = score(comp);
   return { n: segs.length, comp, pctRaw, pct: fin(pctRaw) ? clamp(Math.round(pctRaw / STEP) * STEP, 0, ROUGH_TOP) : null };
 }
@@ -271,9 +278,9 @@ export function rough(an, segs, ex = 'free') {
 export const TOP = 99;   // 다 찼다고 하지 않는다
 // 가장 덜 찬 하나만 코치만큼 차면 몇 %인가: { low, to } · 5% 넘게 오르지 않으면 null
 export function liftOf(q) { const K = ['axis', 'path', 'rhythm'], low = K.reduce((a, k) => (q.comp[k].s < q.comp[a].s ? k : a)), s = score({ ...q.comp, [low]: { s: 1 } }), to = Math.min(q.guess ? ROUGH_TOP : TOP, STEP * Math.round(s / STEP)); return fin(s) && to - q.pct >= STEP ? { low, to } : null; }
-export function centred(C, an, segs, ex) {
+export function centred(C, an, segs, ex, only = '') {
   if (C && C.ok && C.pct != null) return { pct: Math.min(TOP, C.pct), guess: false, n: segs.length, comp: C.comp };
-  const q = rough(an, segs, ex); return q.pct == null ? null : { pct: q.pct, guess: true, n: q.n, comp: q.comp };
+  const q = rough(an, segs, ex, only); return q.pct == null ? null : { pct: q.pct, guess: true, n: q.n, comp: q.comp };
 }
 // 뒤에서 찍은 메이스벨(swing.js가 이미 읽은 세트들): 세트마다 재어 스윙 수로 평균한다. 저장해 둔 결과와 예시도 같은 숫자로 다시 잰다
 export function ofSwings(sets, ex = 'mace') {
@@ -288,12 +295,12 @@ export function ofSwings(sets, ex = 'mace') {
 }
 
 // ---------- 합치기 ----------
-// opts: { ex, stage: { rep(한 회 초), m0(곡 시작, 영상 시각) } | null, cuts: 회가 나뉘는 시각들(도구 끝을 따라가 이미 나눴을 때) }
+// opts: { ex, stage: { rep(한 회 초), m0(곡 시작, 영상 시각) } | null, cuts: 회가 나뉘는 시각들(도구 끝을 따라가 이미 나눴을 때), mk: 회마다 견줄 점의 자리(lift.js가 나눴을 때), only: 도구를 쥔 손 }
 export function centering(an, opts = {}) {
   const ex = opts.ex || 'free', ref = refOf(ex);
-  const base = { ok: false, reason: '', ex, standard: STANDARD, n: 0, pct: null, comp: {}, reps: [], hands: [] };
+  const base = { ok: false, reason: '', ex, standard: stdOf(ex), n: 0, pct: null, comp: {}, reps: [], hands: [] };
   if (!an || !an.frames.length || !(an.torso > 0) || an.poseFrac < 0.2) return { ...base, reason: 'nobody' };
-  const got = armsOf(an), { seen, joint } = got; let tracks = got.tracks;
+  const got = armsOf(an, opts.only), { seen, joint } = got; let tracks = got.tracks;
   if (!tracks.length) return { ...base, reason: got.reason, seen };
   for (const tr of tracks) { const c = cycles(tr.P, an.t0, JOINT[joint].still) || { kind: 'none', events: [], q: 0 }; Object.assign(tr, { kind: c.kind, events: c.events, q: c.q }); }
   // 회차 경계는 되풀이가 가장 또렷한 점에서 잡아 모든 점이 같이 쓴다(같으면 오른쪽)
@@ -301,7 +308,7 @@ export function centering(an, opts = {}) {
   if (opts.cuts && opts.cuts.length > 2) { best.events = opts.cuts; for (const t of tracks) if (t.kind === 'none' || t.kind === 'still') t.kind = sizeOf(t.P) < JOINT[joint].still ? 'still' : 'line'; }
   // 되풀이를 못 찾았을 때: 팔이 거의 안 움직였으면(손목만 돌리는 동작 등) 「still」, 아니면 「few」
   if (best.events.length < 3) return { ...base, reason: tracks.every(t => t.kind === 'still') || sizeOf(best.P) < 2.5 * JOINT[joint].still ? 'still' : 'few', seen, joint };
-  const EV = indexEvents(best.events), per0 = median(best.events.slice(1).map((e, i) => e - best.events[i]));
+  const EV = opts.mk ? best.events.map((t, i) => ({ t, g: false, mk: opts.mk[i] })) : indexEvents(best.events), per0 = median(best.events.slice(1).map((e, i) => e - best.events[i]));
   tracks = [best, ...tracks.filter(t => t !== best && t.kind !== 'still' && t.kind !== 'none')];
   const hands = tracks.map(tr => trackRows(tr, EV, an));
   // 박자: 회차 시작 시각을 회차 번호에 곧은 선으로 맞추고(기울기 = 자기 박자), 선에서 벗어난 정도를 본다
@@ -343,7 +350,7 @@ export function centering(an, opts = {}) {
   };
   const pctRaw = score(comp);
   // 몸이 안 보인 장이 많으면 %를 내지 않는다
-  const partial = an.poseFrac < 0.8, need = needReps(per), enough = n >= need && !partial;
+  const partial = an.poseFrac < 0.8, need = needReps(per, !!opts.mk), enough = n >= need && !partial;
   const out = {
     ...base, ok: true, n, enough, period: per, perMin: per > 0 ? 60 / per : NaN, kind: best.kind, joint, mode: best.name === 'grip' ? 'grip' : hands.length > 1 ? 'two' : 'one', main: best.name,
     comp, pctRaw, partial, need, pct: enough && fin(pctRaw) ? clamp(Math.round(pctRaw / STEP) * STEP, 0, 100) : null, reps, stage, seen,

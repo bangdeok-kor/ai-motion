@@ -1,6 +1,6 @@
 // i18n.js — 화면 글(한국어 · English · Español)
 // 글 규칙: 잰 것만 말한다. 건강 · 부상 · 능력을 판단하는 말, 「정확히 측정」 같은 말은 쓰지 않는다.
-import { ASK } from './embed.js?v=13';
+import { ASK } from './embed.js?v=14';
 
 export const LANGS = ['ko', 'en', 'es'];
 
@@ -22,6 +22,7 @@ export const S = {
     exHint: '스윙마다 점수 · 체감 무게 · 관절 각도를 보고, 그 뜻과 훈련까지 알려 드려요.',
     exHintN: '회마다 같은 길 · 같은 박자인지 보고, 관절 각도의 뜻을 알려 드려요.',
     exHint0: '회마다 같은 길 · 같은 박자인지 보고, 체감 무게와 관절 각도의 뜻과 훈련까지 알려 드려요.',
+    exHintA: '세계 정상급 선수의 경기를 잰 표준과 나란히 보여 드려요. 체감 무게와 훈련까지 알려 드려요.',
     kgLabel: '도구 무게',
     kgNone: '모름', kgQ: '도구 하나는 몇 kg인가요?', kgOther: '다른 무게', kgPick: '무게를 하나 골라 주세요. 모르면 「모름」을 누르세요.',
     kgHint: '기록에만 남아요. 잰 값에는 들어가지 않습니다.',
@@ -131,7 +132,8 @@ export const S = {
     about: [
       '뒤에서 세워 두고 찍은 메이스벨은 영상에서 관절과 방망이 끝을 한 장씩 찾아 스윙마다 여덟 가지를 봅니다. 점검 하나가 12.5점이에요. 기준은 힘의집 코치의 스윙에서 잡은 첫 값이라 바뀔 수 있어요.',
       '체감 무게는 방망이 끝의 빠르기가 바뀌는 만큼 손이 버티는 힘을 무게로 바꾼 추정값이에요.',
-      '다른 도구, 앞이나 옆에서 찍은 영상, 손에 들고 찍은 영상은 정답과 견주지 않습니다. 내 움직임의 가운데 값에서 회마다 얼마나 벗어났는지를 봐요. 「중심화 %」는 매번 같은 자리 · 같은 길 · 같은 박자일수록 높아요.',
+      '다른 도구, 앞이나 옆에서 찍은 영상, 손에 들고 찍은 영상은 내 움직임의 가운데 값에서 회마다 얼마나 벗어났는지를 봐요. 「중심화 %」는 매번 같은 자리 · 같은 길 · 같은 박자일수록 높아요.',
+      '관절 각도의 기준은 힘의집 시연을 이 앱으로 잰 값이에요. 케틀벨 저크와 스내치는 세계 정상급 선수의 경기를 이 앱으로 잰 값을 표준으로 삼아요. 앞에서 찍으면 나란히 볼 수 있어요.',
       '모두 카메라 한 대로 잰 추정값이라 찍는 자리 · 밝기에 따라 달라져요. 건강이나 몸 상태를 판단하는 숫자가 아닙니다.',
     ],
     source: '소스 코드',
@@ -155,6 +157,7 @@ export const S = {
     exHint: 'Shows a score for every swing, the felt weight and joint angles, what they mean and how to train them.',
     exHintN: 'Shows if every rep takes the same path and tempo, and what the joint angles mean.',
     exHint0: 'Shows if every rep takes the same path and tempo, then what the felt weight and joint angles mean and how to train them.',
+    exHintA: 'Puts you beside a standard measured from world-class competition, with your felt weight and what to train.',
     kgLabel: 'Tool weight',
     kgNone: 'Not sure', kgQ: 'How heavy is one of them?', kgOther: 'Other', kgPick: 'Pick a weight. If you don’t know it, tap “Not sure”.',
     kgHint: 'Kept in your record only. It does not change what is measured.',
@@ -264,7 +267,8 @@ export const S = {
     about: [
       'For a macebell filmed from behind with the phone standing still, the app finds your joints and the mace head frame by frame and runs eight checks on every swing. Each check is worth 12.5 points. The limits are starting values based on a Himuzip coach’s own swings and may change.',
       'The felt weight is an estimate: the force your hands hold as the speed of the mace head changes, shown as a weight.',
-      'Other tools, front or side views and hand-held videos are not compared with a right answer. You see how far each rep strays from the middle of your own movement. The “centering %” is higher the more every rep keeps the same place, path and tempo.',
+      'With other tools, front or side views and hand-held videos you see how far each rep strays from the middle of your own movement. The “centering %” is higher the more every rep keeps the same place, path and tempo.',
+      'The marks for joint angles come from Himuzip demonstrations measured with this app. For the kettlebell jerk and snatch the standard is world-class competition, also measured with this app. Film from the front to see yours beside it.',
       'Everything is estimated from one camera, so it changes with camera position and light. These numbers do not judge your health or physical condition.',
     ],
     source: 'Source code',
@@ -288,6 +292,7 @@ export const S = {
     exHint: 'Muestra la puntuación de cada giro, el peso que sientes y los ángulos, qué significan y cómo entrenarlos.',
     exHintN: 'Muestra si cada repetición sigue el mismo camino y ritmo y qué significan los ángulos.',
     exHint0: 'Muestra si cada repetición sigue el mismo camino y ritmo, qué significan el peso y los ángulos y cómo entrenarlos.',
+    exHintA: 'Te pone al lado de un estándar medido en competición de nivel mundial, con el peso que sientes y qué entrenar.',
     kgLabel: 'Peso de la herramienta',
     kgNone: 'No sé', kgQ: '¿Cuánto pesa cada una?', kgOther: 'Otro', kgPick: 'Elige un peso. Si no lo sabes, toca «No sé».',
     kgHint: 'Solo queda en tu registro. No cambia lo que se mide.',
@@ -397,7 +402,8 @@ export const S = {
     about: [
       'Con un macebell grabado desde atrás y el teléfono quieto, la app busca tus articulaciones y la punta de la maza cuadro a cuadro y revisa ocho puntos en cada giro. Cada punto vale 12,5. Los límites son valores iniciales tomados de los giros de un coach de Himuzip y pueden cambiar.',
       'El peso que sientes es una estimación: la fuerza que sostienen tus manos al cambiar la velocidad de la punta, mostrada como peso.',
-      'Las otras herramientas, los videos de frente o de lado y los grabados a mano no se comparan con una respuesta correcta. Ves cuánto se aparta cada repetición del centro de tu propio movimiento. El «% de centrado» sube cuanto más igual es cada repetición en sitio, camino y ritmo.',
+      'Con las otras herramientas, los videos de frente o de lado y los grabados a mano ves cuánto se aparta cada repetición del centro de tu propio movimiento. El «% de centrado» sube cuanto más igual es cada repetición en sitio, camino y ritmo.',
+      'Las marcas de los ángulos salen de demostraciones de Himuzip medidas con esta app. En el envión y la arrancada con kettlebell el estándar es la competición de nivel mundial, medida también con esta app. Graba de frente para ver la tuya al lado.',
       'Todo se estima con una sola cámara, así que cambia con la posición y la luz. Estos números no juzgan tu salud ni tu estado físico.',
     ],
     source: 'Código fuente',

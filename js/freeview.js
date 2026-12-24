@@ -1,11 +1,11 @@
 // freeview.js — 모든 도구 · 방향의 결과 화면 아래에 붙는 리포트. 다음에 이것 하나 → 값 넷 → 매번 같은가 → 관절이 움직인 폭 → 어떻게 쟀나.
 // 정답과 견주지 않는다: 이 사람의 가운데 값에서 회마다 얼마나 벗어났는지만 보인다. 글은 freewords.js, 재는 것은 move.js가 맡는다.
-import { h } from './dom.js?v=13';
-import { EVEN } from './move.js?v=13';
-import { valueOf, partsOf } from './freewords.js?v=13';
-import { makeFree } from './free.js?v=13';
-import { feltPart, jointPart, sources, ROM } from './learn.js?v=13';
-import { lowName } from './arcx.js?v=13';
+import { h } from './dom.js?v=14';
+import { EVEN } from './move.js?v=14';
+import { valueOf, partsOf } from './freewords.js?v=14';
+import { makeFree } from './free.js?v=14';
+import { feltPart, jointPart, sources, ROM } from './learn.js?v=14';
+import { lowName } from './arcx.js?v=14';
 
 const TONE = ['r', 'a', 'g'], fin = Number.isFinite, med = a => { a = a.filter(fin).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : NaN; };
 
@@ -16,12 +16,12 @@ export function freePage({ C, D, o, lang, to, again, sure, kit }) {
   const goAgain = (label, q) => (o.demo ? '' : h('button', { type: 'button', cls: 'go', click: () => again(q) }, label)), see = k => h('button', { type: 'button', cls: 'see', click: () => to(k) }, P.see);
 
   // 다음에 이것 하나: 가장 벗어난 회의 가장 벗어난 순간을 영상 한 장으로 보인다
-  let pic = ''; if (f && D.still) try { const cv = document.createElement('canvas'), F = makeFree(D.video, D.sets, () => D.still, { lang, kg: o.kg || 0, ex: o.ex, panel: false, top: 0, vh: [620, 760], fin: true, only: f.k }); cv.width = F.W; cv.height = F.H; F.draw(cv.getContext('2d'), F.timeOf(F.sets[0], f.k)); pic = h('button', { type: 'button', cls: 'fix-pic', 'aria-label': P.see, click: () => to(f.k) }, cv); } catch (e) { pic = ''; }
-  const one = f ? [h('p', 's', P.oneL), h('h2', TONE[f.worst.c[f.q].s], P.fix[f.q][0]), pic, h('p', '', num(P.fix[f.q][1](f, range(f.q, f.lo, f.hi))), ' ', P.worst(R.indexOf(f.worst) + 1)), h('p', '', P.fix[f.q][2]), h('div', 'two', goAgain(P.go, f.q), see(f.k))]
+  let pic = ''; if (f && !M.blind && D.still) try { const cv = document.createElement('canvas'), F = makeFree(D.video, D.sets, () => D.still, { lang, kg: o.kg || 0, ex: o.ex, panel: false, top: 0, vh: [620, 760], fin: true, only: f.k }); cv.width = F.W; cv.height = F.H; F.draw(cv.getContext('2d'), F.timeOf(F.sets[0], f.k)); pic = h('button', { type: 'button', cls: 'fix-pic', 'aria-label': P.see, click: () => to(f.k) }, cv); } catch (e) { pic = ''; }
+  const one = M.blind ? [h('p', 's', P.oneL), h('h2', 'a', P.blindH[M.blind]), h('p', '', P.blindP[M.blind]), h('div', 'two', goAgain(P.more, ''))] : f ? [h('p', 's', P.oneL), h('h2', TONE[f.worst.c[f.q].s], P.fix[f.q][0]), pic, h('p', '', num(P.fix[f.q][1](f, range(f.q, f.lo, f.hi))), ' ', P.worst(R.indexOf(f.worst) + 1)), h('p', '', P.fix[f.q][2]), h('div', 'two', goAgain(P.go, f.q), see(f.k))]
     : G.length > 2 ? [h('h2', 'g', M.allEven ? P.okH : P.mostH), h('p', '', M.allEven ? P.okP : P.mostP), h('div', 'two', goAgain(P.more, ''))] : [h('h2', 'x', P.fewH(M.need)), h('p', '', P.fewP), h('div', 'two', goAgain(P.more, ''))];
 
   const big = (a, u, t, pre) => h('div', '', h('b', 'n', pre ? h('em', '', pre) : '', num(a), u ? h('u', '', u) : ''), h('span', '', t)), felt = S.kgOn ? M.feltTop || Math.max(...M.felt.slice(S.k0, S.n).filter(fin)) : NaN, one1 = G.length ? G : R, mid = q => (fin(M.mids[q]) && q !== 'path' ? M.mids[q] : med(one1.map(r => r.v[q])));
-  const sum = h('section', 'sum', h('h2', '', R.length > 1 ? P.head(R.length) : P.headNone), D.was && P.whyNot[D.was] ? h('p', 's', P.whyNot[D.was]) : '', D.was === 'front' ? h('button', { type: 'button', cls: 'see', click: () => sure() }, P.sure) : '', M.cen ? '' : h('p', '', M.quiet ? P.quietP : R.length < 2 ? P.noneP : M.short ? P.needP(M.least) : P.nopctP), o.vs ? h('p', 's', o.vs) : '', o.drum ? h('p', 'drum', o.drum) : '',
+  const sum = h('section', 'sum', h('h2', '', R.length > 1 ? P.head(R.length) : P.headNone), D.was && P.whyNot[D.was] ? h('p', 's', P.whyNot[D.was]) : '', D.was === 'front' ? h('button', { type: 'button', cls: 'see', click: () => sure() }, P.sure) : '', M.cen || M.blind ? '' : h('p', '', M.quiet ? P.quietP : R.length < 2 ? P.noneP : M.short ? P.needP(M.least) : P.nopctP), o.vs ? h('p', 's', o.vs) : '', o.drum ? h('p', 'drum', o.drum) : '',
     h('div', 'nums four', big(S.peak.toFixed(1), 'm/s', P.nSpeed(T.speed[S.mode])), one1.length ? big(mid('tempo').toFixed(2), P.sec, P.nTempo) : '', fin(felt) ? big(...C.feltT(felt), P.nLoad, T.about) : one1.length ? big(...partsOf('top', mid('top'), es).map(s => s.trim()), P.nTop) : '', one1.length ? big(...partsOf('width', mid('width'), es).map(s => s.trim()), P.nWidth) : ''));
 
   const parts = [sum], lo = { lang, snaps: D.snaps, to: (_, k) => to(k), low: lowName(lang, M.cen) }, w1 = feltPart(kit, C.sets, o, lo), w2 = jointPart(kit, C.sets, o, lo); if (w1) parts.push(w1); if (w2) parts.push(w2);

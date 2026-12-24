@@ -4,38 +4,40 @@
 //   나머지 모두(다른 도구 · 앞과 옆 · 손에 들고 찍은 영상 · 사람이 많은 곳) = follow.js + move.js: 회마다 같은지를 자기 가운데 값과 견준다
 // 첫 길로 못 읽은 메이스벨도 둘째 길로 읽는다. 사람이 3초 넘게 보이면 빈손으로 돌려보내지 않는다.
 // 영상은 이 기기 밖으로 나가지 않는다(서버 없음, index.html의 보안 규칙이 바깥 연결도 막는다). 기록도 이 기기(localStorage)에만 남긴다.
-import { swapSides } from './metrics.js?v=13';
-import { warm, peek, seekTo, shown, able, arrived, Stop } from './extract.js?v=13';
-import { NOISE, STANDARD } from './center.js?v=13';
-import { logPlot } from './draw.js?v=13';
-import { drumPlan, schedule, renderMusic, renderBeats, drummer, STEP_UP } from './music.js?v=13';
-import { reelPlan, fullBeats, strobeScene, nameCard, TAIL } from './reel.js?v=13';
-import { canFilm, makeFilm } from './mp4.js?v=13';
-import { texts, pickLang, nf, LANGS } from './i18n.js?v=13';
-import { read, reach, Slow } from './read.js?v=13';
-import { hunt, span, sway, trace } from './follow.js?v=13';
-import { movement } from './move.js?v=13';
-import { wordsFor } from './freewords.js?v=13';
-import { makeCoach } from './coach.js?v=13';
-import { coachView, fontsReady } from './coachview.js?v=13';
-import { calm } from './player.js?v=13';
-import { playOpening } from './player.js?v=13';
-import { depths, solid } from './solid.js?v=13';
-import { cutout, poster, pickSwing } from './strobe.js?v=13';
-import { makeHero } from './hero.js?v=13';
-import { arcx } from './arcx.js?v=13';
-import { crowd, watcher } from './watch.js?v=13';
-import { coachCSV, freeCSV, unpackSet } from './pack.js?v=13';
-import { PAGE, FILM } from './words.js?v=13';
-import { CHECKS, toFix } from './grade.js?v=13';
-import { fixPlan, grab } from './fixpic.js?v=13';
-import { EMBED, BACK, preset, tell } from './embed.js?v=13';
-import { GROUPS, TOOLS, EXS, lenOf } from './tools.js?v=13';
-import { moments, feltPlan, armCm } from './learn.js?v=13';
+import { swapSides } from './metrics.js?v=14';
+import { warm, peek, seekTo, shown, able, arrived, Stop } from './extract.js?v=14';
+import { NOISE, stdOf } from './center.js?v=14';
+import { LIFTS } from './lift.js?v=14';
+import { logPlot } from './draw.js?v=14';
+import { drumPlan, schedule, renderMusic, renderBeats, drummer, STEP_UP } from './music.js?v=14';
+import { reelPlan, fullBeats, strobeScene, nameCard, TAIL } from './reel.js?v=14';
+import { canFilm, makeFilm } from './mp4.js?v=14';
+import { texts, pickLang, nf, LANGS } from './i18n.js?v=14';
+import { read, reach, Slow } from './read.js?v=14';
+import { hunt, span, sway, trace } from './follow.js?v=14';
+import { Cam } from './steady.js?v=14';
+import { movement } from './move.js?v=14';
+import { wordsFor } from './freewords.js?v=14';
+import { makeCoach } from './coach.js?v=14';
+import { coachView, fontsReady } from './coachview.js?v=14';
+import { calm } from './player.js?v=14';
+import { playOpening } from './player.js?v=14';
+import { depths, solid } from './solid.js?v=14';
+import { cutout, poster, pickSwing } from './strobe.js?v=14';
+import { makeHero } from './hero.js?v=14';
+import { arcx } from './arcx.js?v=14';
+import { crowd, watcher } from './watch.js?v=14';
+import { coachCSV, freeCSV, unpackSet } from './pack.js?v=14';
+import { PAGE, FILM } from './words.js?v=14';
+import { CHECKS, toFix } from './grade.js?v=14';
+import { fixPlan, grab } from './fixpic.js?v=14';
+import { EMBED, BACK, preset, tell } from './embed.js?v=14';
+import { GROUPS, TOOLS, EXS, lenOf } from './tools.js?v=14';
+import { moments, feltPlan, armCm, marksOf, ATHLETE } from './learn.js?v=14';
 
 const TAKE_S = 30, TAKE8 = 15, COUNT_S = 10, LEN = { min: 4, max: 90 };   // 찍는 길이(되풀이를 세는 도구 · 뒤에서 찍은 메이스벨) · 세기 · 받는 영상의 길이(초)
-const ENG8 = 'v9.0', STD8 = 'himuzip-mace-2026.12', NOISE8 = 5, ENG = 'v13.0';   // 스윙 점수의 엔진 판 · 기준 · 비슷함의 폭, 중심화 %의 엔진 판
-const WIN = { tool: [[24, 17, 12], 8e4], hand: [[30, 21, 14], 7e4] }, SHAKE = 3;   // 한 번에 재는 토막의 길이(초) 셋과 읽는 데 써도 될 시간(ms) · 휴대폰이 움직였다고 보는 어긋남(가로 320 그림의 px)
+const ENG8 = 'v9.0', STD8 = 'himuzip-mace-2026.12', NOISE8 = 5, engOf = ex => (LIFTS.includes(ex) ? 'v14.0' : 'v13.0');   // 스윙 점수의 엔진 판 · 기준 · 비슷함의 폭, 중심화 %의 엔진 판(같은 영상의 숫자가 달라질 때만 올린다)
+const WIN = { tool: [[24, 17, 12], 8e4], hand: [[30, 21, 14], 7e4], slow: [[45, 30, 21], 9e4] }, SLOW = ['kjerk', 'kpress'], SHAKE = 3;   // 한 번에 재는 토막의 길이(초) 셋과 읽는 데 써도 될 시간(ms). slow = 한 회가 4~5초인 종목 · 휴대폰이 움직였다고 보는 어긋남(가로 320 그림의 px)
 const SOURCE_URL = 'https://github.com/bangdeok-kor/ai-motion';   // 소스 코드(공개 저장소)
 const KEY_SET = 'aiMotionSet.v1', KEY_LOG = 'aiMotionLog.v1', KEY_DRUM = 'aiMotionDrum.v1';
 const SCREENS = ['home', 'setup', 'cam', 'work', 'coach', 'log', 'drum'];
@@ -116,7 +118,7 @@ function applyText() {
 }
 arcx($('arcx'), { calm: calm() });   // 첫 화면 맨 위: ArcX가 0에서 99%까지 차오른다
 // 그 아래 메이스벨 칸에서 움직이는 방망이: 화면이 다 뜨고 한가할 때 불러온다
-const stageHero = makeHero($('hero'), new URL('../demo/mace.json?v=13', import.meta.url), calm(), () => drawMine());
+const stageHero = makeHero($('hero'), new URL('../demo/mace.json?v=14', import.meta.url), calm(), () => drawMine());
 // 그 옆의 숫자: 이 스윙에서 가장 무거울 때 × 내 메이스벨. 여기서 고른 무게는 다음 화면으로 이어진다
 let mineKg = set.kg.mace >= 3 && set.kg.mace <= 12 ? Math.round(set.kg.mace) : 8;
 function drawMine() { $('mineKg').textContent = `${mineKg} kg`; $('mineN').textContent = String(Math.round(stageHero.peak * mineKg)); $('mineDown').disabled = mineKg <= 3; $('mineUp').disabled = mineKg >= 12; }
@@ -221,7 +223,7 @@ function drawSetup() {
   $('viewFront').setAttribute('aria-pressed', String(set.view !== 'back'));
   const tool = TOOLS[set.ex], list = tool.kg, c8 = list.length > 0;   // 체감 무게를 계산하는 종목은 무게를 꼭 묻는다
   $('kgField').hidden = !c8; $('viewBest').textContent = tool.test ? `${tx.viewTry} ${tx.viewFrom[tool.view]}` : tx.viewBest[tool.view];
-  $('exHint').textContent = isCoach(set) ? tx.exHint : tool.felt ? tx.exHint0 : tx.exHintN;
+  $('exHint').textContent = isCoach(set) ? tx.exHint : ATHLETE[set.ex] ? tx.exHintA : tool.felt ? tx.exHint0 : tx.exHintN;
   const k8 = set.kg[set.ex], odd = c8 && (kgOpen || (k8 > 0 && !list.includes(k8)));
   $('kgLab').textContent = tx.kgQ; $('kgStepper').hidden = c8 && !odd; $('kgChips').hidden = !c8;
   if (c8) $('kgChips').replaceChildren(...[...list.map(q => [`${nf(lang, q, q % 1 ? 1 : 0)} kg`, !odd && k8 === q, () => pickKg(q)]), [tx.kgOther, odd, () => { if (!(k8 > 0)) set.kg[set.ex] = list[2]; kgOpen = true; store(KEY_SET, set); drawSetup(); }], [tx.kgNone, !odd && k8 === 0, () => pickKg(0)]].map(([s, on, f]) => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: s }); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(on)); b.addEventListener('click', f); return b; }));
@@ -237,7 +239,7 @@ function logFree() {
   entry = null; vsText = ''; oneWas = null; if (isDemo) return;
   const S = view.C.sets[0], M = S.M, R = M.C, r = x => (fin(x) ? Math.round(x * 100) : null), c = M.cen ? M.cen.comp : { axis: {}, path: {}, rhythm: {} }, f = (x, d) => (fin(x) ? +x.toFixed(d) : null);
   const e = { at: Date.now(), ex: take.ex, kg: take.kg, cm: take.cm, view: M.view, joint: S.mode, pct: M.cen && !M.cen.guess ? M.cen.pct : null, est: M.cen && M.cen.guess ? M.cen.pct : null, n: S.reps.length, per: R.ok ? f(R.period, 2) : f(S.G.med.tempo * (M.alt ? 2 : 1), 2), rep: f(S.G.med.tempo, 2), top: f(S.peak, 2),
-    axis: r(c.axis.s), path: r(c.path.s), rhythm: r(c.rhythm.s), alt: !!M.alt, drum: take.drum ? take.drum.n : 0, felt: feltNow(), std: STANDARD, eng: ENG, how: take.how };   // per = 한 바퀴(좌우를 번갈아 하면 좌우 한 번씩), rep = 한 회
+    axis: r(c.axis.s), path: r(c.path.s), rhythm: r(c.rhythm.s), alt: !!M.alt, drum: take.drum ? take.drum.n : 0, felt: feltNow(), marks: marksNow(), std: stdOf(take.ex), eng: engOf(take.ex), how: take.how };   // per = 한 바퀴(좌우를 번갈아 하면 좌우 한 번씩), rep = 한 회
   if (e.n > 1) {
     const a = logAll();
     if (e.pct != null) {   // 지난번 대비: 같은 조건(도구 · 방향 · 따라간 곳 · 기준 · 엔진 판)의 바로 앞 기록과만 견준다. NOISE 안쪽 차이는 「비슷함」
@@ -248,6 +250,8 @@ function logFree() {
   }
 }
 // 체감 무게(배): 지금의 가운데 값 · 가장 가벼웠던 회. 영상에서 잰 것만 남긴다
+// 관절과 표준 항목: 나중에 훈련 목록과 이을 수 있게 잰 값과 기준을 함께 남긴다
+function marksNow() { try { return view.C ? marksOf(view.C.sets, coachOpt()) : []; } catch (e) { dlog('marks', e); return []; } }
 function feltNow() { const f = view.C && feltPlan(view.C.sets, coachOpt()); return f && f.kind === 'mine' ? { x: +f.now.toFixed(2), low: +f.low.x.toFixed(2) } : null; }
 const tellFree = e => tell('result', { kind: 'centering', ...e });
 function vsLine() {
@@ -269,7 +273,7 @@ function logKg(k) { if (!entry) return; entry.kg = k; const a = logAll(), i = a.
 // 다른 앱에 알리는 결과: 기록 + 점검마다 [통과, 절반, 0점] 스윙 수
 function tellCoach(e) {
   const R = view.C.sets.flatMap(S => S.reps);
-  tell('result', { ...e, checks: Object.fromEntries(CHECKS.map(q => [q, [2, 1, 0].map(s => R.filter(r => r.c[q].s === s).length)])) });
+  tell('result', { ...e, marks: marksNow(), checks: Object.fromEntries(CHECKS.map(q => [q, [2, 1, 0].map(s => R.filter(r => r.c[q].s === s).length)])) });
 }
 
 // ---------- 1. 찍기 ----------
@@ -587,12 +591,13 @@ function kept(got) {
 // ---------- 3-2. 나머지 모두: 가장 크게 움직이는 사람을 찾아 → 그 사람만 따라가며 → 회마다 같은지 ----------
 async function scanFree(my, was) {
   const a0 = t0, a1 = t1, tk = take, tool = tk.ex === 'mace', stopped = () => stale(my), side = tk.view === 'back' ? 'back' : 'front', say = meter(my); let J = was && was.J, F = null;
+  if (DEV && devOpts && devOpts.j && !J) { J = await (await fetch(devOpts.j)).json(); J = J.J || J; if (J.cam) J.cam = new Cam(J.cam.vw, J.cam.vh, J.cam.box, J.cam); if (stale(my)) return; }   // 시험: 저장해 둔 읽기로 결과 화면만 다시 본다
   if (!J) {
     const eye = crowd(cv, v.videoWidth, v.videoHeight); ratio();
     F = await hunt(v, a0, a1, { log: dlog, stopped, say: u => say(0.35 * u, 'find'), onFrame: (img, L) => { if (stale(my)) return; eye.draw(img, L); counted(eye.read); } }); if (stale(my)) return;
     if (!F.who) return fail('errNobody'); if (F.who.val < 0.25) return fail('errFar');   // 잠깐씩만 보인 사람은 재지 않는다. 엉뚱한 사람을 재는 것보다 낫다
     // 기기가 느리면 성기게 보지 않고 토막을 줄인다. 1초 30장보다 성기면 가장 빠른 순간이 느리게 나온다. 길이는 셋 중 하나이고 기억해 둔다: 같은 영상을 다시 읽으면 같은 토막을 잰다
-    const way = tool ? 'tool' : 'hand', was1 = (set.len || {})[way], len = reach(1.7 * F.ms, was1, ...WIN[way]), [a, b] = span(F.who, len); if (b - a < 2.5) return fail('errFar'); if (was1 !== len) { set.len = { ...set.len, [way]: len }; store(KEY_SET, set); }
+    const way = tool ? 'tool' : SLOW.includes(tk.ex) ? 'slow' : 'hand', was1 = (set.len || {})[way], len = (devOpts && devOpts.win) || reach(1.7 * F.ms, was1, ...WIN[way]), [a, b] = span(F.who, len); if (b - a < 2.5) return fail('errFar'); if (was1 !== len && !(devOpts && devOpts.win)) { set.len = { ...set.len, [way]: len }; store(KEY_SET, set); }
     let w = null, pic = null; J = await trace(v, F, a, b, { fps: 30, tool, view: side, sure: !!tk.sure, log: dlog, stopped, say: u => say(0.35 + 0.63 * u, 'read'), onFrame: (img, p, cam, k) => {
       if (stale(my)) return; if (!w) { const z = Math.min(1, 1080 / Math.max(cam.w, cam.h)); pic = Object.assign(document.createElement('canvas'), { width: Math.round(cam.w * z), height: Math.round(cam.h * z) }); w = watcher(cv, cam.w, cam.h); ratio(); }
       cam.draw(pic.getContext('2d'), img, cam.at(k), pic.width, pic.height); w.draw(pic, p, true); counted(eye.read + w.read);
@@ -936,7 +941,7 @@ $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSh
 async function openDemo() {
   const my = ++gen, was = screen, b = $('goDemo'); b.textContent = tx.goDemo;
   try {
-    const r = await fetch(new URL('../demo/mace.json?v=13', import.meta.url)); if (!r.ok) throw new Error('demo ' + r.status); const d = await r.json();
+    const r = await fetch(new URL('../demo/mace.json?v=14', import.meta.url)); if (!r.ok) throw new Error('demo ' + r.status); const d = await r.json();
     if (stale(my) || busy || screen !== was) return;
     entry = null; take = { ex: 'mace', kg: 8, cm: d.cm, view: 'back', drum: null, how: 'demo' }; isDemo = true; vsText = ''; videoBlob = null; stamp = stampNow();
     show('coach');
@@ -1053,7 +1058,7 @@ async function devSave() {
 }
 if (DEV) {
   const q = new URLSearchParams(location.search), src = q.get('src');
-  devOpts = { t0: +q.get('t0') || 0, t1: +q.get('t1') || 0, auto: q.get('auto') === '1', save: q.get('save') === '1', video: q.get('video') === '1', count: +q.get('count') || 0, take: +q.get('take') || 0, nopic: q.get('nopic') === '1', rec: q.get('rec') === '1', noshot: q.get('noshot') === '1' };
+  devOpts = { t0: +q.get('t0') || 0, t1: +q.get('t1') || 0, auto: q.get('auto') === '1', save: q.get('save') === '1', video: q.get('video') === '1', count: +q.get('count') || 0, take: +q.get('take') || 0, nopic: q.get('nopic') === '1', rec: q.get('rec') === '1', noshot: q.get('noshot') === '1', win: +q.get('win') || 0, j: q.get('j') || '' };
   if (+q.get('cm') && !EMBED) set.cm = +q.get('cm');
   if (EXS.includes(q.get('ex'))) set.ex = q.get('ex');
   if (q.has('kg') && !EMBED) set.kg = { ...set.kg, [set.ex]: +q.get('kg') };

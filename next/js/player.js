@@ -1,6 +1,6 @@
 // player.js — 코치 화면을 튼다. 여는 장면 → 세트를 차례로 돌리고, 멈추면 그 장에 그림과 숫자를 딱 맞추고, 시간을 옮긴다. 돌려 보기(몸을 밀어서 돌리기)도 여기서 돈다.
 // 시각은 모두 코치 화면의 시각 T(초)다. 영상 시각과는 세트마다 S.src로 이어진다. 영상이 없으면(예시) 시계로 돈다.
-import { seekTo } from './extract.js?v=13';
+import { seekTo } from './extract.js?v=14';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), raf = f => requestAnimationFrame(f), now = () => performance.now(), ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

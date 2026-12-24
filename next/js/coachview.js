@@ -1,16 +1,16 @@
 // coachview.js — 코치 화면의 단추 · 시간 막대 · 멈춘 순간의 무게 · 리포트. 그림은 coach.js, 재생은 player.js, 글은 words.js가 맡는다.
-import { makeCoach, PANEL } from './coach.js?v=13';
-import { makePlayer, calm } from './player.js?v=13';
-import { CHECKS, handAt, isLow, toFix, worstOf } from './grade.js?v=13';
-import { fixPlan, paint } from './fixpic.js?v=13';
-import { PAGE } from './words.js?v=13';
-import { makeFree } from './free.js?v=13';
-import { freePage } from './freeview.js?v=13';
-import { h, svg } from './dom.js?v=13';
-import { arcx, arcCard, lowName } from './arcx.js?v=13';
-import { ofSwings } from './center.js?v=13';
-import { makeKit, feltPart, jointPart, sources, live } from './learn.js?v=13';
-import { GROUPS } from './tools.js?v=13';
+import { makeCoach, PANEL } from './coach.js?v=14';
+import { makePlayer, calm } from './player.js?v=14';
+import { CHECKS, handAt, isLow, toFix, worstOf } from './grade.js?v=14';
+import { fixPlan, paint } from './fixpic.js?v=14';
+import { PAGE } from './words.js?v=14';
+import { makeFree } from './free.js?v=14';
+import { freePage } from './freeview.js?v=14';
+import { h, svg } from './dom.js?v=14';
+import { arcx, arcCard, lowName } from './arcx.js?v=14';
+import { ofSwings } from './center.js?v=14';
+import { makeKit, feltPart, jointPart, sources, live, ATHLETE } from './learn.js?v=14';
+import { GROUPS } from './tools.js?v=14';
 
 const $ = id => document.getElementById(id), n0 = v => String(Math.round(v)), n1 = v => v.toFixed(1), n2 = v => v.toFixed(2);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), med = a => { a = a.slice().sort((x, y) => x - y); return a.length ? a[a.length >> 1] : NaN; };
@@ -45,7 +45,7 @@ export function coachView(v, on = {}) {
   // 중심화: 한얼의 ArcX 원본 영상이 내 %까지 차오르고 멈춘다. 말이나 무게만 바꿨으면 처음부터 다시 틀지 않는다
   let arc = null, cen = null; const dial = fresh => {
     const e = $('ckArc'), had = !fresh && !!arc && arc.done; if (arc) arc.off(); arc = null; if (fresh) cen = D.free ? C.sets[0].M.cen : ofSwings(D.sets, 'mace'); e.hidden = !cen; if (!cen) return e.replaceChildren();
-    e.replaceChildren(...arcCard(lang, cen, { kit, swing: GROUPS[1][1].includes(o.ex), ...(D.free ? { need: C.sets[0].M.need } : { need: C.sets.some(S => S.A.alt) ? 12 : 8, own: true }) })); arc = arcx(e.querySelector('.arcx'), { to: cen.pct, calm: calm(), quick: had });
+    e.replaceChildren(...arcCard(lang, cen, { kit, swing: GROUPS[1][1].includes(o.ex), pro: ATHLETE[o.ex] ? o.ex : '', ...(D.free ? { need: C.sets[0].M.need } : { need: C.sets.some(S => S.A.alt) ? 12 : 8, own: true }) })); arc = arcx(e.querySelector('.arcx'), { to: cen.pct, calm: calm(), quick: had });
   };
   // 뜻 · 기준 · 훈련(learn.js). 중심화 칸이 맨 위라 훈련도 거기서부터 한 번씩만 적는다
   let kit = null; const newKit = () => (kit = makeKit(lang, { set: (key, d) => (key === 'kg' ? on.kg(d) : on.tool && on.tool(key, d)), drum: o.demo || !on.drum ? null : () => on.drum() }));
@@ -148,7 +148,7 @@ export function coachView(v, on = {}) {
 
   // ── 리포트 ─────────────────────────────────────────────
   // 무게 단추: 여기서 적어도 바로 kg으로 바뀐다
-  function kgBox(ask) { return [h('span', '', ask ? P.addKg : P.kgL), h('span', 'kg-step', h('button', { type: 'button', 'aria-label': '−', click: () => on.kg(-1) }, '−'), h('output', 'n', o.kg ? (lang === 'es' ? `${o.kg}`.replace('.', ',') : o.kg) + ' kg' : '–'), h('button', { type: 'button', 'aria-label': '+', click: () => on.kg(1) }, '+'))]; }
+  function kgBox(ask) { const name = o.ex === 'mace' ? P.kgL : P.kgT; return [h('span', '', ask ? P.addKg : name), h('span', 'kg-step', h('button', { type: 'button', 'aria-label': `${name} −`, click: () => on.kg(-1) }, '−'), h('output', 'n', o.kg ? (lang === 'es' ? `${o.kg}`.replace('.', ',') : o.kg) + ' kg' : '–'), h('button', { type: 'button', 'aria-label': `${name} +`, click: () => on.kg(1) }, '+'))]; }
   const low = isLow, worst = worstOf, every = () => C.sets.flatMap(S => S.reps.map(r => ({ S, r }))), picks = () => toFix(C.sets), arm = q => q === 'width' || q === 'speed';
   const bracket = s => { const [, a, b] = s.match(/^(.*?)( \(.*)?$/); return b ? [a, ' ', h('span', 'nb', b.slice(1))] : [a]; };   // 괄호 안은 한 덩어리로 다음 줄에 내린다
   // 다음 세트에 고칠 것 하나: 영상 바로 아래. 말은 힘의집 코치가 쓰는 말(팔힘을 빼고, 온몸으로)만 붙이고, 나머지는 목표만 보인다
